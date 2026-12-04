@@ -403,7 +403,13 @@ async function firebaseStorefrontSettings(): Promise<SettingsSnapshot> {
 }
 
 async function supabaseStorefrontSettings(options?: DualReadCacheOptions): Promise<SettingsSnapshot> {
-  const { url, key } = supabaseServiceConfig();
+  // The isolated Cloudflare preview may read the same five storefront setting
+  // rows already available through the public Supabase policy, never private rows.
+  const previewReadOnly = envValue('PRIMEHUB_CF_PREVIEW_READONLY') === '1';
+  const { url, key } = previewReadOnly
+    ? { url: supabaseUrl(), key: supabasePublicKey() }
+    : supabaseServiceConfig();
+  if (!url || !key) throw supabaseConfigError('public', url, key);
   const params = new URLSearchParams();
   params.set('select', 'id,payload');
   params.set('id', `in.(${STOREFRONT_SETTING_IDS.join(',')})`);

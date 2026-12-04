@@ -3,7 +3,7 @@ import { bindings, defineConfig, defineWorker } from "cf/config";
 export default defineConfig({
   worker: defineWorker({
     name: "primehubmall-preview",
-    entrypoint: "vinext/server/fetch-handler",
+    entrypoint: "./cloudflare/read-only-preview.ts",
     compatibilityDate: "2026-12-04",
     assets: {
       htmlHandling: "none",
