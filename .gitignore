@@ -40,3 +40,6 @@ play-store/android-twa/*.keystore
 /scripts/inventory-topup-20261120-*.local.json
 
 /scripts/kids-size-correction-20261120-*.local.json
+/dist/
+.vinext/
+.cloudflare/

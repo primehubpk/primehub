@@ -7,32 +7,44 @@
     "build": "next build --webpack",
     "start": "next start",
     "lint": "eslint .",
-    "migrate:phase3": "node scripts/migrate-firestore-to-supabase.mjs"
+    "migrate:phase3": "node scripts/migrate-firestore-to-supabase.mjs",
+    "dev:vinext": "vite dev --port 3001",
+    "build:vinext": "vite build",
+    "start:vinext": "vite preview",
+    "deploy:vinext": "vinext-cloudflare deploy"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "3.1135.0",
     "@fontsource-variable/inter": "^5.3.0",
     "@fontsource-variable/space-grotesk": "^5.3.0",
     "@fontsource/space-mono": "^5.3.0",
+    "@vinext/cloudflare": "latest",
     "firebase": "10.14.1",
     "firebase-admin": "14.4.0",
     "lucide-react": "0.408.0",
     "next": "16.3.5",
-    "react": "19.3.0",
-    "react-dom": "19.3.0",
+    "react": "latest",
+    "react-dom": "latest",
+    "react-server-dom-webpack": "latest",
     "sharp": "0.35.4",
+    "vinext": "latest",
     "zustand": "5.0.15"
   },
   "devDependencies": {
-    "@types/node": "20.14.15",
+    "@cloudflare/vite-plugin": "^2.0.0-rc.0",
+    "@types/node": "^22.12.0",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "latest",
+    "@vitejs/plugin-rsc": "latest",
     "autoprefixer": "10.4.19",
+    "cf": "latest",
     "eslint": "9.39.5",
     "eslint-config-next": "16.3.5",
     "postcss": "8.5.28",
     "tailwindcss": "3.4.7",
-    "typescript": "5.5.4"
+    "typescript": "5.5.4",
+    "vite": "8.3.0"
   },
   "overrides": {
     "@types/react": "19.3.0",
@@ -41,5 +53,6 @@
   },
   "engines": {
     "node": "22.x"
-  }
+  },
+  "type": "module"
 }
