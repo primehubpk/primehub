@@ -55,21 +55,25 @@ async function guestQuote(request: Request) {
   }
 }
 
-// This Worker can calculate an anonymous estimate, but cannot accept an order.
+// Keep this preview read-only unless the owner explicitly sets the runtime flag to "0".
 export default {
   async fetch(...args: Parameters<typeof storefront.fetch>) {
     const [request] = args;
-    const path = new URL(request.url).pathname.replace(/\/+$/, '') || '/';
-    if (path === '/api/orders' && request.method === 'POST') {
-      const quote = await guestQuote(request);
-      if (!quote) return refuse('Preview only. No orders, vouchers or account changes are accepted.');
-      const response = await storefront.fetch(quote, args[1], args[2]);
-      const headers = new Headers(response.headers);
-      for (const [key, value] of Object.entries(noStore)) headers.set(key, value);
-      return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
-    }
-    if (!readMethods.has(request.method) || (path.startsWith('/api/') && !publicReads.has(path)) || /^\/admin(?:\/|$)/.test(path)) {
-      return refuse('Read-only preview; no orders or account changes are accepted.');
+    const env = args[1] as { PRIMEHUB_CF_PREVIEW_READONLY?: string } | undefined;
+    const readonlyPreview = env?.PRIMEHUB_CF_PREVIEW_READONLY !== '0';
+    const path = new URL(request.url).pathname.replace(/\\/+$/, '') || '/';
+    if (readonlyPreview) {
+      if (path === '/api/orders' && request.method === 'POST') {
+        const quote = await guestQuote(request);
+        if (!quote) return refuse('Preview only. No orders, vouchers or account changes are accepted.');
+        const response = await storefront.fetch(quote, args[1], args[2]);
+        const headers = new Headers(response.headers);
+        for (const [key, value] of Object.entries(noStore)) headers.set(key, value);
+        return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+      }
+      if (!readMethods.has(request.method) || (path.startsWith('/api/') && !publicReads.has(path)) || /^\\/admin(?:\\/|$)/.test(path)) {
+        return refuse('Read-only preview; no orders or account changes are accepted.');
+      }
     }
     const response = await storefront.fetch(...args);
     const headers = new Headers(response.headers);
