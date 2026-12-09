@@ -61,7 +61,7 @@ export default {
     const [request] = args;
     const env = args[1] as { PRIMEHUB_CF_PREVIEW_READONLY?: string } | undefined;
     const readonlyPreview = env?.PRIMEHUB_CF_PREVIEW_READONLY !== '0';
-    const path = new URL(request.url).pathname.replace(/\\/+$/, '') || '/';
+    const path = new URL(request.url).pathname.replace(/\/+$/, '') || '/';
     if (readonlyPreview) {
       if (path === '/api/orders' && request.method === 'POST') {
         const quote = await guestQuote(request);
@@ -71,7 +71,7 @@ export default {
         for (const [key, value] of Object.entries(noStore)) headers.set(key, value);
         return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
       }
-      if (!readMethods.has(request.method) || (path.startsWith('/api/') && !publicReads.has(path)) || /^\\/admin(?:\\/|$)/.test(path)) {
+      if (!readMethods.has(request.method) || (path.startsWith('/api/') && !publicReads.has(path)) || /^\/admin(?:\/|$)/.test(path)) {
         return refuse('Read-only preview; no orders or account changes are accepted.');
       }
     }
