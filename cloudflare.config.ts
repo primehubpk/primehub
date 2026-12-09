@@ -5,12 +5,6 @@ export default defineConfig({
     name: "primehubmall-preview",
     entrypoint: "./cloudflare/read-only-preview.ts",
     compatibilityDate: "2026-12-04",
-    vars: {
-      PRIMEHUB_CF_PREVIEW_READONLY: "0",
-      PRIMEHUB_DATA_READ_MODE: "supabase-primary",
-      SUPABASE_ANON_KEY: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5taHd3eGhhbnZjZXpuaGJyaHJpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTAxNjIxMTksImV4cCI6MjEwNTczODExOX0.06hC_lnUqcKw2Wb_WLN-Gr0ZdM4DAqKPLl2ipRHkyLM",
-      SUPABASE_URL: "https://nmhwwxhanvceznhbrhri.supabase.co",
-    },
     assets: {
       htmlHandling: "none",
       notFoundHandling: "none",
@@ -18,6 +12,10 @@ export default defineConfig({
     },
     env: {
       ASSETS: bindings.assets(),
+      PRIMEHUB_CF_PREVIEW_READONLY: bindings.text("0"),
+      PRIMEHUB_DATA_READ_MODE: bindings.text("supabase-primary"),
+      SUPABASE_ANON_KEY: bindings.text("eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5taHd3eGhhbnZjZXpuaGJyaHJpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTAxNjIxMTksImV4cCI6MjEwNTczODExOX0.06hC_lnUqcKw2Wb_WLN-Gr0ZdM4DAqKPLl2ipRHkyLM"),
+      SUPABASE_URL: bindings.text("https://nmhwwxhanvceznhbrhri.supabase.co"),
     },
   }),
 });
