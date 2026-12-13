@@ -6,70 +6,80 @@ import { stripTypeScriptTypes } from 'node:module';
 import crypto from 'node:crypto';
 
 function loadAdminSession() {
-  let storedPassword = 'existing-database-password';
+  let credential = null;
   const env = {
-    SUPABASE_URL: 'https://primehub-test.supabase.co/',
-    SUPABASE_SERVICE_ROLE_KEY: 's'.repeat(64),
     SALAR_KEYS_ENCRYPTION_KEY: 'k'.repeat(64),
-    ADMIN_BOOTSTRAP_PASSWORD: 'junaid00',
+    ADMIN_BOOTSTRAP_PASSWORD: 'test-only-bootstrap-credential',
     NODE_ENV: 'production',
   };
-  let bootstrapActive = true;
-  const fetch = async (input, init = {}) => {
-    const url = new URL(String(input));
-    const body = init.body ? JSON.parse(String(init.body)) : {};
-    if (url.pathname === '/rest/v1/rpc/verify_admin_password') {
-      return Response.json(body.p_password === storedPassword);
-    }
-    if (url.pathname === '/rest/v1/rpc/set_admin_password') {
-      storedPassword = body.p_password;
-      return new Response(null, { status: 204 });
-    }
-    if (url.pathname === '/rest/v1/admin_login_credentials' && init.method === 'GET') {
-      return Response.json([{ bootstrap_reset_used: bootstrapActive }]);
-    }
-    if (url.pathname === '/rest/v1/admin_login_credentials' && init.method === 'PATCH') {
-      bootstrapActive = body.bootstrap_reset_used === true;
-      return new Response(null, { status: 204 });
-    }
-    throw new Error('Unexpected Admin credential request: ' + url.pathname);
+  const db = {
+    prepare(sql) {
+      return {
+        bind(...values) {
+          return {
+            async first() { return credential ? { ...credential } : null; },
+            async run() {
+              if (sql.startsWith('INSERT INTO admin_credentials')) {
+                credential = {
+                  id: 1,
+                  password_hash: values[0],
+                  password_salt: values[1],
+                  password_iterations: values[2],
+                };
+              }
+              return { success: true };
+            },
+          };
+        },
+        async first() { return credential ? { ...credential } : null; },
+      };
+    },
   };
   const source = fs.readFileSync('lib/walletAdminSession.ts', 'utf8');
-  const code = stripTypeScriptTypes(source.replace(/^import .*;\n/gm, '').replace(/^export /gm, ''))
-    + String.fromCharCode(10) + 'Object.assign(module.exports, { WALLET_ADMIN_COOKIE, SESSION_SECONDS, adminPasswordMatches, setAdminPassword, issueWalletAdminSession, authorizedWalletAdmin, walletAdminCookieOptions });';
+  const code = stripTypeScriptTypes(source
+    .replace(/^import .*;\n/gm, '')
+    .replace(/^export /gm, ''))
+    + String.fromCharCode(10)
+    + 'Object.assign(module.exports, { WALLET_ADMIN_COOKIE, SESSION_SECONDS, adminPasswordMatches, setAdminPassword, issueWalletAdminSession, authorizedWalletAdmin, walletAdminCookieOptions });';
   const module = { exports: {} };
   const sandbox = {
-    module, exports: module.exports, Buffer, URL, URLSearchParams,
-    AbortSignal, Response, Date, JSON, fetch,
-    process: { env },
-    createHmac: crypto.createHmac,
-    randomBytes: crypto.randomBytes,
-    timingSafeEqual: crypto.timingSafeEqual,
+    module, exports: module.exports, Buffer, URL, URLSearchParams, Response, Date, JSON,
+    process: { env }, crypto: crypto.webcrypto, TextEncoder,
+    createHmac: crypto.createHmac, randomBytes: crypto.randomBytes, timingSafeEqual: crypto.timingSafeEqual,
+    getCloudflareContext: async () => ({ env: { ADMIN_AUTH_DB: db } }),
   };
   vm.runInNewContext(code, sandbox, { filename: 'lib/walletAdminSession.ts' });
-  return { session: module.exports, env };
+  return { session: module.exports, env, getCredential: () => credential };
 }
 
-test('production Admin password is verified by restricted Supabase RPC', async () => {
-  const { session } = loadAdminSession();
-  assert.equal(await session.adminPasswordMatches('junaid00'), true);
+test('Admin bootstrap password works without Supabase and is replaced by the D1 password', async () => {
+  const { session, getCredential } = loadAdminSession();
+  assert.equal(await session.adminPasswordMatches('test-only-bootstrap-credential'), true);
   assert.equal(await session.adminPasswordMatches('not-correct'), false);
   assert.equal(await session.adminPasswordMatches(''), false);
-  const source = fs.readFileSync('lib/walletAdminSession.ts', 'utf8');
-  assert.ok(source.includes("adminCredentialRpc('verify_admin_password'"));
-  assert.ok(!source.includes('scryptSync'));
-  assert.ok(!source.includes('FIREBASE_SERVICE_ACCOUNT_KEY'));
-});
-
-test('Admin password change is stored in Supabase and enforces 12–72 characters', async () => {
-  const { session } = loadAdminSession();
   await session.setAdminPassword('new-independent-very-strong-password');
+  assert.ok(getCredential());
   assert.equal(await session.adminPasswordMatches('new-independent-very-strong-password'), true);
-  assert.equal(await session.adminPasswordMatches('junaid00'), false);
+  assert.equal(await session.adminPasswordMatches('test-only-bootstrap-credential'), false);
   await assert.rejects(() => session.setAdminPassword('short'), /12–72/);
+  const source = fs.readFileSync('lib/walletAdminSession.ts', 'utf8');
+  assert.ok(!source.includes('SUPABASE_URL'));
+  assert.ok(!source.includes('SUPABASE_SERVICE_ROLE_KEY'));
+  assert.ok(!source.includes('adminCredentialRpc'));
 });
 
-test('signed remembered session uses a purpose-specific server secret and rejects forgery/expiry', () => {
+test('stored credential uses salted PBKDF2 and refuses malformed parameters', async () => {
+  const { session, getCredential } = loadAdminSession();
+  await session.setAdminPassword('new-independent-very-strong-password');
+  const credential = getCredential();
+  assert.equal(credential.password_iterations, 310000);
+  assert.notEqual(credential.password_hash, 'new-independent-very-strong-password');
+  assert.notEqual(credential.password_salt, '');
+  credential.password_iterations = 1;
+  assert.equal(await session.adminPasswordMatches('new-independent-very-strong-password'), false);
+});
+
+test('signed remembered session uses a purpose-specific non-Supabase secret and rejects forgery/expiry', () => {
   const { session, env } = loadAdminSession();
   const now = 1791962000;
   const token = session.issueWalletAdminSession(now);

@@ -26,8 +26,8 @@ export async function POST(request: Request) {
     if (!(await adminPasswordMatches(currentPassword))) {
       return NextResponse.json({ error: 'Current Admin Panel password is incorrect.' }, { status: 401, headers: noStore });
     }
-    // Supabase Postgres stores a bcrypt verifier; password hashing stays off the 10 ms Worker CPU budget.
-    // This updates the exact password used by /api/admin/login, not Firebase Auth.
+    // Store only a salted PBKDF2 verifier in the dedicated Cloudflare D1 Admin database.
+    // The first successful change replaces the bootstrap secret; subsequent logins use the D1 verifier.
     await setAdminPassword(newPassword);
     const response = NextResponse.json({ success: true, reauthenticate: true }, { headers: noStore });
     response.cookies.set('primehub_admin_auth', '', {
