@@ -15,7 +15,7 @@ test('Home return reserves page height, restores saved position including zero a
     cloneNode() { return makeLive(); },
   });
   let live = makeLive();
-  const frame = { style: {}, querySelector: () => live, appendChild(node) { this.cover = node; } };
+  const frame = { style: {}, querySelector: () => live, closest: () => null, appendChild(node) { this.cover = node; } };
   const window = {
     get scrollY() { return y; }, innerHeight: 700,
     scrollTo({top}) { y = top; },

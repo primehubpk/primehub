@@ -1,6 +1,7 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { fetchPublicStorefront } from '@/lib/storefrontClient';
 import Image from 'next/image';
 import Link from 'next/link';
 import BackHomeLink from '@/components/BackHomeLink';
@@ -75,8 +76,37 @@ export default function SkillsShowcase({
   initialPage?: Partial<PageSettings> | null;
   embedded?: boolean;
 }) {
-  const items = initialItems;
-  const page: PageSettings = { ...DEFAULT_PAGE, ...(initialPage || {}), description: DEFAULT_PAGE.description };
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const [liveItems, setLiveItems] = useState(initialItems);
+  const [livePage, setLivePage] = useState(initialPage);
+  useEffect(() => {
+    if (!embedded || initialItems.length) return;
+    const node = sectionRef.current;
+    if (!node) return;
+    let cancelled = false;
+    const load = async () => {
+      try {
+        const response = await fetchPublicStorefront('skills');
+        if (!response.ok) return;
+        const data = await response.json();
+        if (!cancelled && Array.isArray(data?.skills) && data.skills.length) setLiveItems(data.skills as SkillItem[]);
+      } catch { /* Keep the reviewed seed if the optional lower-page read is unavailable. */ }
+    };
+    if (typeof IntersectionObserver === 'undefined') {
+      void load();
+      return () => { cancelled = true; };
+    }
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) {
+        observer.disconnect();
+        void load();
+      }
+    }, { rootMargin: '700px 0px' });
+    observer.observe(node);
+    return () => { cancelled = true; observer.disconnect(); };
+  }, [embedded, initialItems]);
+  const items = liveItems;
+  const page: PageSettings = { ...DEFAULT_PAGE, ...(livePage || {}), description: DEFAULT_PAGE.description };
   const loading = false;
 
   const visibleItems = useMemo(() => {
@@ -91,7 +121,7 @@ export default function SkillsShowcase({
     ? 'home-prime-skills-showcase overflow-x-hidden bg-[#F4F4F1] px-0 pb-6 pt-3 sm:px-0 sm:pt-5'
     : 'min-h-screen overflow-x-hidden bg-[#F4F4F1] px-2.5 pb-28 pt-3 sm:px-6 sm:pt-8';
 
-  return <Shell className={shellClassName}>
+  return <Shell ref={sectionRef} className={shellClassName}>
     {!embedded && (
       <div className="mx-auto mb-3 max-w-5xl">
         <BackHomeLink className="inline-flex items-center rounded-full bg-white px-3 py-2 text-[10px] font-black shadow-sm">

@@ -9,16 +9,9 @@ import { getMegaDealAvailableSizes, isExclusiveGlassDealProduct, resolveGlassOff
 import GlassOfferCard from '@/components/home/GlassOfferCard';
 import { useSettings } from '@/lib/useSettings';
 import { selectMegaRecommendations } from '@/lib/megaRecommendations';
-import { fetchPublicStorefront } from '@/lib/storefrontClient';
 import { normalizeImageUrl } from '@/lib/imageUrl';
 import { megaImageNeedsTrim, megaImageTrimStyle } from '@/lib/megaImagePresentation';
-import {
-  loadProductsForNavigation,
-  cacheCatalogForNavigation,
-  readCachedCatalog,
-  readCachedProduct,
-  readCachedProducts,
-} from '@/lib/productNavigationCache';
+import { loadProductsForNavigation, readCachedProduct } from '@/lib/productNavigationCache';
 
 type Product = { id: string; title?: string; name?: string; price?: number; compareAtPrice?: number; originalPrice?: number; imageUrl?: string; image?: string; images?: (string | {url?: string})[]; category?: string; categoryId?: string; isFlashSale?: boolean; [key: string]: any };
 export function rememberProduct(id: string) { try { const ids = JSON.parse(localStorage.getItem('phdeals-recent') || '[]').filter((value: string) => value !== id); localStorage.setItem('phdeals-recent', JSON.stringify([id, ...ids].slice(0, 12))); } catch {} }
@@ -40,7 +33,8 @@ function ProductCard({ product, compact = false, offer }: { product: Product; co
   }
   const discount = discountOf(product);
   const showFullImage = Number(product.megaDealPrice || 0) > 0 || isExclusiveGlassDealProduct(product);
-  const image = showFullImage ? normalizeImageUrl(imageOf(product)) : imageOf(product);
+  // Route every recommendation through the verified public R2 mirror; the branded host intermittently resets connections.
+  const image = normalizeImageUrl(imageOf(product));
   const trimImage = megaImageNeedsTrim(product.id, image);
   return (
     <article className={`${compact ? 'w-[154px] shrink-0' : 'w-full'} overflow-hidden rounded-[20px] border border-black/7 bg-white shadow-[0_8px_25px_rgba(20,20,15,0.06)]`}>
@@ -70,37 +64,50 @@ export default function RecentlyViewed({ excludeId }: { excludeId?: string }) {
   const [recent, setRecent] = useState<Product[]>([]);
   const [allProducts, setAllProducts] = useState<Product[]>([]);
   const [current, setCurrent] = useState<Product | null>(null);
+  const weeklyProductIdsKey = useMemo(() => Array.isArray(settings.weeklyDeals)
+    ? settings.weeklyDeals
+        .filter((deal: any) => deal && deal.active !== false && Number(deal.dealPrice) > 0)
+        .map((deal: any) => String(deal.productId || '').trim())
+        .filter(Boolean)
+        .slice(0, 6)
+        .join('|')
+    : '', [settings.weeklyDeals]);
   useEffect(() => {
     let cancelled = false;
     async function load() {
       try {
-        const ids: string[] = JSON.parse(localStorage.getItem('phdeals-recent') || '[]').filter((id: string) => id !== excludeId).slice(0, 12);
-        const requestedIds = [...(excludeId ? [excludeId] : []), ...ids];
+        const stored = JSON.parse(localStorage.getItem('phdeals-recent') || '[]');
+        const ids: string[] = (Array.isArray(stored) ? stored : [])
+          .map((id: unknown) => String(id || '').trim())
+          .filter((id: string) => id && id !== excludeId)
+          .slice(0, 5);
+        // A direct product page has no in-memory Home catalog. Fetch only a
+        // bounded recommendation set instead of downloading and rendering the
+        // entire 700+ item catalog merely to populate the discovery rail.
+        const weeklyIds = weeklyProductIdsKey ? weeklyProductIdsKey.split('|') : [];
+        const requestedIds = Array.from(new Set([
+          ...(excludeId ? [excludeId] : []),
+          ...ids,
+          ...weeklyIds,
+        ])).slice(0, 12);
         const loaded = await loadProductsForNavigation<Product>(requestedIds);
-        // Direct product links have no Home/Shop navigation catalog yet.
-        // Reuse the shared request cache instead of depending on a previous visit.
-        if (!readCachedCatalog()) {
-          const response = await fetchPublicStorefront('catalog');
-          if (response.ok) {
-            const catalog = await response.json();
-            if (cancelled) return;
-            cacheCatalogForNavigation(Array.isArray(catalog.products) ? catalog.products : [], Array.isArray(catalog.categories) ? catalog.categories : []);
-          }
-        }
         if (cancelled) return;
         setCurrent(excludeId ? loaded[excludeId] || readCachedProduct<Product>(excludeId) : null);
-        setAllProducts(readCachedProducts<Product>());
+        const boundedProducts = requestedIds
+          .map((id) => loaded[id] || readCachedProduct<Product>(id))
+          .filter(Boolean) as Product[];
+        setAllProducts(boundedProducts.slice(0, 12));
         setRecent(ids.map((id) => loaded[id] || readCachedProduct<Product>(id)).filter(Boolean) as Product[]);
       } catch {
         if (!cancelled) {
           setRecent([]);
-          setAllProducts(readCachedProducts<Product>());
+          setAllProducts([]);
         }
       }
     }
     load();
     return () => { cancelled = true; };
-  }, [excludeId]);
+  }, [excludeId, weeklyProductIdsKey]);
   const megaOffers = useMemo(() => resolveGlassOfferProducts(allProducts as GlassOfferDisplay['product'][], settings.glassDealShowcase), [allProducts, settings.glassDealShowcase]);
   const offersById = useMemo(() => new Map(megaOffers.map(offer => [offer.product.id, offer])), [megaOffers]);
   const megaPage = Boolean((excludeId && offersById.has(excludeId)) || (current && (Number(current.megaDealPrice) > 0 || isExclusiveGlassDealProduct(current))));
@@ -108,6 +115,7 @@ export default function RecentlyViewed({ excludeId }: { excludeId?: string }) {
     if (!current) return [];
     if (megaPage) return selectMegaRecommendations(current, megaOffers)
       .sort((a, b) => Math.abs(a.price - priceOf(current)) - Math.abs(b.price - priceOf(current)))
+      .slice(0, 8)
       .map(offer => offer.product as Product);
     const category = String(current.categoryId || current.category || '').toLowerCase();
     const price = priceOf(current);
@@ -115,12 +123,12 @@ export default function RecentlyViewed({ excludeId }: { excludeId?: string }) {
       if (p.id === current.id) return false;
       const pCategory = String(p.categoryId || p.category || '').toLowerCase();
       return category && pCategory === category;
-    }).sort((a, b) => Math.abs(priceOf(a) - price) - Math.abs(priceOf(b) - price));
+    }).sort((a, b) => Math.abs(priceOf(a) - price) - Math.abs(priceOf(b) - price)).slice(0, 8);
   }, [allProducts, current, megaPage, megaOffers]);
   const selected = useMemo(() => {
     const used = new Set([current?.id, ...similar.map((p) => p.id)].filter(Boolean));
     const pool = (megaPage ? megaOffers.map(offer => offer.product as Product) : allProducts).filter((p) => !used.has(p.id));
-    return [...pool].sort(() => Math.random() - 0.5);
+    return [...pool].sort(() => Math.random() - 0.5).slice(0, 8);
   }, [allProducts, current, similar, megaPage, megaOffers]);
-  return <><SimilarRail products={similar} offersById={offersById}/><DiscoveryFeed products={selected} offersById={offersById}/><RecentRail products={recent.filter(product => !megaPage || offersById.has(product.id)).slice(0, 12)} offersById={offersById}/></>;
+  return <><SimilarRail products={similar} offersById={offersById}/><DiscoveryFeed products={selected} offersById={offersById}/><RecentRail products={recent.filter(product => !megaPage || offersById.has(product.id)).slice(0, 5)} offersById={offersById}/></>;
 }

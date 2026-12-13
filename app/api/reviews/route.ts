@@ -112,8 +112,8 @@ export async function GET(request: Request) {
       .map((doc) => ({ id: doc.id, ...(doc.data() || {}) } as any))
       .filter((review) => review.verified === true)
       .sort((a, b) => {
-        const aTime = a.createdAt?.toMillis?.() ?? a.createdAt?.seconds * 1000 ?? 0;
-        const bTime = b.createdAt?.toMillis?.() ?? b.createdAt?.seconds * 1000 ?? 0;
+        const aTime = a.createdAt?.toMillis?.() ?? (a.createdAt?.seconds ?? 0) * 1000;
+        const bTime = b.createdAt?.toMillis?.() ?? (b.createdAt?.seconds ?? 0) * 1000;
         return bTime - aTime;
       })
       .map(publicReview);

@@ -1,73 +1,92 @@
 import 'server-only';
-import { createHmac, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
-import { getAdminDb } from '@/lib/firebaseAdmin';
+import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 
 export const WALLET_ADMIN_COOKIE = 'primehub_wallet_admin_session';
-// Owner-approved remembered device login; remove the former four-hour timeout.
 // Browsers cap persistent cookies at 400 days; explicit Logout clears the cookie.
 export const SESSION_SECONDS = 60 * 60 * 24 * 400;
-const CREDENTIAL_PATH = 'admin_login_credentials';
-
-// Original Admin Panel password, stored as a scrypt verifier rather than
-// plaintext in Git. No Vercel ADMIN_PASSWORD environment variable is needed.
-// Once changed through Admin > Settings, the saved salted verifier takes over.
-const DEFAULT_PASSWORD_SALT = '97200820b5bf7758d0e8e8249bd39eb4';
-const DEFAULT_PASSWORD_HASH = '91b4abfc152e9ef56850088c7026421919c0526a47698af8b26399c57e71c3c5bb523352a7255669694b4bafde2fd030a654659c34db19c376081536909473c5';
 
 function sessionSecret(): Buffer {
-  // Reuse the already-configured Firebase Admin service-account private key
-  // to derive a separate HMAC signing key. This adds no new secrets, environment
-  // variables, Firestore reads or Vercel configuration for admin passwords.
-  const raw = process.env.FIREBASE_SERVICE_ACCOUNT_KEY;
-  if (!raw) throw new Error('Firebase server credentials are unavailable.');
-  const credentials = JSON.parse(raw) as { private_key?: string };
-  if (!credentials.private_key?.includes('PRIVATE KEY')) {
-    throw new Error('Firebase server credentials are invalid.');
-  }
-  return createHmac('sha256', credentials.private_key)
-    .update('primehub:wallet-admin:session-hmac:v1')
-    .digest();
+  // Derive a purpose-specific signing key from an existing server-only secret.
+  // Rotating the source secret intentionally invalidates all remembered sessions.
+  const root = String(process.env.SALAR_KEYS_ENCRYPTION_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
+  if (root.length < 32) throw new Error('Admin session signing is not configured.');
+  return createHmac('sha256', root).update('primehub:wallet-admin:session-hmac:v2').digest();
 }
 
-type AdminCredential = { algorithm?: string; salt?: string; hash?: string };
+async function adminCredentialRpc(functionName: string, password: string) {
+  let url = String(process.env.SUPABASE_URL || '').trim();
+  while (url.endsWith('/')) url = url.slice(0, -1);
+  const key = String(process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
+  if (!url || key.length < 32) throw new Error('Admin credential storage is not configured.');
 
-function verifyStoredPassword(password: string, data: AdminCredential): boolean {
-  if (data.algorithm !== 'scrypt-v1' ||
-      !/^[0-9a-f]{32}$/.test(data.salt || '') ||
-      !/^[0-9a-f]{128}$/.test(data.hash || '')) return false;
-  const derived = scryptSync(password, Buffer.from(data.salt!, 'hex'), 64);
-  return timingSafeEqual(derived, Buffer.from(data.hash!, 'hex'));
-}
-
-export function adminPasswordRecord(password: string) {
-  if (password.length < 12 || password.length > 128) {
-    throw new Error('New admin password must contain 12–128 characters.');
-  }
-  const salt = randomBytes(16);
-  const derived = scryptSync(password, salt, 64);
-  return { algorithm: 'scrypt-v1', salt: salt.toString('hex'), hash: derived.toString('hex') };
-}
-
-/** Only logins and Settings password changes read the single Firestore
- * credential document. A custom password takes precedence over the original.
- * The original login needs no ADMIN_PASSWORD environment variable.
- */
-export async function adminPasswordMatches(password: string): Promise<boolean> {
-  if (!password || password.length > 128) return false;
-  const record = await getAdminDb().collection(CREDENTIAL_PATH).doc('primary').get();
-  if (record.exists) return verifyStoredPassword(password, record.data() as AdminCredential);
-  return verifyStoredPassword(password, {
-    algorithm: 'scrypt-v1',
-    salt: DEFAULT_PASSWORD_SALT,
-    hash: DEFAULT_PASSWORD_HASH,
+  const response = await fetch(`${url}/rest/v1/rpc/${functionName}`, {
+    method: 'POST',
+    cache: 'no-store',
+    signal: AbortSignal.timeout(3000),
+    headers: {
+      apikey: key,
+      Authorization: `Bearer ${key}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ p_password: password }),
   });
+  if (!response.ok) throw new Error(`Admin credential storage unavailable (${response.status}).`);
+  return response;
+}
+
+async function bootstrapPasswordIsActive(): Promise<boolean> {
+  let url = String(process.env.SUPABASE_URL || '').trim();
+  while (url.endsWith('/')) url = url.slice(0, -1);
+  const key = String(process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
+  if (!url || key.length < 32) return false;
+  const response = await fetch(`${url}/rest/v1/admin_login_credentials?id=eq.primary&select=bootstrap_reset_used&limit=1`, {
+    method: 'GET',
+    cache: 'no-store',
+    signal: AbortSignal.timeout(3000),
+    headers: { apikey: key, Authorization: `Bearer ${key}` },
+  });
+  if (!response.ok) throw new Error(`Admin credential storage unavailable (${response.status}).`);
+  const rows = await response.json() as Array<{ bootstrap_reset_used?: boolean }>;
+  return rows[0]?.bootstrap_reset_used === true;
+}
+
+function matchesBootstrapPassword(password: string): boolean {
+  const configured = String(process.env.ADMIN_BOOTSTRAP_PASSWORD || '');
+  if (!configured || configured.length !== password.length) return false;
+  return timingSafeEqual(Buffer.from(configured), Buffer.from(password));
+}
+
+export async function adminPasswordMatches(password: string): Promise<boolean> {
+  if (!password || password.length > 72) return false;
+  const response = await adminCredentialRpc('verify_admin_password', password);
+  if ((await response.json()) === true) return true;
+  return matchesBootstrapPassword(password) && await bootstrapPasswordIsActive();
 }
 
 export async function setAdminPassword(password: string) {
-  const record = adminPasswordRecord(password);
-  await getAdminDb().collection(CREDENTIAL_PATH).doc('primary').set({
-    ...record, updatedAt: new Date().toISOString(),
+  if (password.length < 12 || password.length > 72) {
+    throw new Error('New admin password must contain 12–72 characters.');
+  }
+  await adminCredentialRpc('set_admin_password', password);
+
+  // Disable the temporary Worker-secret login only after the permanent password
+  // has been stored successfully. The next login must use the new DB password.
+  let url = String(process.env.SUPABASE_URL || '').trim();
+  while (url.endsWith('/')) url = url.slice(0, -1);
+  const key = String(process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
+  const response = await fetch(`${url}/rest/v1/admin_login_credentials?id=eq.primary`, {
+    method: 'PATCH',
+    cache: 'no-store',
+    signal: AbortSignal.timeout(3000),
+    headers: {
+      apikey: key,
+      Authorization: `Bearer ${key}`,
+      'Content-Type': 'application/json',
+      Prefer: 'return=minimal',
+    },
+    body: JSON.stringify({ bootstrap_reset_used: false, updated_at: new Date().toISOString() }),
   });
+  if (!response.ok) throw new Error(`Unable to disable temporary Admin login (${response.status}).`);
 }
 
 export function issueWalletAdminSession(now = Math.floor(Date.now() / 1000)) {

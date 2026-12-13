@@ -7,39 +7,54 @@
     "build": "next build --webpack",
     "start": "next start",
     "lint": "eslint .",
-    "migrate:phase3": "node scripts/migrate-firestore-to-supabase.mjs"
+    "migrate:phase3": "node scripts/migrate-firestore-to-supabase.mjs",
+    "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
+    "cf-build": "opennextjs-cloudflare build",
+    "cf-cache-populate": "node scripts/cloudflare/populate-r2-cache.cjs",
+    "cf-typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "3.1135.0",
     "@fontsource-variable/inter": "^5.3.0",
     "@fontsource-variable/space-grotesk": "^5.3.0",
     "@fontsource/space-mono": "^5.3.0",
-    "firebase": "10.14.1",
+    "firebase": "13.5.0",
     "firebase-admin": "14.4.0",
     "lucide-react": "0.408.0",
-    "next": "16.3.5",
+    "next": "16.5.1",
     "react": "19.3.0",
     "react-dom": "19.3.0",
-    "sharp": "0.35.4",
+    "sharp": "0.35.6",
     "zustand": "5.0.15"
   },
   "devDependencies": {
-    "@types/node": "20.14.15",
+    "@opennextjs/cloudflare": "1.20.20",
+    "@types/node": "^22.15.17",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
     "autoprefixer": "10.4.19",
     "eslint": "9.39.5",
-    "eslint-config-next": "16.3.5",
+    "eslint-config-next": "16.5.1",
     "postcss": "8.5.28",
     "tailwindcss": "3.4.7",
-    "typescript": "5.5.4"
+    "typescript": "^5.9.3",
+    "wrangler": "4.173.1"
   },
   "overrides": {
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
-    "undici": "6.28.1"
+    "undici": "6.29.1",
+    "@grpc/grpc-js": "1.13.6"
   },
   "engines": {
     "node": "22.x"
+  },
+  "allowScripts": {
+    "esbuild@0.25.4": true,
+    "esbuild@0.28.2": true,
+    "@firebase/util@1.15.3": true,
+    "protobufjs": true,
+    "unrs-resolver@1.12.2": true,
+    "workerd@1.20261208.1": true
   }
 }

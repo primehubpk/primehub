@@ -191,7 +191,8 @@ export function HomeProductCard({
   const [actionError, setActionError] = useState('');
   const [selectedSize, setSelectedSize] = useState('');
   const price = homePrice(product);
-  const imageCandidates = imageCandidatesOf(product);
+  // The branded image host has an intermittent TLS failure; use the verified R2 mirror for every candidate.
+  const imageCandidates = imageCandidatesOf(product).map(normalizeImageUrl);
   const src = imageCandidates[0] || '';
   const cardHasPrice = price > 0;
   const needsSizeConfirmation = hasMismatchedHandSizes(product);
@@ -373,6 +374,8 @@ const HOME_RAIL_INITIAL_PRODUCTS = 16;
 const HOME_RAIL_PRODUCT_BATCH = 16;
 const HOME_GRID_INITIAL_PRODUCTS = 24;
 const HOME_GRID_PRODUCT_BATCH = 24;
+const HOME_HOME_INITIAL_PRODUCTS = 12;
+const HOME_HOME_PRODUCT_BATCH = 12;
 
 function ProgressiveHomeSaleProducts({
   products,
@@ -393,8 +396,8 @@ function ProgressiveHomeSaleProducts({
   cropImageEdges?: boolean;
   inlineFilters?: ReactNode;
 }) {
-  const initialLimit = standalone || verticalHome ? HOME_GRID_INITIAL_PRODUCTS : HOME_RAIL_INITIAL_PRODUCTS;
-  const batchSize = standalone || verticalHome ? HOME_GRID_PRODUCT_BATCH : HOME_RAIL_PRODUCT_BATCH;
+  const initialLimit = standalone ? HOME_GRID_INITIAL_PRODUCTS : verticalHome ? HOME_HOME_INITIAL_PRODUCTS : HOME_RAIL_INITIAL_PRODUCTS;
+  const batchSize = standalone ? HOME_GRID_PRODUCT_BATCH : verticalHome ? HOME_HOME_PRODUCT_BATCH : HOME_RAIL_PRODUCT_BATCH;
   const [limit, setLimit] = useState(initialLimit);
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
   const movingRailRef = useRef<HTMLDivElement>(null);
@@ -742,7 +745,7 @@ export default function HomeCollections({
                     ? `home-sale-standalone-frame${embeddedHome && !wholesale ? ' home-sale-embedded-retail-frame' : ''}`
                     : `home-sale-home-frame${wholesale ? ' home-sale-wholesale-frame' : ''}`
                 }
-                hideHeader={!standalone || (embeddedHome && !wholesale)}
+                hideHeader={verticalHome ? !wholesale : !standalone || (embeddedHome && !wholesale)}
               >
               {!standalone ? (
                 <Commerce3DBanner kind={wholesale ? 'wholesale' : 'sale'}

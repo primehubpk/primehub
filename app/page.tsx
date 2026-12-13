@@ -1,8 +1,8 @@
 import HomePageClient from '@/components/HomePageClient';
+import { buildHomeCatalogSeed } from '@/lib/homeCatalogSeed';
 import { cookies } from 'next/headers';
-import { randomBytes } from 'node:crypto';
-import { compactPublicCatalogSnapshot, getPrimeSkillsSnapshot, getPublicCatalogSnapshot, getStorefrontSettingsResultSnapshot } from '@/lib/publicCatalogServer';
-import { getCachedWholesaleVideosSnapshot } from '@/lib/wholesaleVideosServer';
+import { compactPublicCatalogSnapshot, getPublicCatalogSnapshot, getStorefrontSettingsResultSnapshot } from '@/lib/publicCatalogServer';
+import type { SkillItem } from '@/components/SkillsShowcase';
 import { pakistanNowWeekday } from '@/lib/weeklyDealUtils';
 import type { Category, SiteSettings } from '@/lib/types';
 import type { Product } from '@/components/shop/ShopTypes';
@@ -10,7 +10,10 @@ import type { Product } from '@/components/shop/ShopTypes';
 // Admin changes invalidate catalog/settings; the unified collection is open every day.
 // The catalog snapshots remain cached independently. Only the HTML ordering is
 // per request, so the first visible product never flashes an old static rail.
-export const dynamic = 'force-dynamic';
+// Cloudflare Free Workers have a 10 ms CPU budget. The storefront's full
+// server-rendered catalog exceeds it, so ship the build-time HTML as an asset
+// there; the client refreshes catalog data from the public read API.
+export const dynamic = 'force-static';
 
 export default async function HomePage() {
   const requestCookies = await cookies();
@@ -23,12 +26,12 @@ export default async function HomePage() {
       if (name.length < 100 && id.length < 100) previousFirst[name] = id;
     } catch { /* Ignore malformed non-sensitive display cookies. */ }
   }
-  const visitSeed = randomBytes(4).readUInt32LE(0);
-  const [catalogResult, settingsResult, wholesaleResult, skillsResult] = await Promise.allSettled([
+  // The static snapshot has no per-request seed; the browser assigns a fresh
+  // visit order before paint and persists the previous lead product locally.
+  const visitSeed = null;
+  const [catalogResult, settingsResult] = await Promise.allSettled([
     getPublicCatalogSnapshot(),
     getStorefrontSettingsResultSnapshot(),
-    getCachedWholesaleVideosSnapshot(),
-    getPrimeSkillsSnapshot(),
   ]);
 
   const snapshot = catalogResult.status === 'fulfilled'
@@ -42,20 +45,23 @@ export default async function HomePage() {
     ...(settingsDocuments.main || {}),
   };
   const rewardSettings = settingsDocuments.rewards || {};
-  const wholesaleVideos = wholesaleResult.status === 'fulfilled'
-    ? wholesaleResult.value.videos
-    : [];
+  // Lower-page wholesale videos are fetched only when their rail approaches the viewport.
+  const { wholesaleVideos: _deferredWholesaleVideos, ...homeSettings } = rawSettings;
   const initialSettings: Record<string, any> = {
-    ...rawSettings,
-    ...(wholesaleVideos.length ? { wholesaleVideos } : {}),
+    ...homeSettings,
     homeRewardSettings: rewardSettings,
   };
-  const initialSkills = skillsResult.status === 'fulfilled'
-    ? skillsResult.value.skills
-    : [];
-  const initialSkillsPage = skillsResult.status === 'fulfilled'
-    ? skillsResult.value.skillsPage
-    : null;
+  const homeInitialProducts = buildHomeCatalogSeed(
+    snapshot.products,
+    snapshot.categories,
+    initialSettings,
+  );
+  // Always hydrate the complete public catalog after the first paint. The build-time
+  // snapshot may itself be truncated or stale, even when its size matches the seed.
+  const initialCatalogDeferred = true;
+  // Skills and wholesale are below the first storefront sections; defer their public reads to viewport entry.
+  const initialSkills: SkillItem[] = [];
+  const initialSkillsPage = null;
 
   const today = pakistanNowWeekday(new Date());
 
@@ -64,7 +70,8 @@ export default async function HomePage() {
       <HomePageClient
         visitSeed={visitSeed}
         previousFirst={previousFirst}
-        initialProducts={snapshot.products as Product[]}
+        initialProducts={homeInitialProducts as Product[]}
+        initialCatalogDeferred={initialCatalogDeferred}
         initialCategories={snapshot.categories as Category[]}
         initialSettings={initialSettings as Partial<SiteSettings>}
         initialWeekday={today}

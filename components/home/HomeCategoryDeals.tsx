@@ -19,10 +19,10 @@ function MovingCategoryProductRail({ products, railRef, namespace, fixedOrder = 
 }) {
   // OWNER LOCK: one full-size horizontal row through the entire category.
   const { items: allProducts, ready } = useVisitProductOrder(products, namespace, railRef, !fixedOrder);
-  // 20+ category sections must not hydrate every card twice on page refresh.
-  // Start with one compact tranche and stream the rest as that rail is swiped.
-  const [visibleCount, setVisibleCount] = useState(12);
-  useEffect(() => setVisibleCount(12), [namespace, products.length]);
+  // Keep the first mobile paint light across 20+ category sections.
+  // Four cards show two full mobile swipes; the rest stream in as the rail advances.
+  const [visibleCount, setVisibleCount] = useState(4);
+  useEffect(() => setVisibleCount(4), [namespace, products.length]);
   const loopProducts = allProducts.slice(0, visibleCount);
   const allCategoryProductsVisible = visibleCount >= allProducts.length;
   useContinuousHomeRail(railRef, { enabled: !fixedOrder, itemCount: loopProducts.length, speed: 23, startDelayMs: 8000 });
@@ -30,7 +30,7 @@ function MovingCategoryProductRail({ products, railRef, namespace, fixedOrder = 
     const rail = railRef.current;
     if (rail) rail.dataset.clientMounted = 'true';
     if (!rail) return;
-    const loadNext = () => setVisibleCount(count => Math.min(allProducts.length, count + 12));
+    const loadNext = () => setVisibleCount(count => Math.min(allProducts.length, count + 8));
     const reveal = () => {
       if (visibleCount < allProducts.length &&
           rail.scrollWidth - rail.scrollLeft - rail.clientWidth <= rail.clientWidth * 2) loadNext();

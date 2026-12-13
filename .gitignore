@@ -40,3 +40,10 @@ play-store/android-twa/*.keystore
 /scripts/inventory-topup-20261120-*.local.json
 
 /scripts/kids-size-correction-20261120-*.local.json
+
+# Cloudflare / OpenNext local build artifacts and local-only secrets
+.open-next/
+.wrangler/
+.dev.vars
+.dev.vars.*
+!.dev.vars.example

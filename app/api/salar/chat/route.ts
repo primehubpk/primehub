@@ -16,7 +16,7 @@ import {
 } from '@/lib/salar/chatStore';
 import { getSalarUiSettings } from '@/lib/salar/uiSettings';
 import { isSalarIdentityBlocked } from '@/lib/salar/blockStore';
-import { compressForR2, isR2PublicUrl, r2ObjectKey, uploadWebpToR2 } from '@/lib/r2';
+import { isR2PublicUrl, salaarR2ObjectKey, uploadImageToR2 } from '@/lib/r2';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -141,11 +141,20 @@ async function readRequest(request: Request) {
   };
 }
 
-async function persistCustomerImage(buffer: Buffer | undefined, originalName: string) {
+async function persistCustomerImage(
+  buffer: Buffer | undefined,
+  originalName: string,
+  contentType: string,
+  sessionId: string,
+) {
   if (!buffer?.length) return '';
   try {
-    const compressed = await compressForR2(buffer);
-    const url = await uploadWebpToR2(compressed, r2ObjectKey(`salar-customer-${Date.now()}-${originalName || 'image.webp'}`));
+    const safeType = ['image/jpeg', 'image/png', 'image/webp', 'image/avif', 'image/gif'].includes(contentType.toLowerCase())
+      ? contentType.toLowerCase()
+      : '';
+    if (!safeType) return '';
+    const key = salaarR2ObjectKey(sessionId, originalName || 'customer-image', safeType);
+    const url = await uploadImageToR2(buffer, key, safeType);
     return isR2PublicUrl(url) ? url : '';
   } catch (error) {
     console.warn('Salar customer image persistence failed', error instanceof Error ? error.message : 'unknown');
@@ -245,7 +254,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: false, error: 'A newer message is already in this chat.' }, { status: 409 });
     }
     const aiHistory = salarAiHistory({ ...chat, messages: chat.messages.filter((item) => item.id !== messageId) }, 30);
-    const imageUrl = previousMessage?.imageUrl || await persistCustomerImage(input.imageBuffer, input.imageName);
+    const imageUrl = previousMessage?.imageUrl || await persistCustomerImage(input.imageBuffer, input.imageName, input.image?.mimeType || '', chatId);
     const referenceSummary = input.references.length
       ? input.references.map((product, index) => `${index + 1}. ${product.title} [product id: ${product.id}]`).join('\n')
       : '';

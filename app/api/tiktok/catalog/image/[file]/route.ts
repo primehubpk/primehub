@@ -1,4 +1,3 @@
-import sharp from 'sharp';
 import { getDualSkills } from '@/lib/dualReadServer';
 import { getFreshPublicProductSnapshot } from '@/lib/publicCatalogServer';
 import { PRIME_SKILLS_SEED } from '@/lib/primeSkillsSeed';
@@ -61,11 +60,30 @@ export async function GET(
       return new Response('Catalog image unavailable', { status: 404 });
     }
 
-    const upstream = await fetch(imageUrl, {
-      cache: 'force-cache',
+    const imageFetchOptions = {
       signal: AbortSignal.timeout(10_000),
-      headers: { 'User-Agent': 'PrimeHubMall-TikTok-Catalog/1.0' },
-    });
+      headers: { 'User-Agent': 'PrimeHubMall-Catalog-Image/1.0' },
+      cf: {
+        image: {
+          format: 'jpeg',
+          quality: 90,
+          fit: 'scale-down',
+          width: 1600,
+          height: 1600,
+        },
+      },
+    } as RequestInit & {
+      cf: {
+        image: {
+          format: 'jpeg';
+          quality: number;
+          fit: 'scale-down';
+          width: number;
+          height: number;
+        };
+      };
+    };
+    const upstream = await fetch(imageUrl, imageFetchOptions);
     if (!upstream.ok) {
       return new Response('Catalog image unavailable', { status: 502 });
     }
@@ -75,21 +93,25 @@ export async function GET(
       return new Response('Catalog image too large', { status: 413 });
     }
 
-    const sourceBytes = new Uint8Array(await upstream.arrayBuffer());
-    if (sourceBytes.byteLength > 15 * 1024 * 1024) {
+    const contentType = String(upstream.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
+    if (contentType !== 'image/jpeg') {
+      console.error('Catalog image transform did not return JPEG', {
+        contentType,
+        host: imageUrl.hostname,
+      });
+      return new Response('Catalog image transformation unavailable', { status: 502 });
+    }
+
+    const jpeg = new Uint8Array(await upstream.arrayBuffer());
+    if (jpeg.byteLength > 15 * 1024 * 1024) {
       return new Response('Catalog image too large', { status: 413 });
     }
 
-    const jpeg = await sharp(sourceBytes, { failOn: 'none' })
-      .rotate()
-      .jpeg({ quality: 90, mozjpeg: true })
-      .toBuffer();
-
-    return new Response(new Uint8Array(jpeg), {
+    return new Response(jpeg, {
       status: 200,
       headers: {
         'Content-Type': 'image/jpeg',
-        'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=3600',
+        'Cache-Control': 'public, max-age=86400, s-maxage=86400, stale-while-revalidate=604800',
         'Content-Disposition': 'inline',
         'X-Content-Type-Options': 'nosniff',
       },

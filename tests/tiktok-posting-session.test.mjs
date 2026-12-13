@@ -5,7 +5,7 @@ import { stripTypeScriptTypes } from 'node:module';
 
 async function moduleFrom(path, prefix = '') {
   const source = readFileSync(new URL(path, import.meta.url), 'utf8');
-  const code = prefix + stripTypeScriptTypes(source.replace(/^import .*;\n/gm, ''));
+  const code = prefix + stripTypeScriptTypes(source.replace(/^import .*;\r?\n/gm, ''));
   return import('data:text/javascript;base64,' + Buffer.from(code).toString('base64'));
 }
 const session = await moduleFrom('../lib/integrations/tiktokPostingSession.ts', "import {createHmac, randomBytes, timingSafeEqual} from 'node:crypto';\n");
@@ -13,7 +13,7 @@ const pin = 'test-pin';
 const verifyAdmin = async request => (request.headers.get('cookie') || '').split(';').some(p => p.trim() === 'primehub_admin_auth=true');
 globalThis.__tiktokTest = { verifyPrimeHubAdminRequest: verifyAdmin, getPostingPin: async () => pin, ...session };
 const authSource = readFileSync(new URL('../lib/integrations/tiktokPostingAuth.ts', import.meta.url), 'utf8');
-const authCode = stripTypeScriptTypes(authSource.replace(/^import .*;\n/gm, ''));
+const authCode = stripTypeScriptTypes(authSource.replace(/^import .*;\r?\n/gm, ''));
 const auth = await import('data:text/javascript;base64,' + Buffer.from("import {createHash, createHmac, timingSafeEqual} from 'node:crypto';\n" +
   'const {verifyPrimeHubAdminRequest,getPostingPin,postingSessionFromRequest,validPostingSession}=globalThis.__tiktokTest;\n' + authCode).toString('base64'));
 
@@ -61,6 +61,8 @@ const NextResponse = {json(body, init) {
 }};
 globalThis.__tiktokRouteTest = {
   NextResponse, verifyPrimeHubAdminRequest: verifyAdmin,
+  WALLET_ADMIN_COOKIE: 'primehub_wallet_admin_session',
+  walletAdminCookieOptions: () => ({httpOnly:true,sameSite:'lax',secure:false,path:'/'}),
   getPostingPin: async () => storedPin,
   savePostingPin: async value => {storedPin = value.trim();},
   postingAdmin: auth.postingAdmin, sameOrigin: auth.sameOrigin, ...session,
@@ -97,7 +99,7 @@ test('unlock requires correct PIN, admin and same origin', async () => {
 
 test('admin logout expires the posting session cookie', async () => {
   const logout = await moduleFrom('../app/api/admin/session/route.ts',
-    'const {NextResponse,POSTING_SESSION_COOKIE,postingSessionCookieOptions}=globalThis.__tiktokRouteTest;\n');
+    'const {NextResponse,POSTING_SESSION_COOKIE,postingSessionCookieOptions,WALLET_ADMIN_COOKIE,walletAdminCookieOptions}=globalThis.__tiktokRouteTest;\n');
   writes.length = 0;
   await logout.DELETE(pinRequest('unused'));
   assert.ok(writes.some(w => w.name === session.POSTING_SESSION_COOKIE && w.options.maxAge === 0 && w.value === ''));

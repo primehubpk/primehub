@@ -31,12 +31,14 @@ export async function readUploadedPostingVideo(url: URL): Promise<Uint8Array> {
 export async function transferPostingVideo(uploadUrl: string, bytes: Uint8Array) {
   const target = new URL(uploadUrl);
   if (target.protocol !== 'https:' || !target.hostname.endsWith('.tiktokapis.com') || target.port || target.username || target.password) throw new Error('TikTok returned an invalid upload destination.');
+  const uploadBody = new ArrayBuffer(bytes.byteLength);
+  new Uint8Array(uploadBody).set(bytes);
   const response = await fetch(target, {
     method: 'PUT', redirect: 'error', signal: AbortSignal.timeout(30000),
     headers: {
       'Content-Type': 'video/mp4', 'Content-Length': String(bytes.byteLength),
       'Content-Range': `bytes 0-${bytes.byteLength - 1}/${bytes.byteLength}`,
-    }, body: bytes,
+    }, body: uploadBody,
   });
   if (response.status !== 201) throw new Error(`TikTok file transfer failed (${response.status}).`);
 }

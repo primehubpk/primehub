@@ -114,17 +114,51 @@ export function HomeWholesaleVideos() {
   const { settings, contact } = useSettings();
   const [playingVideo, setPlayingVideo] = useState<WholesaleVideo | null>(null);
   const wholesaleRailRef = useRef<HTMLDivElement>(null);
-  const videos = ((settings as typeof settings & { wholesaleVideos?: WholesaleVideo[] })
+  const sectionRef = useRef<HTMLDivElement>(null);
+  const initialVideos = ((settings as typeof settings & { wholesaleVideos?: WholesaleVideo[] })
     .wholesaleVideos || []).filter((video) => video.active !== false);
+  const [loadedVideos, setLoadedVideos] = useState<WholesaleVideo[] | null>(null);
+  const videos = loadedVideos ?? initialVideos;
+
+  useEffect(() => {
+    if (initialVideos.length) return;
+    const node = sectionRef.current;
+    if (!node) return;
+    let cancelled = false;
+    const load = async () => {
+      try {
+        const response = await fetchPublicStorefront('settings');
+        if (!response.ok) return;
+        const data = await response.json();
+        const values = data?.documents?.main?.wholesaleVideos;
+        if (!cancelled && Array.isArray(values)) {
+          setLoadedVideos(values.filter((video: WholesaleVideo) => video && video.active !== false));
+        }
+      } catch { /* A later visible/focus refresh can retry the public read. */ }
+    };
+    if (typeof IntersectionObserver === 'undefined') {
+      void load();
+      return () => { cancelled = true; };
+    }
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) {
+        observer.disconnect();
+        void load();
+      }
+    }, { rootMargin: '700px 0px' });
+    observer.observe(node);
+    return () => { cancelled = true; observer.disconnect(); };
+  }, [initialVideos.length]);
 
   const storeWhatsApp =
     cleanWhatsApp(contact?.whatsappNumber) ||
     cleanWhatsApp(settings.whatsappNumber) ||
     "923238878009";
 
-  if (!videos.length) return null;
+  if (!videos.length) return <div ref={sectionRef} aria-hidden="true" className="h-px" />;
 
   return (
+    <div ref={sectionRef}>
     <section className="home-video-packages home-commerce-section">
       <HomeRailFrame title="Wholesale Packages" href="/wholesale-video-hub" hideHeader className="home-commerce-frame">
       <Commerce3DBanner kind="wholesale" title="Wholesale Packages" href="/wholesale-video-hub"
@@ -193,6 +227,7 @@ export function HomeWholesaleVideos() {
       </HomeRailFrame>
       <WholesaleVideoPlayer video={playingVideo} onClose={() => setPlayingVideo(null)} />
     </section>
+    </div>
   );
 }
 

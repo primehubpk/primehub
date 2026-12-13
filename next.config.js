@@ -1,5 +1,6 @@
 // Allow the owner's actual LAN addresses for the private local preview only.
 const { networkInterfaces } = require('node:os');
+const path = require('node:path');
 const localDevOrigins = ['localhost', '127.0.0.1', ...Object.values(networkInterfaces()).flat()
   .filter((entry) => entry && !entry.internal && entry.family === 'IPv4'
     && /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(entry.address))
@@ -10,8 +11,32 @@ const nextConfig = {
   allowedDevOrigins: localDevOrigins,
   reactStrictMode: true,
   compress: true,
+  // Keep static-generation Supabase reads sequential on the Cloudflare build host.
+  experimental: { cpus: 1 },
   transpilePackages: ['firebase-admin', 'jwks-rsa', 'jose'],
-    images: {
+  webpack(config, { isServer }) {
+    // Client components are server-rendered once by Next. The Firebase Web
+    // Firestore Node adapter uses protobuf codegen that Workers cannot run, so
+    // use the inert SSR facade in Worker server bundles only. Browser chunks
+    // continue to use the real Firebase SDK.
+    const cloudflareWorkerBuild = process.env.PH_CLOUDFLARE_WORKER === 'true'
+      || process.env.PH_CLOUDFLARE_WORKER_PREVIEW === 'true';
+    if (isServer && cloudflareWorkerBuild) {
+      config.resolve.alias = {
+        ...(config.resolve.alias || {}),
+        'firebase-admin/firestore$': path.resolve(
+          __dirname,
+          'cloudflare-preview/firebase-admin-firestore-shim.mjs',
+        ),
+        'firebase/firestore$': path.resolve(
+          __dirname,
+          'cloudflare-preview/firebase-firestore-ssr-shim.mjs',
+        ),
+      };
+    }
+    return config;
+  },
+  images: {
         // R2 already serves webp. Vercel Image Optimization returns 402
         // OPTIMIZED_IMAGE_REQUEST_PAYMENT_REQUIRED on this plan, which blanks catalog cards.
         unoptimized: true,

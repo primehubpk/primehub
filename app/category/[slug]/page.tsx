@@ -3,16 +3,32 @@ import { Suspense } from 'react';
 import ShopCatalog from '@/components/ShopCatalog';
 import { slugifyCategory } from '@/lib/categoryUtils';
 import { SettingsProvider } from '@/lib/useSettings';
-import { compactPublicCatalogSnapshot, getPublicCatalogSnapshot, getStorefrontSettingsSnapshot } from '@/lib/publicCatalogServer';
+import { compactPublicCatalogSnapshot, getPublicCatalogSnapshot, getPublicCategoriesSnapshot, getStorefrontSettingsSnapshot } from '@/lib/publicCatalogServer';
 import type { SiteSettings } from '@/lib/types';
 import type { Product, Category } from '@/components/shop/ShopTypes';
 
 // Admin changes invalidate the data tags; six hours is the fallback only.
 export const revalidate = 21600;
 
-// Generate only visited URLs, then serve subsequent visits from the route cache.
-export function generateStaticParams() {
-  return [];
+// Pre-render every current public category so a customer's first visit does not
+// have to hydrate the full catalog inside the 10 ms Cloudflare Worker CPU budget.
+export async function generateStaticParams(): Promise<Array<{ slug: string }>> {
+  const snapshot = await getPublicCategoriesSnapshot();
+  const seen = new Set<string>();
+  const params: Array<{ slug: string }> = [];
+
+  for (const category of snapshot.categories || []) {
+    const label = category.title || category.name || category.id || category.slug || '';
+    const slug = slugifyCategory(String(label));
+    if (!slug || seen.has(slug)) continue;
+    seen.add(slug);
+    params.push({ slug });
+  }
+
+  if (!params.length) {
+    throw new Error('No public categories available for static category route generation.');
+  }
+  return params;
 }
 
 function humanizeCategory(value: string) {

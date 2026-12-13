@@ -1,8 +1,12 @@
 import 'server-only';
 import { unstable_cache } from 'next/cache';
 import { STOREFRONT_REVALIDATE_SECONDS } from '@/lib/storefrontCachePolicy';
-import { getAdminDb } from '@/lib/firebaseAdmin';
 import { getDualStorefrontSettings, type DualReadCacheOptions } from '@/lib/dualReadServer';
+
+async function getFirebaseAdminDb() {
+  const { getAdminDb } = await import('@/lib/firebaseAdmin');
+  return getAdminDb();
+}
 import { unifyStorefrontDeals } from '@/lib/glassOffers';
 
 const SLOT_COUNT = 7;
@@ -67,7 +71,7 @@ function withStorefrontBigDeal(result: Awaited<ReturnType<typeof getDualStorefro
 }
 
 async function readFirebaseBigDealCandidates() {
-  const snapshot = await getAdminDb().collection('settings').doc('main').get();
+  const snapshot = await (await getFirebaseAdminDb()).collection('settings').doc('main').get();
   if (!snapshot.exists) return { dedicated: null, legacyRotation: null };
   const data = serial(snapshot.data() || {});
   return {
@@ -104,7 +108,7 @@ async function getLegacyStorefrontSettingsWithBigDealRecovery(cacheOptions?: Dua
   const primaryLegacyRotation = legacyManagerRotation(main);
   if (primaryLegacyRotation) return withStorefrontBigDeal(result, primaryLegacyRotation);
 
-  if (result.source === 'supabase') {
+  if (result.source === 'supabase' && process.env.PH_PREVIEW_READ_ONLY !== 'true' && process.env.PH_CLOUDFLARE_WORKER !== 'true') {
     try {
       const firebaseCandidates = await getFirebaseBigDealCandidates(cacheOptions);
       if (firebaseCandidates.dedicated) {

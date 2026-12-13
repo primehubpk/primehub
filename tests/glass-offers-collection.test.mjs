@@ -119,9 +119,11 @@ test('homepage has one campaign with banner above swipe row and shared six-secon
 });
 
 test('old customer links all reach the unified deals page', async () => {
-  for (const file of ['app/weekly-deals/page.tsx', 'app/deals/big/page.tsx', 'app/deals/[day]/page.tsx']) {
+  for (const file of ['app/weekly-deals/page.tsx', 'app/deals/big/page.tsx']) {
     assert.match(await fs.readFile(path.join(root, file), 'utf8'), /redirect\('\/deals'\)/);
   }
+  const legacyDay = await fs.readFile(path.join(root, 'app/deals/[day]/page.tsx'), 'utf8');
+  assert.match(legacyDay, /selectedDay \? `\/weekly-deals\?day=\$\{selectedDay\}` : '\/weekly-deals'/);
 });
 
 test('new admin collection edits retain migrated deal prices on save', async () => {
@@ -206,7 +208,7 @@ test('Skills and Wholesale come directly after arrivals, with real-thumb 3D coll
     'components/home/HomeCommerceRails.css',
     'components/ProductShareButton.tsx',
   ].map(name => fs.readFile(path.join(root, name), 'utf8')));
-  const order = ['<HomeGlassOfferRail','<BogoDeals','<NewArrivalsRail','<HomePrimeSkills','<HomeWholesaleVideos','<HomeCollections'];
+  const order = ['<HomeGlassOfferRail','<BogoDeals','<NewArrivalsRail','<HomeWholesaleVideos','<HomePrimeSkills','<HomeCollections'];
   const positions = order.map(item => home.indexOf(item));
   assert.ok(positions.every(position => position >= 0));
   assert.deepEqual(positions, [...positions].sort((a, b) => a - b));
@@ -269,10 +271,10 @@ test('Sale Mela and every product category reuse premium 3D banners with real co
       'components/ProductShareButton.tsx', 'components/home/HomeCommerceRails.css']
       .map(name => fs.readFile(path.join(root, name), 'utf8')),
   );
-  assert.ok(home.indexOf('<HomePrimeSkills') < home.indexOf('<HomeWholesaleVideos'));
-  assert.ok(home.indexOf('<HomeWholesaleVideos') < home.indexOf('<HomeCollections'));
-  assert.ok(home.indexOf('<HomeCategoryDealsLazy') < home.indexOf('<SkillsShowcase'));
-  assert.ok(home.indexOf('<SkillsShowcase') < home.indexOf('<HomeCollections'));
+  assert.ok(home.indexOf('<HomeWholesaleVideos') < home.indexOf('<HomePrimeSkills'));
+  assert.ok(home.indexOf('<HomePrimeSkills') < home.indexOf('<HomeCollections'));
+  assert.ok(home.indexOf('<HomeCategoryDealsLazy') < home.indexOf('<HomeCollections'));
+  assert.ok(home.indexOf('<HomeCollections') < home.indexOf('<SkillsShowcase'));
   assert.ok(home.indexOf('<HomePrimeFamilyLazy') < home.indexOf('<HomeCollections'));
   assert.equal((sale.match(/<Commerce3DBanner/g) || []).length, 1);
   assert.ok(sale.includes('onMove={direction => moveHomeSale(direction, anchor)}'));
@@ -290,7 +292,7 @@ test('home Sale Mela ranges use shared clickable banners without duplicate brows
     'components/home/HomeCollections.tsx', 'lib/priceBucketUtils.ts',
   ].map(name => fs.readFile(path.join(root, name), 'utf8')));
   assert.ok(home.includes("Commerce3DBanner kind={wholesale ? 'wholesale' : 'sale'}"));
-  assert.ok(home.includes('hideHeader={!standalone || (embeddedHome && !wholesale)}'));
+  assert.ok(home.includes('hideHeader={verticalHome ? !wholesale : !standalone || (embeddedHome && !wholesale)}'));
   assert.ok(home.includes('onMove={direction => moveHomeSale(direction, anchor)}'));
   assert.ok(home.includes("amount === 999 ? 'Rs. 999+' : saleMelaBucketLabel(amount)"));
   assert.equal((home.match(/<Commerce3DBanner/g) || []).length, 1);
@@ -355,7 +357,7 @@ test('empty or single-photo collections never invent imagery', () => {
 
 test('homepage positions full Prime Family before the final vertical Sale Mela', async () => {
   const home = await fs.readFile(path.join(root, 'components/HomePageClient.tsx'), 'utf8');
-  const order = ['<HomeCategoryDealsLazy', '<SkillsShowcase', '<HomePrimeFamilyLazy', '<HomeCollections'];
+  const order = ['<HomeCategoryDealsLazy', '<HomePrimeFamilyLazy', '<HomeCollections', '<SkillsShowcase'];
   const indices = order.map(needle => home.indexOf(needle));
   assert.ok(indices.every(i => i >= 0), 'all four homepage sections are present');
   assert.deepEqual(indices, [...indices].sort((a, b) => a - b));
@@ -372,10 +374,10 @@ test('Prime Family displays the real dashboard without a redundant top banner or
     'components/reseller/PrimeFamilyDashboard.tsx',
     'components/home/HomeCategoryDealsLazy.tsx',
   ].map(name => fs.readFile(path.join(root, name), 'utf8')));
-  assert.doesNotMatch(family, /HomePrimeFamilyBanner|home-commerce-banner--family/);
-  assert.match(family, /import PrimeFamilyDashboard from '@\/components\/reseller\/PrimeFamilyDashboard'/);
-  assert.doesNotMatch(family, /PrimeFamilyPreview|PrimeFamilyLoading|next\/dynamic|IntersectionObserver/);
-  assert.match(family, /<PrimeFamilyDashboard embedded initialSettings=\{initialSettings\} \/>/);
+  assert.match(family, /href="\/reseller\/dashboard"/);
+  assert.match(family, /Explore Prime Family/);
+  assert.match(family, /Your exclusive rewards club/);
+  assert.doesNotMatch(family, /PrimeFamilyDashboard|PrimeFamilyPreview|PrimeFamilyLoading|next\/dynamic|IntersectionObserver/);
   assert.match(dashboard, /if \(loading && !embedded\)/);
   assert.doesNotMatch(css, /\.home-prime-family-banner/);
   assert.match(dashboard, /<RewardWheel settings=\{wheel\}/);
@@ -420,7 +422,8 @@ test('homepage connects the full Prime Family before an unbounded vertical Sale 
   assert.match(sale, /\(standalone \|\| verticalHome\) && limit < products\.length/);
   assert.match(sale, /enabled: !standalone && !verticalHome/);
   assert.match(sale, /showArrows=\{!verticalHome\}/);
-  assert.match(sale, /standalone \|\| verticalHome \? visibleProducts\.map/);
+  assert.match(sale, /const visibleProducts = standalone \? products\.slice\(0, limit\) : verticalHome \? visitProducts\.slice\(0, limit\) : visitProducts/);
+  assert.match(sale, /const loopProducts = visibleProducts/);
   assert.match(css, /\.home-sale-home--vertical \.home-sale-products--vertical/);
   assert.match(css, /grid-auto-flow:row/);
   assert.match(css, /grid-template-columns:minmax\(0,1fr\)/);
@@ -553,13 +556,13 @@ test('first HTML paint uses per-request server visit ordering and distinct dedic
     read('app/deals/glass-bangles/page.tsx'), read('components/home/GlassOffersLanding.tsx'),
     read('components/ProductShareButton.tsx'), read('app/sitemap.ts'), read('app/deals/bogo/page.tsx'),
   ]);
-  assert.match(page, /export const dynamic = 'force-dynamic'/);
-  assert.doesNotMatch(page, /export const revalidate = 21600/);
-  assert.match(page, /randomBytes\(4\)\.readUInt32LE\(0\)/);
+  assert.match(page, /export const dynamic = 'force-static'/);
+  assert.match(page, /const initialCatalogDeferred = true/);
+  assert.doesNotMatch(page, /randomBytes\(4\)/);
   assert.match(page, /previousFirst=\{previousFirst\}/);
   assert.match(client, /<HomeVisitProvider seed=\{visitSeed\} previous=\{previousFirst\}>/);
-  assert.match(visit, /bootstrap \? \{ seed: bootstrap\.seed, previous: bootstrap\.previous\[namespace\]/);
-  assert.match(visit, /if \(active && !activeRef\.current && !bootstrap\) enter\(\)/);
+  assert.match(visit, /const \[visit, setVisit\] = useState/);
+  assert.match(visit, /if \(active && !activeRef\.current && !visit\) enter\(\)/);
   assert.ok(visit.includes('document.cookie = '));
   assert.match(shuffle, /namespace\.includes\('new-arrivals'\) \? 12 : 24/);
   assert.match(category, /isDedicatedDealProduct\(product\)/);
@@ -671,7 +674,7 @@ test('original photo restoration preview keeps live data and newer Admin photos 
   assert.ok(repairs.length >= 14);
   const body = source.replace(/^import.*;\r?\n/gm, '');
   const fixture = repairs[0];
-  const prefix = 'const createHash=()=>({update:()=>({digest:()=>"test-manifest"})});const repairs=' + JSON.stringify(repairs) + ';const normalizeImageUrl=url=>String(url||"").replace("https://images.primehubmall.com","https://pub-157b90419bf04016bdea666e4cbce181.r2.dev");';
+  const prefix = 'const createHash=()=>({update:()=>({digest:()=>"test-manifest"})});const glassImagePreviewCacheKey="live-glass-catalog";const applyGlassImageRestorationPreview=product=>product;const repairs=' + JSON.stringify(repairs) + ';const normalizeImageUrl=url=>String(url||"").replace("https://images.primehubmall.com","https://pub-157b90419bf04016bdea666e4cbce181.r2.dev");';
   const { applyMegaImageRestorationPreview } = await import('data:text/javascript;charset=utf-8,' + encodeURIComponent(prefix + compile(body)));
   const previous = process.env.VERCEL_ENV;
   const product = { id:fixture.productId,imageUrl:fixture.oldUrl,images:[fixture.oldUrl],variantMatrix:[{size:'2.4',stock:3,imageUrl:fixture.oldUrl}],price:1209 };
@@ -694,16 +697,16 @@ test('original photo restoration preview keeps live data and newer Admin photos 
   }
 });
 
-test('home Sale Mela shows exactly one full-photo card per row with price-ordered products, not visit shuffle', async () => {
+test('home Sale Mela uses a two-column full-photo grid with price-ordered products, not visit shuffle', async () => {
   const [css, source] = await Promise.all([
     fs.readFile(path.join(root, 'components/home/home.css'), 'utf8'),
     fs.readFile(path.join(root, 'components/home/HomeCollections.tsx'), 'utf8'),
   ]);
   const section = css.split('.home-sale-home--vertical .home-sale-products--vertical {')[1]?.split('}')[0] || '';
   assert.match(section, /grid-template-columns:minmax\(0,1fr\)/);
-  assert.match(section, /max-width:720px/);
-  assert.match(css, /\.home-sale-home--vertical \.home-sale-home-frame \.home-product-image img \{object-fit:contain !important\}/);
-  assert.doesNotMatch(css, /\.home-sale-home--vertical \.home-sale-products--vertical \{grid-template-columns:repeat\((?:2|3|4)/);
+  assert.match(section, /max-width:520px/);
+  assert.match(css, /\.home-sale-home--vertical \.home-sale-home-frame \.home-product-image img,[\s\S]*?object-fit:contain !important/);
+  assert.match(css, /\.home-sale-home--vertical \.home-sale-products--vertical \{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
   assert.match(source, /useVisitProductOrder\(products, `sale-\$\{href\}`, movingRailRef, !standalone && !verticalHome\)/);
   assert.match(source, /const baseMatches = wholesale[\s\S]*?sortBySalePrice\(/);
   assert.match(source, /const matches = verticalHome[\s\S]*?\? baseMatches/);

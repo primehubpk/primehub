@@ -48,12 +48,18 @@ function setup() {
     },
     getDualCatalog: async () => ({ products: [...products.values()], categories: [], source: 'supabase' }),
     getDualCategories: async () => ({ categories: [{ id: 'c' }], source: 'supabase' }),
+    getDualProductSizeSummaries: async () => ({}),
+    getDualStorefrontSettings: async () => ({ source: 'supabase', documents: { main: { glassDealShowcase: collection }, general: {} } }),
+    getDualSkills: async () => ({ skills: [], source: 'supabase' }),
   };
   const snapshots = load('lib/publicCatalogServer.ts', {
     'server-only': {}, 'next/cache': nextCache,
     '@/lib/storefrontCachePolicy': policy, '@/lib/dualReadServer': dual,
     '@/lib/glassOffers': offers, '@/lib/bogoOffers': bogo,
-    '@/lib/storefrontSettingsServer': { getStorefrontSettingsWithBigDealRecovery: async () => ({ source: 'supabase', documents: { main: { glassDealShowcase: collection } } }) }, '@/lib/wholesaleVideosServer': {},
+    '@/lib/bridalSplitPreview': { BRIDAL_SOURCE_ID: 'source', BRIDAL_DRAFT_ID: 'draft', previewBridalCatalog: products => products, splitBridalPreview: () => [] },
+    '@/lib/megaImageRestorationPreview': { applyMegaImageRestorationPreview: product => product, megaImagePreviewCacheKey: 'test-preview' },
+    '@/lib/storefrontSettingsServer': { getStorefrontSettingsWithBigDealRecovery: async () => ({ source: 'supabase', documents: { main: { glassDealShowcase: collection }, general: {} } }) },
+    '@/lib/wholesaleVideosServer': { getCachedWholesaleVideosSnapshot: async () => ({ videos: [] }) },
   });
   const admin = load('app/api/admin/firestore/route.ts', {
     'next/server': { NextResponse: { json: (body, init) => Response.json(body, init) } },
@@ -141,6 +147,7 @@ test('a missing primary product is distinguishable from a temporary data outage'
   const dual = load('lib/dualReadServer.ts', {
     'server-only': {},
     '@/lib/stagedBogoCatalogServer': { stagedBogoProducts: () => [], withStagedBogoCatalog: value => value },
+    '@/lib/glassOffers': offers,
     '@/lib/firebaseAdmin': { getAdminDb: () => { throw new Error('Unexpected Firebase fallback'); } },
   }, {
     process: { env: { SUPABASE_URL: 'https://fixture.invalid', SUPABASE_ANON_KEY: 'fixture', PRIMEHUB_DATA_READ_MODE: 'supabase-only' } },

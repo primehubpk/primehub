@@ -14,7 +14,7 @@ function loadPureExports(path) {
   vm.runInNewContext(js, {
     module, exports: module.exports,
     require: name => name === './glassOffers' ? loadPureExports('lib/glassOffers.ts') : name === 'node:crypto' ? nodeCrypto : name === '@/lib/walletAdminSession' ? loadPureExports('lib/walletAdminSession.ts') : name === 'next/server' ? {NextResponse:{json(value,init){const r=Response.json(value,init);r.cookieWrites=[];r.cookies={set:(...args)=>r.cookieWrites.push(args)};return r;}}} : name === '@/lib/integrations/tiktokPostingSession' ? {POSTING_SESSION_COOKIE:'posting-test',postingSessionCookieOptions:()=>({httpOnly:true,path:'/'})} : ({}), console, Intl, Date, Number, String, Set, Buffer, Request, Response, URL,
-    process: {env: {FIREBASE_SERVICE_ACCOUNT_KEY: JSON.stringify({private_key: 'PRIVATE KEY test fixture only'})}},
+    process: {env: {SALAR_KEYS_ENCRYPTION_KEY: 's'.repeat(64), SUPABASE_SERVICE_ROLE_KEY: 't'.repeat(64)}},
   }, {filename: path, timeout: 2000});
   return module.exports;
 }

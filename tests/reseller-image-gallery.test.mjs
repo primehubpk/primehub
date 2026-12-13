@@ -22,7 +22,9 @@ function loadTs(path, modules = {}) {
   return exports;
 }
 
-const category = loadTs('lib/categoryUtils.ts');
+const category = loadTs('lib/categoryUtils.ts', {
+  './glassOffers': { isDedicatedDealProduct: () => false },
+});
 const gallery = loadTs('lib/resellerImageGallery.ts', {
   '@/lib/dualReadServer': { getDualFeedCatalog: async () => ({}) },
   '@/lib/publicCatalogServer': { getPublicCatalogSnapshot: async () => ({}) },
@@ -103,7 +105,7 @@ test('Wallet quote skips Firestore reads and automatically applies cached balanc
   assert.ok(!orders.includes('if (user) {\\n      try { walletShoppingBalance = await shoppingWalletBalance'));
   assert.ok(checkout.includes("fetch('/api/reseller/shopping-wallet-balance'"));
   assert.ok(checkout.includes('}, [checkoutAuthUid]);'));
-  assert.ok(checkout.includes("getAuthoritativeQuote(items, selfCollect).then"));
+  assert.ok(checkout.includes("getAuthoritativeQuote(items, selfCollect, false, voucherCode).then"));
   assert.ok(checkout.includes("walletBalanceStatus === 'ready' && walletShoppingBalance > 0"));
   assert.ok(!checkout.includes("setUseShoppingCredit("));
   assert.ok(balance.includes('verifyIdToken'));

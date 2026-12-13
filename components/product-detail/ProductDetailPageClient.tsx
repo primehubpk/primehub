@@ -34,6 +34,29 @@ type Props = {
   bigDeal?: boolean;
 };
 
+function safeProductDescription(product: Product): string {
+  const description = String(product.description || '').trim();
+  const legacyBangleTemplate = 'boxed glass bangles ready for gifting and resale';
+  if (!description.toLowerCase().includes(legacyBangleTemplate)) return description;
+
+  const title = String(product.title || product.name || 'This product').trim();
+  const category = String(product.category || '').toLowerCase();
+  const isGlassBangle = category.includes('glass bangle') || /glass\s+bangles?/i.test(title);
+  if (isGlassBangle) return description;
+
+  if (category.includes('kids garment')) return `${title}. Kids clothing item shown in the product photos. Please check the images for the exact design, included pieces and size availability before ordering.`;
+  if (category.includes('hair')) return `${title}. Hair accessory shown in the product photos. Please check the images for the exact style and included pieces before ordering.`;
+  if (category.includes('jewellery') || category.includes('jewelry')) return `${title}. Jewellery item shown in the product photos. Please check the images for the exact design and included pieces before ordering.`;
+  if (category.includes('handbag') || category.includes('ladies bags')) return `${title}. Ladies handbag shown in the product photos. Please check the images for the exact colour, shape and details before ordering.`;
+  if (category.includes('watch')) return `${title}. Watch shown in the product photos. Please check the images for the exact dial, strap and included accessories before ordering.`;
+  if (category.includes('kids shoes') || category.includes('footwear')) return `${title}. Kids footwear shown in the product photos. Please check the images for the exact design and size availability before ordering.`;
+  if (category.includes('makeup')) return `${title}. Makeup item shown in the product photos. Please check the images for the exact shade and included contents before ordering.`;
+  if (category.includes('plastic')) return `${title}. Plastic bangles shown in the product photos. Please confirm the required size and pack quantity before ordering.`;
+  if (category.includes('stainless')) return `${title}. Stainless-steel bangles shown in the product photos. Please confirm the required size and pack quantity before ordering.`;
+  if (category.includes('metal bangle') || category.includes('kids bangle')) return `${title}. Bangle item shown in the product photos. Please confirm the exact design, size and pack quantity before ordering.`;
+  return `${title}. Please refer to the product photos for the exact design, colour and included pieces. Confirm the available size and pack quantity before ordering.`;
+}
+
 function ProductBackButton() {
   const router = useRouter();
   const goBack = () => {
@@ -174,6 +197,7 @@ function ProductDetailContent({
     closeVariantSelector,
     confirmVariant,
   } = model;
+  const safeDescription = product ? safeProductDescription(product) : '';
 
   useEffect(() => {
     if (!product || currentPrice <= 0) return;
@@ -356,13 +380,13 @@ function ProductDetailContent({
                     ))}
                   </div>
 
-                  {product.description && (
+                  {safeDescription && (
                     <div className="mt-5">
                       <h2 className="text-xs font-black uppercase tracking-[0.15em]">
                         About this product
                       </h2>
                       <p className="mt-2 whitespace-pre-line text-xs leading-5 text-black/55">
-                        {product.description}
+                        {safeDescription}
                       </p>
                     </div>
                   )}

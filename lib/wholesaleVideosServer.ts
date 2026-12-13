@@ -2,7 +2,6 @@ import 'server-only';
 
 import { unstable_cache } from 'next/cache';
 import { STOREFRONT_REVALIDATE_SECONDS } from '@/lib/storefrontCachePolicy';
-import { getAdminDb } from '@/lib/firebaseAdmin';
 import type { WholesaleVideo, VideoPlatform } from '@/lib/wholesaleVideos';
 
 type SupabaseSettingsRow = {
@@ -11,6 +10,11 @@ type SupabaseSettingsRow = {
   created_at?: string | null;
   sync_version?: number | string | null;
 };
+
+async function getFirebaseAdminDb() {
+  const { getAdminDb } = await import('@/lib/firebaseAdmin');
+  return getAdminDb();
+}
 
 function envValue(...names: string[]) {
   for (const name of names) {
@@ -109,7 +113,7 @@ async function readSupabaseMainRow(): Promise<SupabaseSettingsRow | null> {
 }
 
 async function readFirebaseVideos() {
-  const snapshot = await getAdminDb().collection('settings').doc('main').get();
+  const snapshot = await (await getFirebaseAdminDb()).collection('settings').doc('main').get();
   if (!snapshot.exists) return [] as WholesaleVideo[];
   return sanitizeWholesaleVideos(snapshot.data()?.wholesaleVideos);
 }
@@ -150,6 +154,7 @@ async function markSupabaseMirror(status: 'synced' | 'failed', error?: string) {
 }
 
 export async function getWholesaleVideosSnapshot() {
+  const isCloudflareWorker = process.env.PH_CLOUDFLARE_WORKER === 'true';
   let primaryVideos: WholesaleVideo[] = [];
   let supabaseAvailable = false;
   let primaryConfigured = false;
@@ -167,7 +172,7 @@ export async function getWholesaleVideosSnapshot() {
     // An explicit Supabase array (including 0-3 items) is authoritative. Falling
     // back merely because fewer than four packages are configured makes every
     // legitimate small list hit Firebase forever.
-    if (!primaryConfigured) {
+    if (!primaryConfigured && !isCloudflareWorker) {
       try {
         const fallbackVideos = await readFirebaseVideos();
         const recovered = mergeMissing(primaryVideos, fallbackVideos);
@@ -203,6 +208,15 @@ export async function getWholesaleVideosSnapshot() {
     };
   }
 
+  if (isCloudflareWorker) {
+    return {
+      videos: [] as WholesaleVideo[],
+      source: 'empty' as const,
+      primaryCount: 0,
+      fallbackCount: 0,
+    };
+  }
+
   try {
     const fallbackVideos = await readFirebaseVideos();
     return {
@@ -235,7 +249,7 @@ export async function saveWholesaleVideosSupabasePrimary(values: unknown) {
     await writeSupabaseVideos(videos);
 
     try {
-      await getAdminDb().collection('settings').doc('main').set(
+      await (await getFirebaseAdminDb()).collection('settings').doc('main').set(
         { wholesaleVideos: videos },
         { merge: true },
       );
@@ -253,7 +267,8 @@ export async function saveWholesaleVideosSupabasePrimary(values: unknown) {
     }
   } catch (primaryError) {
     console.error('Wholesale packages Supabase primary save failed', primaryError);
-    await getAdminDb().collection('settings').doc('main').set(
+    if (process.env.PH_CLOUDFLARE_WORKER === 'true') throw primaryError;
+    await (await getFirebaseAdminDb()).collection('settings').doc('main').set(
       { wholesaleVideos: videos },
       { merge: true },
     );

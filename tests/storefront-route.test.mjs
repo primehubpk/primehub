@@ -11,7 +11,8 @@ const getConfiguredReadMode = () => 'supabase-primary';
 const compactPublicCatalogSnapshot = value => value;
 const getPublicCatalogSnapshot = async () => ({products:[{id:'catalog'}],categories:[]});
 const getPublicCategoriesSnapshot = async () => ({categories:[{id:'category'}]});
-const getPublicProductSnapshot = async id => ({product:{id, read:'cached'}});
+const getFreshStorefrontSettingsSnapshot = async () => ({main:{}});
+const getFreshPublicProductsSnapshot = async ids => ids.map(id => ({product:{id, read:'fresh-batch'}}));
 const getFreshPublicProductSnapshot = async id => ({product:{id, read:'fresh'}});
 const getPublicStorefrontSettingsDocumentsSnapshot = async () => ({main:{}});
 const getPrimeSkillsSnapshot = async () => ({skills:[]});
@@ -25,9 +26,9 @@ test('category directory response excludes the product catalog', async () => {
   const response = await read('type=categories');
   assert.deepEqual(await response.json(), {categories:[{id:'category'}]});
 });
-test('navigation batches use cached products while purchase reads remain fresh', async () => {
+test('navigation batches use fresh products in bounded groups while purchase reads remain fresh', async () => {
   const batch = await read('type=products&ids=' + encodeURIComponent(JSON.stringify(['p1','p1','p2'])));
-  assert.deepEqual((await batch.json()).products, [{id:'p1',read:'cached'},{id:'p2',read:'cached'}]);
+  assert.deepEqual((await batch.json()).products, [{id:'p1',read:'fresh-batch'},{id:'p2',read:'fresh-batch'}]);
   const product = await read('type=product&id=p1');
   assert.equal((await product.json()).product.read, 'fresh');
   assert.match(product.headers.get('cache-control'), /no-store/);

@@ -20,13 +20,13 @@ export async function POST(request: Request) {
     const body = await request.json();
     const currentPassword = typeof body?.currentPassword === 'string' ? body.currentPassword : '';
     const newPassword = typeof body?.newPassword === 'string' ? body.newPassword : '';
-    if (newPassword.length < 12 || newPassword.length > 128 || currentPassword === newPassword) {
+    if (newPassword.length < 12 || newPassword.length > 72 || currentPassword === newPassword) {
       return NextResponse.json({ error: 'Choose a different new password with at least 12 characters.' }, { status: 400, headers: noStore });
     }
     if (!(await adminPasswordMatches(currentPassword))) {
       return NextResponse.json({ error: 'Current Admin Panel password is incorrect.' }, { status: 401, headers: noStore });
     }
-    // Only a salted scrypt hash is stored in a Firestore server-only collection.
+    // Supabase Postgres stores a bcrypt verifier; password hashing stays off the 10 ms Worker CPU budget.
     // This updates the exact password used by /api/admin/login, not Firebase Auth.
     await setAdminPassword(newPassword);
     const response = NextResponse.json({ success: true, reauthenticate: true }, { headers: noStore });
