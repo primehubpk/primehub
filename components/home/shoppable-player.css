@@ -1,0 +1,311 @@
+.ph-player,.ph-player *{box-sizing:border-box}
+.ph-player{--pp-ink:#14140f;--pp-red:#e1352b;--pp-gold:#f5b83d;--pp-white:#fff;width:100%;max-width:440px;margin:0 auto;padding:10px 12px 4px;outline:none}
+.ph-player:focus-visible .ph-player__stage{box-shadow:0 0 0 3px var(--pp-gold)}
+.ph-player__stage{position:relative;width:100%;aspect-ratio:9/15.5;max-height:84svh;min-height:560px;background:#0d0d0a;border-radius:20px;overflow:hidden;color:var(--pp-white);isolation:isolate;box-shadow:0 10px 30px rgba(20,20,15,.18)}
+.ph-player__stage:fullscreen{max-height:none;border-radius:0;aspect-ratio:auto;width:100vw;height:100vh;box-shadow:none}
+.ph-player__stage.is-pseudo-fs{position:fixed;inset:0;z-index:2147483000;max-height:none;border-radius:0;aspect-ratio:auto;width:100%;height:100%}
+.ph-player__skeleton{position:absolute;inset:0;background:linear-gradient(110deg,#1a1a14 30%,#26261d 50%,#1a1a14 70%);background-size:200% 100%;animation:ph-player-shimmer 1.4s linear infinite}
+@keyframes ph-player-shimmer{to{background-position-x:-200%}}
+
+.ph-player__media{position:absolute;inset:0;z-index:0;background:#0d0d0a}
+.ph-player__bg{position:absolute;inset:-6%;width:112%;height:112%;object-fit:fill;filter:blur(30px) brightness(1) saturate(1.15);transform:translateZ(0)}
+.ph-player__img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;animation:ph-player-in .35s ease-out}
+.ph-player__video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
+@keyframes ph-player-in{from{opacity:.4}to{opacity:1}}
+
+.ph-player__tap{position:absolute;inset:0;z-index:1;touch-action:pan-y;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.ph-player__paused{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);z-index:2;width:72px;height:72px;border-radius:50%;background:rgba(0,0,0,.45);display:grid;place-items:center;pointer-events:none}
+
+.ph-player__segments{position:absolute;top:8px;left:10px;right:10px;z-index:5;display:flex;gap:4px;pointer-events:none}
+.ph-player__seg{flex:1;height:3px;border-radius:3px;background:rgba(255,255,255,.28);overflow:hidden}
+.ph-player__seg i{display:block;height:100%;width:0;background:var(--pp-white)}
+.ph-player__seg i.is-done{width:100%}
+.ph-player__seg i.is-active{animation-name:ph-player-fill;animation-timing-function:linear;animation-fill-mode:forwards}
+@keyframes ph-player-fill{from{width:0}to{width:100%}}
+.ph-player[data-paused='true'] .ph-player__seg i.is-active{animation-play-state:paused}
+
+
+
+.ph-player__btn{width:46px;border:0;background:transparent;color:var(--pp-white);display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;font:700 11px/1 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;text-shadow:0 1px 6px rgba(0,0,0,.7)}
+.ph-player__btn svg{width:42px;height:42px;padding:10px;border-radius:50%;background:rgba(0,0,0,.42);backdrop-filter:blur(4px);box-sizing:border-box}
+.ph-player__btn.is-on svg{background:var(--pp-red)}
+.ph-player__btn[aria-label='Music'].is-on svg{background:var(--pp-gold);color:var(--pp-ink)}
+
+.ph-player__info{position:absolute;left:0;right:0;bottom:0;z-index:3;padding:70px 14px 14px;background:linear-gradient(rgba(0,0,0,0),rgba(0,0,0,.82) 38%,rgba(0,0,0,.92));pointer-events:none}
+.ph-player__info>*{pointer-events:auto}
+.ph-player__meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:5px}
+.ph-player__meta span{font:800 10px/1 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;border-radius:6px;padding:4px 7px;background:rgba(255,255,255,.18)}
+.ph-player__off{background:var(--pp-red)!important}
+.ph-player__flash{background:var(--pp-gold)!important;color:var(--pp-ink)}
+.ph-player__out{background:#6b7280!important}
+.ph-player__low{background:#f97316!important}
+.ph-player__title{display:block;color:var(--pp-white);font:800 17px/1.25 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;text-decoration:none;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ph-player__price{display:flex;align-items:baseline;gap:8px;margin-top:4px}
+.ph-player__price strong{font:900 20px/1.1 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.ph-player__price s{opacity:.6;font-size:13px}
+.ph-player__chips{display:grid;gap:5px;margin-top:8px}
+.ph-player__chiprow{display:flex;flex-wrap:wrap;align-items:center;gap:5px}
+.ph-player__chiprow em{font:700 10px/1 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-style:normal;opacity:.7;width:34px}
+.ph-player__chip{border:1px solid rgba(255,255,255,.5);background:rgba(255,255,255,.1);color:var(--pp-white);border-radius:8px;padding:5px 9px;font:700 11.5px/1 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;cursor:pointer}
+.ph-player__more{font:700 11px/1 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;opacity:.7}
+.ph-player__actions{display:flex;gap:8px;margin-top:11px}
+.ph-player__cta{flex:1;border:0;border-radius:12px;padding:13px 8px;font:800 13.5px/1 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:inline-flex;gap:6px;align-items:center;justify-content:center;cursor:pointer}
+.ph-player__cta--cart{background:var(--pp-white);color:var(--pp-ink)}
+.ph-player__cta--order{background:var(--pp-red);color:var(--pp-white)}
+.ph-player__cta:disabled{opacity:.45;cursor:not-allowed}
+
+.ph-player__panel{position:absolute;z-index:6;background:rgba(20,20,15,.96);color:var(--pp-white);border-radius:16px;padding:12px;backdrop-filter:blur(8px);box-shadow:0 10px 30px rgba(0,0,0,.5)}
+.ph-player__panelhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.ph-player__panelhead button{background:transparent;border:0;color:inherit;cursor:pointer;padding:4px}
+.ph-player__seg3{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+.ph-player__seg3 button{border:1px solid rgba(255,255,255,.35);background:transparent;color:var(--pp-white);border-radius:9px;padding:8px 4px;font:700 12px/1 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;cursor:pointer}
+.ph-player__seg3 button[aria-pressed='true']{background:var(--pp-gold);border-color:var(--pp-gold);color:var(--pp-ink)}
+.ph-player__now{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;font:700 12px/1.3 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.ph-player__now span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ph-player__now button{background:rgba(255,255,255,.14);border:0;color:inherit;border-radius:8px;padding:6px;cursor:pointer}
+.ph-player__vol{display:flex;align-items:center;gap:8px;margin-top:10px;font:700 11px/1 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.ph-player__vol input{flex:1;accent-color:var(--pp-gold)}
+.ph-player__note{margin:8px 0 0;font:600 12px/1.4 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;opacity:.8}
+.ph-player__error{margin:6px 0 0;font:700 12px/1.3 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#fca5a5}
+
+.ph-player__comments{left:8px;right:8px;bottom:8px;max-height:68%;display:flex;flex-direction:column}
+.ph-player__commentlist{overflow-y:auto;min-height:60px;max-height:220px;margin-bottom:8px}
+.ph-player__comment{padding:7px 0;border-bottom:1px solid rgba(255,255,255,.08);font-size:13px;line-height:1.35}
+.ph-player__comment small{opacity:.5;margin-left:4px}
+.ph-player__comment p{margin:2px 0 0;word-break:break-word}
+.ph-player__form{display:grid;gap:6px}
+.ph-player__form input{width:100%;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);border-radius:10px;color:var(--pp-white);padding:10px 12px;font-size:16px}
+.ph-player__form input::placeholder{color:rgba(255,255,255,.5)}
+.ph-player__form div{display:flex;gap:6px}
+.ph-player__form button{border:0;background:var(--pp-red);color:var(--pp-white);border-radius:10px;padding:0 14px;cursor:pointer}
+.ph-player__form button:disabled{opacity:.5}
+
+.ph-player__toast{position:absolute;left:50%;top:70px;transform:translateX(-50%);z-index:8;background:rgba(0,0,0,.85);color:var(--pp-white);padding:8px 14px;border-radius:10px;font:700 12.5px/1.3 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;max-width:88%;text-align:center}
+
+.ph-player button:focus-visible,.ph-player a:focus-visible,.ph-player input:focus-visible{outline:3px solid var(--pp-gold);outline-offset:2px}
+
+@media (prefers-reduced-motion:reduce){.ph-player__img,.ph-player__skeleton{animation:none}}
+@media (max-width:380px){.ph-player{padding-left:8px;padding-right:8px}.ph-player__title{font-size:16px}}
+
+.ph-player__tags{display:flex;flex-wrap:wrap;gap:6px;padding:0 2px 10px}
+.ph-player__tag{border:1px solid #d9c9a8;background:#fff;color:var(--pp-ink);border-radius:999px;padding:7px 13px;font:700 12px/1 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;cursor:pointer;white-space:nowrap}
+.ph-player__tag[aria-pressed='true']{background:var(--pp-gold);border-color:var(--pp-gold);color:var(--pp-ink)}
+.ph-player__rail{position:absolute;right:10px;top:48px;z-index:4;display:flex;flex-direction:column;gap:10px;align-items:center}
+.ph-player__info{padding-right:14px}
+.ph-player__social{display:flex;gap:8px;margin-top:9px}
+.ph-player__soc{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.1);color:var(--pp-white);border-radius:999px;padding:9px 6px;font:700 12.5px/1 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;cursor:pointer}
+.ph-player__soc.is-on{background:var(--pp-red);border-color:var(--pp-red)}
+.ph-player__music{right:64px;top:48px;width:min(240px,calc(100% - 84px))}
+.ph-player__reply{background:transparent;border:0;color:var(--pp-gold);font:700 12px/1 Inter,system-ui,sans-serif;padding:4px 0;cursor:pointer}
+.ph-player__sub{margin:6px 0 2px 14px;padding-left:10px;border-left:2px solid rgba(255,255,255,.18)}
+.ph-player__sub p{margin:2px 0 0}
+.ph-player__badge{display:inline-flex;align-items:center;gap:3px;font-style:normal;font:800 10px/1 Inter,system-ui,sans-serif;background:var(--pp-gold);color:var(--pp-ink);border-radius:5px;padding:2px 5px;margin-left:5px;vertical-align:middle}
+.ph-player__replying{display:flex;align-items:center;justify-content:space-between;margin:0;font:700 12px/1.3 Inter,system-ui,sans-serif;color:var(--pp-gold)}
+.ph-player__replying button{background:transparent;border:0;color:inherit;padding:2px;cursor:pointer}
+
+/* ---- Sticker layout: photo is a clean square with the title (one line) and price/category stickers
+   on top of it; buttons sit in a compact bar below. Same layout on phone and laptop. ---- */
+.ph-player__stage{aspect-ratio:auto;max-height:none;min-height:0;width:100%;margin:0 auto;display:flex;flex-direction:column}
+.ph-player__skeleton{position:relative;inset:auto;width:100%;aspect-ratio:1/1.2}
+.ph-player__frame{position:relative;width:100%;aspect-ratio:4/5;flex:none;overflow:hidden;background:#0d0d0a}
+.ph-player__rail{top:40px;right:8px;gap:6px}
+.ph-player__btn{width:40px}
+.ph-player__btn svg{width:38px;height:38px;padding:9px}
+.ph-player__btn span{display:none}
+.ph-player__music{right:54px;top:40px}
+.ph-player__comments{left:8px;right:8px;bottom:8px;max-height:88%}
+.ph-player__commentlist{max-height:none;flex:1}
+
+.ph-player__stickers{position:absolute;inset:0;z-index:3;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between;padding:20px 10px 10px}
+.ph-player__stk-top{display:flex;flex-wrap:wrap;gap:6px;padding-right:54px}
+.ph-player__stk{display:inline-flex;align-items:center;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-radius:999px;padding:6px 11px;background:rgba(255,255,255,.95);color:var(--pp-ink);font:800 11px/1 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+.ph-player__stk--cat{background:rgba(13,13,10,.72);color:#fff;backdrop-filter:blur(6px)}
+.ph-player__stk--off{background:var(--pp-red);color:#fff;transform:rotate(-3deg)}
+.ph-player__stk--flash{background:var(--pp-gold);color:var(--pp-ink)}
+.ph-player__stk--out{background:#6b7280;color:#fff}
+.ph-player__stk--low{background:#f97316;color:#fff}
+.ph-player__stk-bottom{display:grid;gap:6px;justify-items:start;padding-right:54px}
+.ph-player__stk-row{display:flex;align-items:center;gap:6px}
+.ph-player__stk--price{background:var(--pp-gold);color:var(--pp-ink);border:2px solid #fff;padding:6px 14px;font-size:20px;font-weight:900;transform:rotate(-2deg)}
+.ph-player__stk--was{background:rgba(13,13,10,.72);color:#fff;font-weight:700}
+.ph-player__stk--was s{opacity:.85}
+.ph-player__title{pointer-events:auto;display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;-webkit-line-clamp:unset;background:rgba(13,13,10,.72);backdrop-filter:blur(6px);color:#fff;border-radius:10px;padding:7px 12px;font:800 13.5px/1.2 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+
+.ph-player__info{position:relative;left:auto;right:auto;bottom:auto;z-index:1;padding:10px 12px 12px;background:#0d0d0a;pointer-events:auto}
+.ph-player__chips{display:flex;gap:12px;margin:0 0 9px;overflow-x:auto;scrollbar-width:none}
+.ph-player__chips::-webkit-scrollbar{display:none}
+.ph-player__chiprow{flex:none;flex-wrap:nowrap}
+.ph-player__chiprow em{width:auto;margin-right:2px}
+.ph-player__actions{margin-top:0}
+.ph-player__cta{padding:12px 8px}
+.ph-player__social{margin-top:8px}
+
+/* Fullscreen: photo takes the whole screen above the button bar. */
+.ph-player__stage:fullscreen,.ph-player__stage.is-pseudo-fs{display:flex}
+.ph-player__stage:fullscreen .ph-player__frame,.ph-player__stage.is-pseudo-fs .ph-player__frame{aspect-ratio:auto;flex:1;min-height:0}
+.ph-player__stage:fullscreen .ph-player__info,.ph-player__stage.is-pseudo-fs .ph-player__info{max-width:560px;width:100%;margin:0 auto}
+
+@media (min-width:900px){
+  .ph-player{max-width:1000px;padding:14px 16px 6px}
+  .ph-player__stage{width:clamp(340px,calc(100svh - 250px),520px)}
+  .ph-player__frame{aspect-ratio:1/1}
+  .ph-player__stage:fullscreen,.ph-player__stage.is-pseudo-fs{max-width:none}
+  .ph-player__stage:fullscreen .ph-player__comments,.ph-player__stage.is-pseudo-fs .ph-player__comments{left:auto;width:420px}
+}
+
+/* ---- Category tags live inside the player (scrolling row + "See all" panel) ---- */
+.ph-player__tagbar{position:absolute;top:16px;left:8px;right:8px;z-index:6;display:flex;align-items:center;gap:6px}
+.ph-player__tagscroll{flex:1;min-width:0;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding:2px 0}
+.ph-player__tagscroll::-webkit-scrollbar{display:none}
+.ph-player__tagbar .ph-player__tag,.ph-player__tagpanel .ph-player__tag{flex:none;background:rgba(13,13,10,.66);color:#fff;border:1px solid rgba(255,255,255,.28);backdrop-filter:blur(6px);padding:7px 12px}
+.ph-player__tagbar .ph-player__tag[aria-pressed='true'],.ph-player__tagpanel .ph-player__tag[aria-pressed='true']{background:var(--pp-gold);border-color:var(--pp-gold);color:var(--pp-ink)}
+.ph-player__seeall{flex:none;display:inline-flex;align-items:center;gap:2px;border:0;border-radius:999px;background:#fff;color:var(--pp-ink);padding:7px 11px;font:800 11.5px/1 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+.ph-player__tagpanel{position:absolute;left:8px;right:8px;top:54px;z-index:7;max-height:calc(100% - 66px);overflow-y:auto;display:flex;flex-wrap:wrap;gap:7px;padding:12px;border-radius:16px;background:rgba(13,13,10,.92);backdrop-filter:blur(10px);box-shadow:0 10px 30px rgba(0,0,0,.5)}
+.ph-player__rail{top:58px}
+.ph-player__stickers{padding-top:58px}
+.ph-player__stk-top{padding-right:54px}
+.ph-player__music{top:58px}
+
+/* Photo fills the frame when only a small crop is needed. */
+.ph-player__img.is-cover{object-fit:cover}
+
+/* Size chips (select here, then Add to cart) */
+.ph-player__sizes{margin:0 0 9px}
+.ph-player__sizes .ph-player__chiprow{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:6px}
+.ph-player__sizes .ph-player__chiprow::-webkit-scrollbar{display:none}
+.ph-player__chiprow em{flex:none;font:800 11px/1 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-style:normal;opacity:.75}
+.ph-player__chip{flex:none;min-width:38px;border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.08);color:#fff;border-radius:9px;padding:8px 11px;font:800 12px/1 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;cursor:pointer}
+.ph-player__chip[aria-pressed='true']{background:var(--pp-gold);border-color:var(--pp-gold);color:var(--pp-ink)}
+.ph-player__sizenote{margin:6px 0 0;font:600 11.5px/1.3 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#f5e3b0}
+.ph-player__sizenote.is-hint{opacity:.7;color:#fff}
+.ph-player__cta:disabled{opacity:.55}
+
+/* ---- Dec 16 polish: tags sit higher, price/title sit lower, so more of the photo shows ---- */
+.ph-player__segments{top:6px}
+.ph-player__frame::before,.ph-player__frame::after{content:"";position:absolute;left:0;right:0;z-index:2;pointer-events:none}
+.ph-player__frame::before{top:0;height:64px;background:linear-gradient(rgba(0,0,0,.42),rgba(0,0,0,0))}
+.ph-player__frame::after{bottom:0;height:96px;background:linear-gradient(rgba(0,0,0,0),rgba(0,0,0,.45))}
+.ph-player__tagbar{top:13px;left:8px;right:8px;gap:5px}
+.ph-player__tagbar .ph-player__tag{padding:6px 11px;font-size:11.5px}
+.ph-player__seeall{padding:6px 10px;font-size:11px}
+.ph-player__tagpanel{top:48px;max-height:calc(100% - 58px)}
+.ph-player__rail{top:50px}
+.ph-player__music{top:50px}
+.ph-player__stickers{padding:50px 10px 6px}
+.ph-player__stk-bottom{gap:5px}
+.ph-player__stk--price{font-size:18px;padding:5px 12px}
+.ph-player__title{font-size:13px;padding:6px 11px}
+
+/* Category link share */
+.ph-player__tagshare{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(13,13,10,.66);color:#fff;backdrop-filter:blur(6px);cursor:pointer}
+.ph-player__taghint{flex-basis:100%;display:flex;align-items:center;gap:6px;margin:0 0 2px;font:600 11.5px/1.3 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:rgba(255,255,255,.72)}
+.ph-player__tagitem{display:inline-flex;align-items:stretch;border-radius:999px;border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.06);overflow:hidden}
+.ph-player__tagitem[data-active='true']{background:var(--pp-gold);border-color:var(--pp-gold)}
+.ph-player__tagname{display:inline-flex;align-items:center;gap:6px;border:0;background:transparent;color:#fff;padding:8px 6px 8px 13px;font:700 12px/1 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;cursor:pointer;white-space:nowrap}
+.ph-player__tagname small{font-size:10px;font-weight:800;opacity:.6}
+.ph-player__taglink{display:grid;place-items:center;border:0;border-left:1px solid rgba(255,255,255,.22);background:transparent;color:#fff;padding:0 10px;cursor:pointer}
+.ph-player__tagitem[data-active='true'] .ph-player__tagname,.ph-player__tagitem[data-active='true'] .ph-player__taglink{color:var(--pp-ink);border-color:rgba(20,20,15,.2)}
+
+/* Admin-only tools */
+.ph-player__btn--admin svg{background:#064e3b}
+.ph-player__btn--admin.is-on svg{background:var(--pp-gold);color:var(--pp-ink)}
+.ph-player__admin{right:54px;top:50px;width:min(250px,calc(100% - 72px));display:grid;gap:7px}
+.ph-player__admin .ph-player__panelhead strong{display:inline-flex;align-items:center;gap:6px;font:800 13px/1 Inter,system-ui,sans-serif}
+.ph-player__adminbtn{display:grid;grid-template-columns:auto 1fr;column-gap:8px;align-items:center;text-align:left;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:#fff;border-radius:12px;padding:10px;font:800 12.5px/1.2 Inter,system-ui,sans-serif;cursor:pointer}
+.ph-player__adminbtn small{grid-column:2;font-weight:600;font-size:10.5px;opacity:.65;margin-top:3px}
+.ph-player__adminlink{font:700 11.5px/1.3 Inter,system-ui,sans-serif;color:var(--pp-gold);text-decoration:none;padding:2px 2px 0}
+.ph-player-admin-overlay{position:fixed;inset:0;z-index:2147483100;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center;padding:10px}
+.ph-player-admin-sheet{width:100%;max-width:760px;max-height:90dvh;overflow-y:auto;background:#f4f4f1;color:#14140f;border-radius:22px;padding:0 0 8px;box-shadow:0 20px 50px rgba(0,0,0,.4)}
+.ph-player-admin-sheet>header{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px;background:#fff;border-bottom:1px solid rgba(0,0,0,.06);margin-bottom:12px}
+.ph-player-admin-sheet>header small{display:block;font:800 10px/1 Inter,system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#047857}
+.ph-player-admin-sheet>header strong{display:block;margin-top:4px;font:900 16px/1.2 Inter,system-ui,sans-serif}
+.ph-player-admin-sheet>header button{border:0;background:rgba(0,0,0,.06);border-radius:50%;padding:8px;cursor:pointer;color:inherit}
+@media (min-width:700px){.ph-player-admin-overlay{align-items:center}}
+.ph-player__copybox{left:10px;right:10px;top:50%;transform:translateY(-50%);z-index:9}
+.ph-player__copybox input{width:100%;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.25);border-radius:10px;color:#fff;padding:10px 12px;font-size:14px}
+
+/* ---- Dec 16 (v2): tags in their own strip ABOVE the photo; price/title BELOW the photo ---- */
+.ph-player__tagbar{position:relative;top:auto;left:auto;right:auto;z-index:6;flex:none;padding:10px 10px 9px;background:#0d0d0a;gap:6px}
+.ph-player__tagpanel{top:50px;left:8px;right:8px;max-height:calc(100% - 60px)}
+.ph-player__frame::before{height:40px;background:linear-gradient(rgba(0,0,0,.28),rgba(0,0,0,0))}
+.ph-player__frame::after{display:none}
+.ph-player__segments{top:7px}
+.ph-player__rail{top:18px}
+.ph-player__music,.ph-player__admin{top:18px}
+.ph-player__stickers{padding:18px 10px 10px}
+
+.ph-player__head{display:grid;gap:7px;margin:0 0 10px}
+.ph-player__head .ph-player__stk-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.ph-player__head .ph-player__stk--price{transform:none;border:0;font-size:19px;padding:6px 13px}
+.ph-player__head .ph-player__stk--cat{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18)}
+.ph-player__head .ph-player__stk--was{background:transparent;box-shadow:none;padding:0 2px;opacity:.75}
+.ph-player__head .ph-player__title{background:transparent;backdrop-filter:none;padding:0;border-radius:0;font-size:15px;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+
+/* Size must be chosen first */
+.ph-player__sizenote.is-warn{color:#fca5a5;font-weight:800;opacity:1}
+.ph-player__sizes.is-nudge .ph-player__chip{border-color:#fca5a5;animation:ph-player-nudge .45s ease-in-out 2}
+@keyframes ph-player-nudge{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+
+/* Swipe hint (first visit only) */
+.ph-player__swipehint{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);z-index:5;display:inline-flex;align-items:center;gap:6px;border:0;border-radius:999px;background:rgba(0,0,0,.72);color:#fff;padding:9px 14px;font:800 12.5px/1 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;white-space:nowrap;backdrop-filter:blur(6px);cursor:pointer;animation:ph-player-swipe 1.6s ease-in-out infinite}
+@keyframes ph-player-swipe{0%,100%{transform:translateX(-50%)}35%{transform:translateX(calc(-50% - 10px))}70%{transform:translateX(calc(-50% + 10px))}}
+
+/* WhatsApp in the social row */
+.ph-player__social{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.ph-player__soc{padding:9px 4px;gap:5px;font-size:11.5px;text-decoration:none;min-width:0}
+.ph-player__soc span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ph-player__soc--wa{background:#25d366;border-color:#25d366;color:#fff}
+
+@media (prefers-reduced-motion:reduce){.ph-player__swipehint,.ph-player__sizes.is-nudge .ph-player__chip{animation:none}}
+.ph-player__social{grid-template-columns:.75fr .75fr 1fr 1.5fr}
+
+/* Design (variant) chips with photo thumbnails */
+.ph-player__designs{margin:0 0 9px}
+.ph-player__designrow{display:flex;align-items:center;gap:7px;overflow-x:auto;scrollbar-width:none;padding:2px 0}
+.ph-player__designrow::-webkit-scrollbar{display:none}
+.ph-player__designrow em{flex:none;font:800 11px/1 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-style:normal;opacity:.75}
+.ph-player__design{flex:none;display:inline-flex;align-items:center;gap:6px;border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.08);color:#fff;border-radius:11px;padding:4px 10px 4px 4px;font:800 12px/1 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;cursor:pointer;max-width:160px}
+.ph-player__design img{width:34px;height:34px;border-radius:8px;object-fit:cover;background:#222}
+.ph-player__design span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ph-player__design[aria-pressed='true']{background:var(--pp-gold);border-color:var(--pp-gold);color:var(--pp-ink)}
+.ph-player__designs.is-nudge .ph-player__design{border-color:#fca5a5;animation:ph-player-nudge .45s ease-in-out 2}
+
+/* ---- Dec 16 (v3): never crop the product photo; whole player fits one phone screen ---- */
+.ph-player__img,.ph-player__img.is-cover{object-fit:contain}
+@media (max-width:899px){
+  /* Screen height minus the bottom app bar (~76px) and a small gap, so tags, photo, sizes,
+     Add to cart and the social row are all visible together once the player is in view. */
+  .ph-player{padding-top:6px;scroll-margin-top:6px}
+  .ph-player__stage{height:calc(100svh - 88px);min-height:520px;max-height:860px}
+  .ph-player__stage:fullscreen,.ph-player__stage.is-pseudo-fs{height:100%;max-height:none}
+  .ph-player__tagbar{padding:8px 8px 7px}
+  .ph-player__frame{aspect-ratio:auto;flex:1 1 auto;min-height:0}
+  .ph-player__info{flex:none;padding:8px 10px 10px}
+  .ph-player__head{gap:4px;margin-bottom:7px}
+  .ph-player__head .ph-player__stk--price{font-size:17px;padding:5px 11px}
+  .ph-player__head .ph-player__title{font-size:14px;-webkit-line-clamp:1}
+  .ph-player__designs,.ph-player__sizes{margin-bottom:7px}
+  .ph-player__design img{width:28px;height:28px}
+  .ph-player__chip{padding:7px 10px}
+  .ph-player__sizenote{margin-top:4px;font-size:11px}
+  .ph-player__cta{padding:11px 8px}
+  .ph-player__social{margin-top:7px}
+  .ph-player__soc{padding:8px 4px}
+}
+
+/* Zoomed onto the product box (inline size/position from focus.json); fullscreen keeps the whole photo. */
+.ph-player__img.is-focus{inset:auto;max-width:none;object-fit:fill}
+.ph-player__stage:fullscreen .ph-player__img,.ph-player__stage.is-pseudo-fs .ph-player__img{object-fit:contain}
+
+/* ---- Dec 16 (v5): big photo again. The frame always uses the full player width (4:5, as before) and never
+   shrinks with screen height (v4 shrank it to ~264px on 700px phones). Nothing of the product is cut: the
+   player zooms only into empty background (see focusStyle) and the blurred photo fills any band. ---- */
+@media (max-width:899px){
+  .ph-player{padding-left:8px;padding-right:8px}
+  .ph-player__stage{height:auto;min-height:0;max-height:none}
+  .ph-player__frame{flex:none;width:100%;aspect-ratio:4/5;margin:0}
+  .ph-player__stage:fullscreen .ph-player__frame,.ph-player__stage.is-pseudo-fs .ph-player__frame{width:100%;aspect-ratio:auto;flex:1;min-height:0}
+}
+
+/* Likes/comments switched off (service unavailable): Share + WhatsApp share the row. */
+.ph-player__social.is-lite{grid-template-columns:1fr 1.4fr}

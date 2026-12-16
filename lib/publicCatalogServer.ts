@@ -22,6 +22,33 @@ const PRODUCT_READ_CACHE = { cache: 'no-store' as const, timeoutMs: PUBLIC_PRIMA
 const SETTINGS_READ_CACHE = { cache: 'no-store' as const, timeoutMs: PUBLIC_PRIMARY_TIMEOUT_MS };
 const SKILLS_READ_CACHE = { cache: 'no-store' as const, timeoutMs: PUBLIC_PRIMARY_TIMEOUT_MS };
 
+function sanitizeLegacyGlassBangleDescription(product: any) {
+  const description = String(product?.description || '').trim();
+  const legacyTemplate = 'boxed glass bangles ready for gifting and resale';
+  if (!description.toLowerCase().includes(legacyTemplate)) return product;
+
+  const title = String(product?.title || product?.name || 'This product').trim();
+  const category = String(product?.category || '').toLowerCase();
+  const isGlassBangle = category.includes('glass bangle') || /glass\s+bangles?/i.test(title);
+  if (isGlassBangle) return product;
+
+  let safeDescription = '';
+  if (category.includes('kids garment')) safeDescription = `${title}. Kids clothing item shown in the product photos. Please check the images for the exact design, included pieces and size availability before ordering.`;
+  else if (category.includes('hair')) safeDescription = `${title}. Hair accessory shown in the product photos. Please check the images for the exact style and included pieces before ordering.`;
+  else if (category.includes('jewellery') || category.includes('jewelry')) safeDescription = `${title}. Jewellery item shown in the product photos. Please check the images for the exact design and included pieces before ordering.`;
+  else if (category.includes('handbag') || category.includes('ladies bags')) safeDescription = `${title}. Ladies handbag shown in the product photos. Please check the images for the exact colour, shape and details before ordering.`;
+  else if (category.includes('watch')) safeDescription = `${title}. Watch shown in the product photos. Please check the images for the exact dial, strap and included accessories before ordering.`;
+  else if (category.includes('kids shoes') || category.includes('footwear')) safeDescription = `${title}. Kids footwear shown in the product photos. Please check the images for the exact design and size availability before ordering.`;
+  else if (category.includes('makeup')) safeDescription = `${title}. Makeup item shown in the product photos. Please check the images for the exact shade and included contents before ordering.`;
+  else if (category.includes('plastic')) safeDescription = `${title}. Plastic bangles shown in the product photos. Please confirm the required size and pack quantity before ordering.`;
+  else if (category.includes('stainless')) safeDescription = `${title}. Stainless-steel bangles shown in the product photos. Please confirm the required size and pack quantity before ordering.`;
+  else if (category.includes('metal bangle') || category.includes('kids bangle')) safeDescription = `${title}. Bangle item shown in the product photos. Please confirm the exact design, size and pack quantity before ordering.`;
+  else if (category.includes('bridal')) safeDescription = `${title}. Bridal accessory shown in the product photos. Please check the images for the exact design and included pieces before ordering.`;
+  else safeDescription = `${title}. Please refer to the product photos for the exact design, colour and included pieces. Confirm the available size and pack quantity before ordering.`;
+
+  return { ...product, description: safeDescription };
+}
+
 function supabaseServiceConfig() {
   const url = String(process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || '').replace(/\/+$/, '');
   const key = String(
@@ -83,7 +110,8 @@ async function withCardSizeLabels(products: any[]) {
     const availableSizes = hasVariants
       ? summaries[String(product.id)] ?? getMegaDealAvailableSizes(product)
       : [];
-    return applyMegaImageRestorationPreview(hasVariants ? { ...product, availableSizes } : product);
+    const safeProduct = sanitizeLegacyGlassBangleDescription(product);
+    return applyMegaImageRestorationPreview(hasVariants ? { ...safeProduct, availableSizes } : safeProduct);
   }), bridalSplitEnabled);
 }
 
@@ -109,7 +137,7 @@ async function loadPublicCatalog() {
 
 export const getPublicCatalogSnapshot = unstable_cache(
   loadPublicCatalog,
-  ['primehub-public-catalog-dual-v15-verified-kids-size-cleanup', megaImagePreviewCacheKey, bridalSplitCacheKey],
+  ['primehub-public-catalog-dual-v16-safe-descriptions', megaImagePreviewCacheKey, bridalSplitCacheKey],
   { revalidate: STOREFRONT_REVALIDATE_SECONDS, tags: ['public-catalog', 'storefront-settings'] },
 );
 
@@ -121,6 +149,12 @@ export const getPublicCategoriesSnapshot = unstable_cache(
   ['primehub-public-categories-v2'],
   { revalidate: STOREFRONT_REVALIDATE_SECONDS, tags: ['public-categories'] },
 );
+
+export async function getFreshPublicCategoriesSnapshot() {
+  const result = await getDualCategories({ cache: 'no-store' });
+  if (result.source === 'empty') throw new Error('Public categories unavailable.');
+  return result;
+}
 
 const CATALOG_SEED_HEAVY_FIELDS = new Set([
   'description',
@@ -189,7 +223,7 @@ async function loadPublicProduct(productId: string) {
   const [result, settings] = await Promise.all([readBridalReviewProduct(id, PRODUCT_READ_CACHE), getStorefrontSettingsSnapshot()]);
   // An upstream outage must not replace a last-good cached product with null.
   if (result.source === 'empty') throw new Error('Public product unavailable.');
-  return { ...result, product: result.product ? applyMegaImageRestorationPreview(applyBogoAvailability(applyBogoOfferPrice(applyCollectionPrice(result.product, settings.glassDealShowcase)), (settings as any).bogoDealShowcase)) : null };
+  return { ...result, product: result.product ? sanitizeLegacyGlassBangleDescription(applyMegaImageRestorationPreview(applyBogoAvailability(applyBogoOfferPrice(applyCollectionPrice(result.product, settings.glassDealShowcase)), (settings as any).bogoDealShowcase))) : null };
 }
 
 export async function getPublicProductSnapshot(productId: string) {
@@ -197,7 +231,7 @@ export async function getPublicProductSnapshot(productId: string) {
   if (!id) return { product: null, source: 'empty' as const };
   return unstable_cache(
     () => loadPublicProduct(id),
-    ['primehub-public-product-dual-v7-mega-originals-preview', megaImagePreviewCacheKey, bridalSplitCacheKey, id],
+    ['primehub-public-product-dual-v8-safe-descriptions', megaImagePreviewCacheKey, bridalSplitCacheKey, id],
     {
       revalidate: STOREFRONT_REVALIDATE_SECONDS,
       // Keep the roll-up tag for the explicitly requested full catalog refresh.
@@ -206,13 +240,40 @@ export async function getPublicProductSnapshot(productId: string) {
   )();
 }
 
+export async function getPublicProductsSnapshot(productIds: string[]) {
+  const ids = Array.from(new Set((productIds || []).map((id) => String(id || '').trim()).filter(Boolean))).slice(0, 24);
+  if (!ids.length) return [];
+  return Promise.all(ids.map((id) => getPublicProductSnapshot(id)));
+}
+
+export async function getFreshPublicProductsSnapshot(productIds: string[], settingsOverride?: Record<string, any>) {
+  const ids = Array.from(new Set((productIds || []).map((id) => String(id || '').trim()).filter(Boolean))).slice(0, 24);
+  if (!ids.length) return [];
+  const [readResults, settings] = await Promise.all([
+    Promise.allSettled(ids.map((id) => readBridalReviewProduct(id, PRODUCT_READ_CACHE))),
+    settingsOverride ? Promise.resolve(settingsOverride) : getFreshStorefrontSettingsSnapshot(),
+  ]);
+  return readResults.map((readResult) => {
+    if (readResult.status !== 'fulfilled' || !readResult.value.product) {
+      return { product: null, source: 'empty' as const };
+    }
+    const result = readResult.value;
+    const product = applyBogoAvailability(
+      applyBogoOfferPrice(applyCollectionPrice(result.product, settings.glassDealShowcase)),
+      (settings as any).bogoDealShowcase,
+    );
+    return {
+      ...result,
+      product: sanitizeLegacyGlassBangleDescription(applyMegaImageRestorationPreview(product)),
+    };
+  });
+}
+
 export async function getFreshPublicProductSnapshot(productId: string) {
   const id = String(productId || '').trim();
   if (!id) return { product: null, source: 'empty' as const };
-  const [result, settings] = await Promise.all([
-    readBridalReviewProduct(id, PRODUCT_READ_CACHE), getStorefrontSettingsSnapshot(),
-  ]);
-  return { ...result, product: result.product ? applyMegaImageRestorationPreview(applyBogoAvailability(applyBogoOfferPrice(applyCollectionPrice(result.product, settings.glassDealShowcase)), (settings as any).bogoDealShowcase)) : null };
+  const [result] = await getFreshPublicProductsSnapshot([id]);
+  return result || { product: null, source: 'empty' as const };
 }
 
 async function loadStorefrontSettingsResult() {
@@ -252,6 +313,7 @@ export async function getStorefrontSettingsSnapshot() {
   const legacy = documents.general || {};
   return { ...legacy, ...main };
 }
+
 
 export async function getFreshRewardSettingsSnapshot() {
   const result = await getDualStorefrontSettings({ cache: 'no-store' });

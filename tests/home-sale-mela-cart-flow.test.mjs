@@ -13,19 +13,19 @@ test('home Sale Mela keeps exact medallion-price cards first and higher prices i
   assert.match(source, /const higherPriceTrail = shuffleWithNewArrivalPriority\(/);
   assert.match(source, /homePrice\(product\) > amount/);
   assert.match(source, /return \[\.\.\.exactPrice, \.\.\.higherPriceTrail\]/);
-  assert.match(source, /setHomeShuffleSeed\(railSeed\(\)\)/);
-  assert.match(source, /homeShuffleSeed \|\| stableCatalogSeed/);
+  assert.match(source, /const saleShuffleSeed = stableSaleMelaSeed\(catalog\)/);
+  assert.match(source, /const matches = verticalHome[\s\S]*?\? baseMatches/);
+  assert.match(source, /baseMatches = wholesale[\s\S]*?sortBySalePrice/);
   assert.match(source, /buildHomeTwoRowProducts\([\s\S]*?baseMatches,[\s\S]*?amount,[\s\S]*?saleShuffleSeed,[\s\S]*?wholesale/);
   assert.match(source, /matchesSaleMelaBucket\(price, amount\)/);
   assert.match(source, /gridTemplateColumns: "none"/);
   assert.match(source, /gridAutoFlow: "column"/);
-  assert.match(source, /gridTemplateRows: "repeat\(2, auto\)"/);
-  assert.match(source, /gridAutoColumns: "calc\(\(100% - 10px\) \/ 2\)"/);
+  assert.match(source, /gridTemplateRows: "repeat\(1, auto\)"/);
+  assert.match(source, /gridAutoColumns: "min\(calc\(\(100% - 10px\) \/ 2\), 208px\)"/);
 
   assert.match(source, /const topRowCount = Math\.ceil\(products\.length \/ 2\)/);
-  assert.match(source, /const \[homeSaleCatalog, setHomeSaleCatalog\] = useState<Product\[\]>/);
-  assert.match(source, /homeSaleCatalog\.length > 0/);
-  assert.match(source, /setHomeSaleCatalog\(liveCatalog\)/);
+  assert.match(source, /const saleShuffleSeed = stableSaleMelaSeed\(catalog\)/);
+  assert.match(source, /const matches = verticalHome[\s\S]*?\? baseMatches/);
 });
 
 test('home Add to Cart checks the fresh product before deciding variants or stock', () => {
@@ -63,8 +63,7 @@ test('bot/admin stock defaults stay at 30 and the active test branch is Vercel-d
   assert.match(types, /stock:'30'/);
   assert.match(manager, /form\.stock \|\| '30'/);
   assert.match(manager, /row\.stock \?\? legacyStock \?\? 30/);
-  assert.equal(vercel.git?.deploymentEnabled?.['fix/home-rails-deals-usage-sep29'], false);
-  assert.equal(vercel.git?.deploymentEnabled?.['fix/home-sale-mela-layout-shuffle-oct02'], false);
+  assert.equal(vercel.git?.deploymentEnabled, false);
 });
 
 
@@ -87,7 +86,7 @@ test('homepage reuses the existing standalone Sale Mela where PrimeHubMall Deals
   assert.doesNotMatch(home, /<ProductGridRewards/);
   assert.match(
     home,
-    /<HomeCategoryDeals[\s\S]*?<div id="discover-deals-section">[\s\S]*?<HomeCollections[\s\S]*?products=\{products\}[\s\S]*?standalone/,
+    /<HomeCategoryDealsLazy products=\{regularProducts\}[\s\S]*?<div id="discover-deals-section">[\s\S]*?<HomeCollections[\s\S]*?products=\{regularProducts\}[\s\S]*?verticalHome/,
   );
 });
 
@@ -104,11 +103,11 @@ test('homepage wholesale Sale Mela rail is pulled upward without changing standa
 test('homepage category rails stay anchored to the first card while keeping refresh shuffle', () => {
   const source = read('components/home/HomeCategoryDeals.tsx');
 
-  assert.match(source, /setRefreshSeed\(railSeed\(\)\)/);
-  assert.match(source, /orderHomeProducts\(/);
+  assert.match(source, /useVisitProductOrder\(products, namespace, railRef, !fixedOrder\)/);
+  assert.match(source, /const \[visibleCount, setVisibleCount\] = useState\(4\)/);
+  assert.match(source, /setVisibleCount\(count => Math\.min\(allProducts\.length, count \+ 8\)\)/);
   assert.match(source, /data-home-category-rail/);
-  assert.match(source, /rail\.scrollLeft = 0/);
-  assert.match(source, /overscrollBehaviorX: 'none'/);
+  assert.match(source, /overscrollBehaviorX: 'contain'/);
   assert.match(source, /direction: 'ltr'/);
 });
 
@@ -118,16 +117,18 @@ test('embedded home Sale Mela hides retail browse headers but keeps wholesale he
   const collections = read('components/home/HomeCollections.tsx');
   const frame = read('components/home/HomeRailFrame.tsx');
 
-  assert.match(home, /<HomeCollections[\s\S]*?standalone[\s\S]*?embeddedHome/);
-  assert.match(collections, /hideHeader=\{standalone && embeddedHome && !wholesale\}/);
+  assert.match(home, /<HomeCollections[\s\S]*?verticalHome/);
+  assert.match(collections, /hideHeader=\{verticalHome \? !wholesale : !standalone \|\| \(embeddedHome && !wholesale\)\}/);
   assert.match(frame, /!hideHeader \? \(/);
 });
 
 test('embedded standalone retail Sale Mela renders every matched product without a display limit', () => {
   const source = read('components/home/HomeCollections.tsx');
 
-  assert.match(source, /const matches = standalone[\s\S]*?: baseMatches/);
-  assert.match(source, /matches\.map\(\(product\) =>/);
+  assert.match(source, /const matches = verticalHome[\s\S]*?baseMatches[\s\S]*?: standalone/);
+  assert.match(source, /const visibleProducts = standalone \? products\.slice\(0, limit\)/);
+  assert.match(source, /setLimit\(\(count\) => Math\.min\(products\.length, count \+ batchSize\)\)/);
+  assert.match(source, /new IntersectionObserver\(/);
   assert.doesNotMatch(source, /matches\.slice\(/);
 });
 
@@ -166,11 +167,14 @@ test('existing full Prime Skills showcase sits below the embedded Sale Mela', ()
 
   assert.match(
     home,
-    /<div id="discover-deals-section">[\s\S]*?<HomeCollections[\s\S]*?standalone[\s\S]*?embeddedHome[\s\S]*?<SkillsShowcase[\s\S]*?embedded/,
+    /<HomeCollections[\s\S]*?verticalHome[\s\S]*?<SkillsShowcase[\s\S]*?embedded/,
   );
-  assert.match(page, /getPrimeSkillsSnapshot\(\)/);
+  assert.doesNotMatch(page, /getPrimeSkillsSnapshot\(\)/);
+  assert.match(page, /const initialSkills: SkillItem\[\] = \[\]/);
   assert.match(page, /initialSkills=\{initialSkills\}/);
   assert.match(page, /initialSkillsPage=\{initialSkillsPage\}/);
+  assert.match(skills, /fetchPublicStorefront\('skills'\)/);
+  assert.match(skills, /new IntersectionObserver\(/);
   assert.match(skills, /const Shell = embedded \? 'section' : 'main'/);
   assert.match(skills, /visibleItems\.map\(\(item, index\) =>/);
   assert.doesNotMatch(skills, /visibleItems\.slice\(/);
@@ -198,7 +202,7 @@ test('Prime Family homepage banner opens the guest-visible dashboard while rewar
   assert.match(dashboard, /View shopping wallet/);
   assert.match(
     home,
-    /<SkillsShowcase[\s\S]*?embedded[\s\S]*?<HomePrimeFamilyLazy[\s\S]*?initialSettings=/,
+    /<HomePrimeFamilyLazy[\s\S]*?initialSettings=[\s\S]*?<HomeCollections[\s\S]*?verticalHome[\s\S]*?<SkillsShowcase[\s\S]*?embedded/,
   );
   const lazy = read('components/home/HomePrimeFamilyLazy.tsx');
   assert.match(lazy, /href="\/reseller\/dashboard"/);
@@ -228,14 +232,17 @@ test('homepage keeps Wholesale Packages above the small Prime Skills rail in sin
 test('homepage avoids redundant skills/settings reads before lower sections are needed', () => {
   const home = read('components/HomePageClient.tsx');
   const commerce = read('components/home/HomeCommerceRails.tsx');
-  const dashboard = read('components/reseller/PrimeFamilyDashboard.tsx');
   const lazy = read('components/home/HomePrimeFamilyLazy.tsx');
 
   assert.match(home, /<HomePrimeSkills initialItems=\{initialSkills\} \/>/);
   assert.match(commerce, /if \(initialItems\.length\) \{[\s\S]*?setItems\(initialItems\);[\s\S]*?return;/);
+  assert.match(commerce, /fetchPublicStorefront\('settings'\)/);
+  assert.match(commerce, /new IntersectionObserver\(/);
+  assert.match(commerce, /setLoadedVideos\(values\.filter/);
+  assert.match(read('components/SkillsShowcase.tsx'), /fetchPublicStorefront\('skills'\)/);
   assert.doesNotMatch(lazy, /PrimeFamilyDashboard|fetch\(/);
-  assert.match(dashboard, /hasSeededSettings/);
-  assert.match(dashboard, /Promise\.resolve<Response \| null>\(null\)/);
+  assert.match(lazy, /href="\/reseller\/dashboard"/);
+  assert.doesNotMatch(home, /PrimeFamilyDashboard/);
 });
 
 test('mobile Sale Mela shows a full-width banner, complete left filters, and two-column continuation', () => {

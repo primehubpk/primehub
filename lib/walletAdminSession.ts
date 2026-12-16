@@ -1,73 +1,84 @@
 import 'server-only';
-import { createHmac, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
-import { getAdminDb } from '@/lib/firebaseAdmin';
+import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+import { getCloudflareContext } from '@opennextjs/cloudflare';
 
 export const WALLET_ADMIN_COOKIE = 'primehub_wallet_admin_session';
-// Owner-approved remembered device login; remove the former four-hour timeout.
-// Browsers cap persistent cookies at 400 days; explicit Logout clears the cookie.
 export const SESSION_SECONDS = 60 * 60 * 24 * 400;
-const CREDENTIAL_PATH = 'admin_login_credentials';
-
-// Original Admin Panel password, stored as a scrypt verifier rather than
-// plaintext in Git. No Vercel ADMIN_PASSWORD environment variable is needed.
-// Once changed through Admin > Settings, the saved salted verifier takes over.
-const DEFAULT_PASSWORD_SALT = '97200820b5bf7758d0e8e8249bd39eb4';
-const DEFAULT_PASSWORD_HASH = '91b4abfc152e9ef56850088c7026421919c0526a47698af8b26399c57e71c3c5bb523352a7255669694b4bafde2fd030a654659c34db19c376081536909473c5';
+const PASSWORD_ITERATIONS = 310_000;
+const PASSWORD_HASH_BYTES = 32;
+type AdminCredentialRow = { password_hash: string; password_salt: string; password_iterations: number };
+type AdminD1Statement = {
+  bind(...values: (string | number)[]): { first<T>(): Promise<T | null>; run(): Promise<unknown> };
+  first<T>(): Promise<T | null>;
+};
+type AdminD1Database = { prepare(query: string): AdminD1Statement };
 
 function sessionSecret(): Buffer {
-  // Reuse the already-configured Firebase Admin service-account private key
-  // to derive a separate HMAC signing key. This adds no new secrets, environment
-  // variables, Firestore reads or Vercel configuration for admin passwords.
-  const raw = process.env.FIREBASE_SERVICE_ACCOUNT_KEY;
-  if (!raw) throw new Error('Firebase server credentials are unavailable.');
-  const credentials = JSON.parse(raw) as { private_key?: string };
-  if (!credentials.private_key?.includes('PRIVATE KEY')) {
-    throw new Error('Firebase server credentials are invalid.');
-  }
-  return createHmac('sha256', credentials.private_key)
-    .update('primehub:wallet-admin:session-hmac:v1')
-    .digest();
+  const root = String(process.env.SALAR_KEYS_ENCRYPTION_KEY || process.env.ADMIN_SESSION_SECRET || '').trim();
+  if (root.length < 32) throw new Error('Admin session signing is not configured.');
+  return createHmac('sha256', root).update('primehub:wallet-admin:session-hmac:v3').digest();
 }
 
-type AdminCredential = { algorithm?: string; salt?: string; hash?: string };
-
-function verifyStoredPassword(password: string, data: AdminCredential): boolean {
-  if (data.algorithm !== 'scrypt-v1' ||
-      !/^[0-9a-f]{32}$/.test(data.salt || '') ||
-      !/^[0-9a-f]{128}$/.test(data.hash || '')) return false;
-  const derived = scryptSync(password, Buffer.from(data.salt!, 'hex'), 64);
-  return timingSafeEqual(derived, Buffer.from(data.hash!, 'hex'));
+async function adminDb(): Promise<AdminD1Database> {
+  const { env } = await getCloudflareContext({ async: true });
+  const db = (env as typeof env & { ADMIN_AUTH_DB?: AdminD1Database }).ADMIN_AUTH_DB;
+  if (!db) throw new Error('Admin credential database is not configured.');
+  return db;
 }
 
-export function adminPasswordRecord(password: string) {
-  if (password.length < 12 || password.length > 128) {
-    throw new Error('New admin password must contain 12–128 characters.');
-  }
-  const salt = randomBytes(16);
-  const derived = scryptSync(password, salt, 64);
-  return { algorithm: 'scrypt-v1', salt: salt.toString('hex'), hash: derived.toString('hex') };
+function encode(value: Uint8Array): string {
+  return Buffer.from(value).toString('base64url');
 }
 
-/** Only logins and Settings password changes read the single Firestore
- * credential document. A custom password takes precedence over the original.
- * The original login needs no ADMIN_PASSWORD environment variable.
- */
+function decode(value: string): Uint8Array {
+  return new Uint8Array(Buffer.from(value, 'base64url'));
+}
+
+async function derivePasswordHash(password: string, salt: Uint8Array, iterations = PASSWORD_ITERATIONS): Promise<Uint8Array> {
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits(
+    { name: 'PBKDF2', hash: 'SHA-256', salt: new Uint8Array(salt).buffer as ArrayBuffer, iterations },
+    key,
+    PASSWORD_HASH_BYTES * 8,
+  );
+  return new Uint8Array(bits);
+}
+
+async function storedCredential() {
+  const db = await adminDb();
+  return db.prepare(
+    'SELECT password_hash, password_salt, password_iterations FROM admin_credentials WHERE id = 1 LIMIT 1',
+  ).first<{ password_hash: string; password_salt: string; password_iterations: number }>();
+}
+
+function matchesBootstrapPassword(password: string): boolean {
+  const configured = String(process.env.ADMIN_BOOTSTRAP_PASSWORD || '');
+  if (!configured || configured.length !== password.length) return false;
+  return timingSafeEqual(Buffer.from(configured), Buffer.from(password));
+}
+
 export async function adminPasswordMatches(password: string): Promise<boolean> {
-  if (!password || password.length > 128) return false;
-  const record = await getAdminDb().collection(CREDENTIAL_PATH).doc('primary').get();
-  if (record.exists) return verifyStoredPassword(password, record.data() as AdminCredential);
-  return verifyStoredPassword(password, {
-    algorithm: 'scrypt-v1',
-    salt: DEFAULT_PASSWORD_SALT,
-    hash: DEFAULT_PASSWORD_HASH,
-  });
+  if (!password || password.length > 72) return false;
+  const credential = await storedCredential();
+  if (!credential) return matchesBootstrapPassword(password);
+  const expected = decode(credential.password_hash);
+  const salt = decode(credential.password_salt);
+  if (expected.length !== PASSWORD_HASH_BYTES || salt.length < 16
+    || credential.password_iterations < 100_000 || credential.password_iterations > 1_000_000) return false;
+  const actual = await derivePasswordHash(password, salt, credential.password_iterations);
+  return actual.length === expected.length && timingSafeEqual(Buffer.from(actual), Buffer.from(expected));
 }
 
 export async function setAdminPassword(password: string) {
-  const record = adminPasswordRecord(password);
-  await getAdminDb().collection(CREDENTIAL_PATH).doc('primary').set({
-    ...record, updatedAt: new Date().toISOString(),
-  });
+  if (password.length < 12 || password.length > 72) {
+    throw new Error('New admin password must contain 12–72 characters.');
+  }
+  const salt = randomBytes(16);
+  const hash = await derivePasswordHash(password, salt);
+  const db = await adminDb();
+  await db.prepare(
+    'INSERT INTO admin_credentials (id, password_hash, password_salt, password_iterations, updated_at) VALUES (1, ?, ?, ?, CURRENT_TIMESTAMP) ON CONFLICT(id) DO UPDATE SET password_hash = excluded.password_hash, password_salt = excluded.password_salt, password_iterations = excluded.password_iterations, updated_at = CURRENT_TIMESTAMP',
+  ).bind(encode(hash), encode(salt), PASSWORD_ITERATIONS).run();
 }
 
 export function issueWalletAdminSession(now = Math.floor(Date.now() / 1000)) {

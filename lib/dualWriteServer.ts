@@ -206,10 +206,10 @@ export function mapReviewToSupabase(id: string, data: Record<string, any>) {
   };
 }
 
-export async function recordMirrorFailure(entityType: string, entityId: string, operation: string, payload: Record<string, any>, target = 'supabase') {
-  if (!isSupabaseWriteConfigured()) return;
+export async function recordMirrorFailure(entityType: string, entityId: string, operation: string, payload: Record<string, any>, target = 'supabase'): Promise<MirrorResult> {
+  if (!isSupabaseWriteConfigured()) return { attempted: false, ok: false, error: 'Supabase write is not configured.' };
   const dedupeKey = `${entityType}:${entityId}:${operation}:${target}`;
-  await mirrorSupabaseUpsert({
+  return mirrorSupabaseUpsert({
     table: 'dual_sync_outbox',
     conflict: 'dedupe_key',
     row: {

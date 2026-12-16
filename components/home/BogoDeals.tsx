@@ -17,10 +17,11 @@ import { normalizeImageUrl } from '@/lib/imageUrl';
 import CardSizePicker from '@/components/shop/CardSizePicker';
 import { getMegaDealAvailableSizes } from '@/lib/glassOffers';
 import './bogo-deals.css';
+import { HomeProductEditButton } from '@/components/home/HomeProductEditProvider';
 
 const money = (value: number) => 'Rs. ' + value.toLocaleString('en-PK');
 
-const BogoCard = memo(function BogoCard({ product, live }: { product: any; live: boolean }) {
+const BogoCard = memo(function BogoCard({ product, live, clone = false }: { product: any; live: boolean; clone?: boolean }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [selectedSize, setSelectedSize] = useState('');
@@ -46,7 +47,8 @@ const BogoCard = memo(function BogoCard({ product, live }: { product: any; live:
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'Please retry.'); }
     finally { setBusy(false); }
   }
-  return <article className="bogo-card" data-bogo-id={product.id}>
+  return <article className="bogo-card relative" data-bogo-id={product.id}>
+    <HomeProductEditButton product={product} clone={clone} />
     <Link href={`/product/${encodeURIComponent(product.id)}`} prefetch={false} className="bogo-card__link">
       <div className="bogo-card__image"><Image src={image} alt={title} fill sizes="(max-width:640px) 46vw, 240px" className="object-contain" quality={78}/><span className="bogo-card__badge"><Gift size={12}/> 1 + 1 FREE</span></div>
       <h3>{title}</h3>
@@ -131,7 +133,7 @@ export default function BogoDeals({ products, landing = false }: { products: any
     {landing ? <div className="bogo-filters"><label>Find a design<input type="search" placeholder="Search bangles, bracelets…" value={search} onChange={event => setSearch(event.target.value)}/></label><label>Collection<select value={group} onChange={event => setGroup(event.target.value)}><option value="">All collections</option>{groups.map(value => <option key={value}>{value}</option>)}</select></label><span>{filtered.length} offers</span></div> : null}
     <div ref={rail} aria-busy={!ready} dir="ltr" className={landing ? 'bogo-grid' : 'bogo-rail'} tabIndex={landing ? undefined : 0} role={landing ? undefined : 'region'} aria-label={landing ? undefined : 'Swipe Buy 1 Get 1 Free offers'}>{landing
       ? filtered.map(product => <BogoCard key={product.id} product={product} live={live}/>)
-      : [0, 1].map(copy => <div key={copy} className="bogo-rail__group" data-loop-original={copy === 0 ? '' : undefined} data-loop-copy={copy === 1 ? '' : undefined}>{filtered.map(product => <BogoCard key={product.id} product={product} live={live}/>)}</div>)}</div>
+      : [0, 1].map(copy => <div key={copy} className="bogo-rail__group" data-loop-original={copy === 0 ? '' : undefined} data-loop-copy={copy === 1 ? '' : undefined}>{filtered.map(product => <BogoCard key={product.id} product={product} live={live} clone={copy === 1}/>)}</div>)}</div>
     {!filtered.length ? <p className="bogo-empty">No designs match. <button onClick={() => {setSearch('');setGroup('');}}>Clear filters</button></p> : null}
   </section>;
 }

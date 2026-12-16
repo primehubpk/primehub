@@ -6,12 +6,13 @@ import { readCheckoutPreferences, clearCheckoutPreferences } from '@/lib/checkou
 import { auth } from '@/lib/firebase';
 import { onAuthStateChanged } from 'firebase/auth';
 import { useCartStore } from '@/lib/cartStore';
+import { normalizeImageUrl } from '@/lib/imageUrl';
 import { makeTikTokContent, trackTikTokEvent } from '@/lib/tiktokPixel';
 import type { Customer } from './CheckoutTypes';
 
 export const titleOf = (item: any) => item.title || item.name || 'Product';
 export const priceOf = (item: any) => Number(item.price || 0);
-export const imageOf = (item: any) => item.imageUrl || item.image || item.images?.[0] || '';
+export const imageOf = (item: any) => normalizeImageUrl(item.imageUrl || item.image || item.images?.[0] || '');
 function productIdOf(item: any) { return String(item?.productId || String(item?.id || '').split(':')[0] || '').trim(); }
 function tikTokContents(rows: any[], fallbackRows: any[] = rows) {
   const categoryById = new Map(fallbackRows.map((item: any) => [productIdOf(item), String(item?.category || '')]));

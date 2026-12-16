@@ -4,7 +4,8 @@ import {
   compactPublicCatalogSnapshot,
   getPublicCatalogSnapshot,
   getPublicCategoriesSnapshot,
-  getPublicProductSnapshot,
+  getFreshPublicProductsSnapshot,
+  getFreshStorefrontSettingsSnapshot,
   getFreshPublicProductSnapshot,
   getPublicStorefrontSettingsDocumentsSnapshot,
   getPrimeSkillsSnapshot,
@@ -80,10 +81,14 @@ export async function GET(request: Request) {
       if (ids.length === 0) {
         return NextResponse.json({ error: 'At least one product id is required.' }, { status: 400 });
       }
-      const results = await Promise.all(ids.map((id) => getPublicProductSnapshot(id)));
-      const products = results
-        .map((result) => result.product)
-        .filter((product) => Boolean(product));
+      // Read a small group at a time with one shared settings snapshot. This
+      // keeps the product-detail payload complete without 24 parallel cache jobs.
+      const settings = await getFreshStorefrontSettingsSnapshot();
+      const products: any[] = [];
+      for (let offset = 0; offset < ids.length; offset += 6) {
+        const results = await getFreshPublicProductsSnapshot(ids.slice(offset, offset + 6), settings);
+        products.push(...results.map((result) => result.product).filter(Boolean));
+      }
       return NextResponse.json(
         { products, source: 'cached-public', mode: getConfiguredReadMode() },
         { headers: publicHeaders },

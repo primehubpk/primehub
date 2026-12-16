@@ -22,6 +22,7 @@ import WholesaleVideoManager from '@/components/admin/WholesaleVideoManager';
 import SalarControlPanel from '@/components/admin/SalarControlPanel';
 import TikTokEventsManager from '@/components/admin/TikTokEventsManager';
 import TikTokPostingManager from '@/components/admin/TikTokPostingManager';
+import PlayerAdminManager from '@/components/admin/PlayerAdminManager';
 
 type SectionDefinition = {
   title: string;
@@ -72,6 +73,12 @@ const SECTIONS: Record<string, SectionDefinition> = {
     eyebrow: 'Content',
     description: 'Manage wholesale video packages.',
     content: <WholesaleVideoManager />,
+  },
+  player: {
+    title: 'Home Player',
+    eyebrow: 'Content',
+    description: 'Songs, naats and customer comments for the homepage shopping player.',
+    content: <PlayerAdminManager />,
   },
   orders: {
     title: 'Orders',

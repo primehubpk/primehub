@@ -1,6 +1,7 @@
 "use client";
 
 import RetryableStorefrontImage from '@/components/RetryableStorefrontImage';
+import { HomeProductEditButton } from '@/components/home/HomeProductEditProvider';
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ChevronRight, Eye, Package, ShoppingCart, SlidersHorizontal } from "lucide-react";
@@ -191,7 +192,8 @@ export function HomeProductCard({
   const [actionError, setActionError] = useState('');
   const [selectedSize, setSelectedSize] = useState('');
   const price = homePrice(product);
-  const imageCandidates = imageCandidatesOf(product);
+  // The branded image host has an intermittent TLS failure; use the verified R2 mirror for every candidate.
+  const imageCandidates = imageCandidatesOf(product).map(normalizeImageUrl);
   const src = imageCandidates[0] || '';
   const cardHasPrice = price > 0;
   const needsSizeConfirmation = hasMismatchedHandSizes(product);
@@ -244,8 +246,9 @@ export function HomeProductCard({
 
   return (
     <article
-      className={`home-product ${horizontal ? "home-product-horizontal" : ""}`}
+      className={`home-product relative ${horizontal ? "home-product-horizontal" : ""}`}
     >
+      <HomeProductEditButton product={product} />
       <FastProductLink
         product={product}
         className="home-product-image"
@@ -373,6 +376,10 @@ const HOME_RAIL_INITIAL_PRODUCTS = 16;
 const HOME_RAIL_PRODUCT_BATCH = 16;
 const HOME_GRID_INITIAL_PRODUCTS = 24;
 const HOME_GRID_PRODUCT_BATCH = 24;
+// Dec 16 owner decision: the HOME Sale Mela starts with 8 per price band, then 20 more at a time behind an "Aur dikhayein" button
+// (no automatic loading on scroll), so the homepage ends. Every product stays reachable.
+const HOME_VERTICAL_INITIAL_PRODUCTS = 8;
+const HOME_VERTICAL_PRODUCT_BATCH = 20;
 
 function ProgressiveHomeSaleProducts({
   products,
@@ -393,8 +400,8 @@ function ProgressiveHomeSaleProducts({
   cropImageEdges?: boolean;
   inlineFilters?: ReactNode;
 }) {
-  const initialLimit = standalone || verticalHome ? HOME_GRID_INITIAL_PRODUCTS : HOME_RAIL_INITIAL_PRODUCTS;
-  const batchSize = standalone || verticalHome ? HOME_GRID_PRODUCT_BATCH : HOME_RAIL_PRODUCT_BATCH;
+  const initialLimit = verticalHome ? HOME_VERTICAL_INITIAL_PRODUCTS : standalone ? HOME_GRID_INITIAL_PRODUCTS : HOME_RAIL_INITIAL_PRODUCTS;
+  const batchSize = verticalHome ? HOME_VERTICAL_PRODUCT_BATCH : standalone ? HOME_GRID_PRODUCT_BATCH : HOME_RAIL_PRODUCT_BATCH;
   const [limit, setLimit] = useState(initialLimit);
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
   const movingRailRef = useRef<HTMLDivElement>(null);
@@ -407,7 +414,8 @@ function ProgressiveHomeSaleProducts({
   }, [initialLimit, products.length]);
 
   useEffect(() => {
-    if ((!standalone && !verticalHome) || limit >= products.length) return;
+    // Only the standalone Sale Mela page auto-loads; the home list waits for the button.
+    if (!standalone || verticalHome || limit >= products.length) return;
     const node = loadMoreRef.current;
     if (!node || typeof IntersectionObserver === "undefined") return;
 
@@ -433,7 +441,8 @@ function ProgressiveHomeSaleProducts({
   // Load the NEXT batch when its own sentinel approaches the viewport.
   // The scroll listener is a fallback for mobile IntersectionObserver delays.
   useEffect(() => {
-    if (!verticalHome || limit >= products.length) return;
+    // Home list: button only (see HOME_VERTICAL_* above). Kept for reference, never runs on home.
+    if (verticalHome || standalone || limit >= products.length) return;
     const checkNearEnd = () => {
       const node = loadMoreRef.current;
       if (!node) return;
@@ -557,7 +566,7 @@ function ProgressiveHomeSaleProducts({
                 className="home-sale-progress__more"
                 onClick={() => setLimit((count) => Math.min(products.length, count + batchSize))}
               >
-                Agle {Math.min(batchSize, products.length - limit)} products dekhein
+                Aur dikhayein ({Math.min(batchSize, products.length - limit)} products)
               </button>
             </>
           ) : null}
@@ -592,7 +601,8 @@ export default function HomeCollections({
   const [maxPrice, setMaxPrice] = useState("all");
   const [wholesaleOnly, setWholesaleOnly] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [inlineFiltersOpen, setInlineFiltersOpen] = useState(true);
+  // Filters start closed on the homepage (the "Shop By" button opens them) so products show first.
+  const [inlineFiltersOpen, setInlineFiltersOpen] = useState(!verticalHome);
   const [onlyDeals, setOnlyDeals] = useState(false);
   const clearAll = () => { setCategory("all"); setMaxPrice("all"); setWholesaleOnly(false); setOnlyDeals(false); };
   const moveHomeSale = (direction: number, anchor?: string) => {
@@ -742,7 +752,7 @@ export default function HomeCollections({
                     ? `home-sale-standalone-frame${embeddedHome && !wholesale ? ' home-sale-embedded-retail-frame' : ''}`
                     : `home-sale-home-frame${wholesale ? ' home-sale-wholesale-frame' : ''}`
                 }
-                hideHeader={!standalone || (embeddedHome && !wholesale)}
+                hideHeader={verticalHome ? !wholesale : !standalone || (embeddedHome && !wholesale)}
               >
               {!standalone ? (
                 <Commerce3DBanner kind={wholesale ? 'wholesale' : 'sale'}

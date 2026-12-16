@@ -11,6 +11,7 @@ import { useCartStore } from '@/lib/cartStore';
 import type { ProductVariantRow, ProductVariantSelection } from '@/lib/types';
 import { ProductUrgencyBadges } from '@/components/ProductCard';
 import VariantSelectorBottomSheet from '@/components/product-detail/VariantSelectorBottomSheet';
+import { normalizeImageUrl } from '@/lib/imageUrl';
 
 type Product={id:string;title?:string;name?:string;price?:number;compareAtPrice?:number;originalPrice?:number;imageUrl?:string;image?:string;images?:string[];category?:string;stock?:number;quantity?:number;isFlashSale?:boolean;videoUrl?:string;reelUrl?:string;description?:string;variantMatrix?:ProductVariantRow[];[key:string]:any};
 type GiftReward={id:string;productId?:string;pointsCost?:number;active?:boolean;stock?:number};
@@ -20,7 +21,7 @@ interface ProductGridProps{selectedMaxPrice?:number|null}
 const GUEST_KEY='phdeals-guest-rewards';
 const brokenImageFallback='data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="600" height="600" viewBox="0 0 600 600"%3E%3Crect width="600" height="600" fill="%23f4f4f1"/%3E%3Ctext x="300" y="300" text-anchor="middle" dominant-baseline="middle" font-family="Arial" font-size="28" font-weight="700" fill="%23909090"%3EImage unavailable%3C/text%3E%3C/svg%3E';
 function titleOf(p:Product){return p.title||p.name||'Untitled Product'}
-function imageOf(p:Product){return p.imageUrl||p.image||p.images?.[0]||''}
+function imageOf(p:Product){return normalizeImageUrl(p.imageUrl||p.image||p.images?.[0]||'')}
 function priceOf(p:Product){return Number(p.price??0)}
 function originalOf(p:Product){return Number(p.compareAtPrice??p.originalPrice??0)}
 function discountOf(p:Product){const o=originalOf(p),v=priceOf(p);return o>v&&o>0?Math.round(((o-v)/o)*100):0}

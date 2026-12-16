@@ -51,10 +51,7 @@ test('bulk product editor supports a custom size fit or pack value', () => {
 
 test('active local-test branch remains disabled for Vercel auto deploy', () => {
   const vercel = JSON.parse(read('vercel.json'));
-  assert.equal(
-    vercel.git?.deploymentEnabled?.['fix/category-continuous-sections'],
-    false,
-  );
+  assert.equal(vercel.git?.deploymentEnabled, false);
 });
 
 
@@ -67,5 +64,5 @@ test('local development unregisters the PWA worker and clears PrimeHub caches', 
   assert.match(register, /navigator\.serviceWorker\.getRegistrations\(\)/);
   assert.match(register, /registration\.unregister\(\)/);
   assert.match(register, /name\.startsWith\('primehub-pwa-'\)/);
-  assert.match(sw, /const VERSION = 'primehub-pwa-v5'/);
+  assert.match(sw, /const VERSION = 'primehub-pwa-v9'/);
 });

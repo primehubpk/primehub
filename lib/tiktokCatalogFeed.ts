@@ -47,6 +47,11 @@ type FeedRow = Record<string, string>;
 type SettingsShape = Record<string, any>;
 
 const CANONICAL_SITE_ORIGIN = 'https://www.primehubmall.com';
+// The original IBB image was deleted upstream and no local/R2 backup exists.
+// Keep the product record intact, but omit this image-less item from Meta/TikTok feeds until its original photo is restored.
+const UNAVAILABLE_CATALOG_IMAGE_URLS = new Set([
+  'https://i.ibb.co/DfsWp58M/IMG-20250509-173857.jpg',
+]);
 const TECHNICAL_BOOLEAN_FIELDS = new Set([
   'active',
   'published',
@@ -133,7 +138,7 @@ function productImage(product: any) {
   const candidates = [product?.imageUrl, product?.image, ...images]
     .map((item) => typeof item === 'string' ? item : item?.url)
     .map((item) => normalizeImageUrl(String(item || '')))
-    .filter(Boolean);
+    .filter((item) => Boolean(item) && !UNAVAILABLE_CATALOG_IMAGE_URLS.has(item));
   return candidates[0] || '';
 }
 

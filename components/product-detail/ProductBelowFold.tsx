@@ -96,13 +96,15 @@ export default function ProductBelowFold({
 }: ProductBelowFoldProps) {
   return (
     <>
-      <DeferredViewport height={150}>
-        <WeeklyDealCalendar
-          weeklyDeals={weeklyDeals}
-          weeklyProducts={weeklyProducts}
-          nowTick={nowTick}
-        />
-      </DeferredViewport>
+      {weeklyDeals.length > 0 && (
+        <DeferredViewport height={150}>
+          <WeeklyDealCalendar
+            weeklyDeals={weeklyDeals}
+            weeklyProducts={weeklyProducts}
+            nowTick={nowTick}
+          />
+        </DeferredViewport>
+      )}
       <DeferredViewport height={180}>
         <RecentlyViewed excludeId={productId} />
       </DeferredViewport>

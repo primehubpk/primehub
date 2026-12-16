@@ -6,9 +6,9 @@ import { recentProductsForVisit } from './shuffleProducts';
 
 // A unique server seed is embedded into dynamic homepage HTML on each HTTP visit.
 // Using the same initial seed on SSR and hydration prevents stale-image flashing.
-const HomeVisitContext = createContext<{seed: number; previous: Record<string, string>} | null>(null);
+const HomeVisitContext = createContext<{seed: number | null; previous: Record<string, string>} | null>(null);
 export function HomeVisitProvider({seed, previous, children}: {
-  seed: number; previous: Record<string, string>; children: ReactNode;
+  seed: number | null; previous: Record<string, string>; children: ReactNode;
 }) {
   const value = useMemo(() => ({seed, previous}), [seed, previous]);
   return createElement(HomeVisitContext.Provider, {value}, children);
@@ -24,7 +24,9 @@ export function useVisitProductOrder<T>(items: readonly T[], namespace: string,
   const lastEntry = useRef(-Infinity);
   const lead = useRef('');
   const [visit, setVisit] = useState<{ seed: number; previous: string } | null>(
-    () => enabled && bootstrap ? { seed: bootstrap.seed, previous: bootstrap.previous[namespace] || '' } : null,
+    () => enabled && bootstrap && bootstrap.seed !== null
+      ? { seed: bootstrap.seed, previous: bootstrap.previous[namespace] || '' }
+      : null,
   );
   const storageKey = `ph-home-products-v1:${namespace}`;
   // Shuffle promptly on every fresh hydration, before the browser paints the
@@ -41,8 +43,9 @@ export function useVisitProductOrder<T>(items: readonly T[], namespace: string,
       setVisit({ seed, previous });
       if (railRef.current) { railRef.current.scrollLeft = 0; railRef.current.dispatchEvent(new Event('click')); }
     };
-    // SSR already rendered the shuffled visit. Do not reshuffle it on hydration.
-    if (active && !activeRef.current && !bootstrap) enter();
+    // A per-request SSR seed already rendered the shuffle. Static Worker HTML
+    // has no seed, so create the visit shuffle on the client before paint.
+    if (active && !activeRef.current && !visit) enter();
     activeRef.current = active;
     let hidden = document.visibilityState === 'hidden';
     const visible = () => {

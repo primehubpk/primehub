@@ -5,7 +5,6 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   Camera,
-  Download,
   Gift,
   Menu,
   ReceiptText,
@@ -90,10 +89,11 @@ export default function HomeHeader({ categories = [] }: { categories?: Category[
               <ReceiptText />
               <span>My Orders</span>
             </Link>
-            <Link href="/download-images" prefetch={false} aria-label="Download all product images">
-              <Download />
-              <span>Images</span>
-            </Link>
+            {/* Photo search replaces the Images shortcut here; image downloads stay in the menu. */}
+            <button type="button" className="home-photo-quick" aria-label="Photo se bangles dhoondein" onClick={() => { if ((window as Window & { __phPhotoSearch?: boolean }).__phPhotoSearch) window.dispatchEvent(new Event("primehub:photo-search")); else window.location.assign("/?photo=1"); }}>
+              <Camera />
+              <span>Photo Search</span>
+            </button>
             <Link href="/shop" prefetch={false}>
               <ShoppingBag />
               <span>Shop</span>
@@ -118,7 +118,7 @@ export default function HomeHeader({ categories = [] }: { categories?: Category[
           <button
             className="home-icon"
             type="button"
-            aria-label="Search by photo with Salaar"
+            aria-label="Photo se dhoondein"
             onClick={() =>
               window.dispatchEvent(new Event("primehub:photo-search"))
             }

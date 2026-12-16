@@ -7,10 +7,11 @@ import { useCartStore } from '@/lib/cartStore';
 import { useSettings } from '@/lib/useSettings';
 import WhatsAppOrderModal from '@/components/WhatsAppOrderModal';
 import CartItemControls from './cart/CartItemControls';
+import { normalizeImageUrl } from '@/lib/imageUrl';
 
 const FALLBACK_THRESHOLD = 5;
 const titleOf = (item: any) => item.name || item.title || 'Product';
-const imageOf = (item: any) => item?.imageUrl || item?.image || item?.images?.[0] || '';
+const imageOf = (item: any) => normalizeImageUrl(item?.imageUrl || item?.image || item?.images?.[0] || '');
 const money = (value: number) => `Rs. ${Number(value || 0).toLocaleString()}`;
 const productIdOf = (item: any) => String(item?.productId || String(item?.id || '').split(':')[0] || '').trim();
 

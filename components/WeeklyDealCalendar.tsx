@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { Check, Clock3, LockKeyhole, ShoppingCart } from 'lucide-react';
@@ -23,6 +23,15 @@ export default function WeeklyDealCalendar({ weeklyDeals, weeklyProducts, nowTic
   const [addedId, setAddedId] = useState<string | null>(null);
   const [checkingId, setCheckingId] = useState('');
   const [dealError, setDealError] = useState('');
+  const [liveTick, setLiveTick] = useState<number | null>(null);
+  useEffect(() => {
+    if (nowTick !== null) return;
+    const tick = () => setLiveTick(Date.now());
+    tick();
+    const timer = window.setInterval(tick, 1000);
+    return () => window.clearInterval(timer);
+  }, [nowTick]);
+  const currentTick = nowTick ?? liveTick;
   const addDeal = async (deal: WeeklyDeal) => {
     if (checkingId || !deal.productId) return;
     setCheckingId(deal.id);
@@ -60,9 +69,9 @@ export default function WeeklyDealCalendar({ weeklyDeals, weeklyProducts, nowTic
             const displayImage = getDealImageUrl({ product: item, ...deal });
             const normal = Number(item?.price || deal.originalPrice || 0);
             const dealP = Number(deal.dealPrice || 0);
-            const itemTiming = nowTick !== null ? dealTiming(deal.day, new Date(nowTick)) : null;
+            const itemTiming = currentTick !== null ? dealTiming(deal.day, new Date(currentTick)) : null;
             const itemLive = Boolean(itemTiming?.isLive);
-            const itemCountdown = itemTiming && nowTick !== null ? countdownParts(itemTiming.unlockAt.getTime() - nowTick) : null;
+            const itemCountdown = itemTiming && currentTick !== null ? countdownParts(itemTiming.unlockAt.getTime() - currentTick) : null;
             const itemSave = discount(dealP, normal);
             const stock = item?.stock ?? 10;
             const canAdd = Boolean(item && dealP > 0 && stock > 0);

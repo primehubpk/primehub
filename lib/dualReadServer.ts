@@ -1,6 +1,5 @@
 import 'server-only';
 import { stagedBogoProducts, withStagedBogoCatalog } from '@/lib/stagedBogoCatalogServer';
-import { getAdminDb } from '@/lib/firebaseAdmin';
 import { getMegaDealAvailableSizes } from '@/lib/glassOffers';
 
 type ReadMode = 'firebase-primary' | 'supabase-primary' | 'firebase-only' | 'supabase-only';
@@ -17,6 +16,11 @@ const SUPABASE_READ_TIMEOUT_MS = 3500;
 const FIREBASE_FALLBACK_QUOTA_COOLDOWN_MS = 5 * 60 * 1000;
 const STOREFRONT_SETTING_IDS = ['main', 'general', 'policy', 'contact', 'rewards'] as const;
 let firebaseFallbackBlockedUntil = 0;
+
+async function getFirebaseAdminDb() {
+  const { getAdminDb } = await import('@/lib/firebaseAdmin');
+  return getAdminDb();
+}
 
 class FirebaseFallbackCircuitOpenError extends Error {
   constructor() {
@@ -103,6 +107,14 @@ function envValue(...names: string[]) {
 }
 
 function mode(): ReadMode {
+  // The Firebase Admin Firestore SDK uses runtime protobuf code generation,
+  // which Cloudflare Workers blocks. Use the migrated Supabase storefront
+  // tables there and avoid loading the Firebase SDK on public page requests.
+  if (process.env.PH_CLOUDFLARE_WORKER === 'true') return 'supabase-only';
+  // The protected Cloudflare Preview deliberately reads only from Supabase.
+  // Never invoke Firebase's Node/gRPC Firestore fallback inside Workers.
+  if (process.env.PH_PREVIEW_READ_ONLY === 'true') return 'supabase-only';
+
   const value = String(
     process.env.PRIMEHUB_DATA_READ_MODE ||
     process.env.PRIMEHUB_BACKEND_READ_MODE ||
@@ -297,7 +309,7 @@ function skillFromSupabase(row: any) {
 }
 
 async function firebaseCatalog(): Promise<CatalogSnapshot> {
-  const db = getAdminDb();
+  const db = await getFirebaseAdminDb();
   const [productsSnap, categoriesSnap] = await Promise.all([
     db.collection('products').get(),
     db.collection('categories').get(),
@@ -341,7 +353,7 @@ async function supabaseFeedCatalog(options?: DualReadCacheOptions): Promise<Cata
 }
 
 async function firebaseProduct(id: string): Promise<ProductSnapshot> {
-  const snapshot = await getAdminDb().collection('products').doc(id).get();
+  const snapshot = await (await getFirebaseAdminDb()).collection('products').doc(id).get();
   if (!snapshot.exists) throw new Error(`Firebase product ${id} was not found.`);
   return { product: { id: snapshot.id, ...serial(snapshot.data()) }, source: 'firebase' };
 }
@@ -364,7 +376,7 @@ async function supabaseProduct(id: string, options?: DualReadCacheOptions): Prom
 }
 
 async function firebaseCategories(): Promise<CategoriesSnapshot> {
-  const snap = await getAdminDb().collection('categories').get();
+  const snap = await (await getFirebaseAdminDb()).collection('categories').get();
   return { categories: snap.docs.map((doc) => ({ id: doc.id, ...serial(doc.data()) })), source: 'firebase' };
 }
 
@@ -374,7 +386,7 @@ async function supabaseCategories(options?: DualReadCacheOptions): Promise<Categ
 }
 
 async function firebaseSettings(): Promise<SettingsSnapshot> {
-  const snap = await getAdminDb().collection('settings').get();
+  const snap = await (await getFirebaseAdminDb()).collection('settings').get();
   const documents: Record<string, any> = {};
   for (const doc of snap.docs) documents[doc.id] = serial(doc.data());
   if (Object.keys(documents).length === 0) throw new Error('Firebase settings read returned no rows.');
@@ -390,7 +402,7 @@ async function supabaseSettings(options?: DualReadCacheOptions): Promise<Setting
 }
 
 async function firebaseStorefrontSettings(): Promise<SettingsSnapshot> {
-  const db = getAdminDb();
+  const db = await getFirebaseAdminDb();
   const snapshots = await Promise.all(
     STOREFRONT_SETTING_IDS.map((id) => db.collection('settings').doc(id).get()),
   );
@@ -403,7 +415,9 @@ async function firebaseStorefrontSettings(): Promise<SettingsSnapshot> {
 }
 
 async function supabaseStorefrontSettings(options?: DualReadCacheOptions): Promise<SettingsSnapshot> {
-  const { url, key } = supabaseServiceConfig();
+  // Only the five explicitly public storefront setting rows are queried here;
+  // use the publishable key and the matching RLS allowlist, never service-role.
+  const { url, key } = supabaseConfig();
   const params = new URLSearchParams();
   params.set('select', 'id,payload');
   params.set('id', `in.(${STOREFRONT_SETTING_IDS.join(',')})`);
@@ -420,7 +434,7 @@ async function supabaseStorefrontSettings(options?: DualReadCacheOptions): Promi
 }
 
 async function firebaseSkills(): Promise<SkillsSnapshot> {
-  const snap = await getAdminDb().collection('prime_skills').get();
+  const snap = await (await getFirebaseAdminDb()).collection('prime_skills').get();
   return { skills: snap.docs.map((doc) => ({ id: doc.id, ...serial(doc.data()) })), source: 'firebase' };
 }
 
@@ -620,7 +634,7 @@ export async function getDualProductSizeSummaries(productIds: string[], options?
   if (!ids.length) return {};
   return withFallback<Record<string, string[]>>(
     async () => {
-      const db = getAdminDb();
+      const db = await getFirebaseAdminDb();
       const docs = await db.getAll(...ids.map(id => db.collection('products').doc(id)));
       return Object.fromEntries(docs.filter(doc => doc.exists).map(doc => [doc.id, getMegaDealAvailableSizes(doc.data() || {})]));
     },

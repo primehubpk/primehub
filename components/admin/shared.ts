@@ -94,6 +94,55 @@ export const updateAdminDocument = (name: string, id: string, value: Record<stri
 export const replaceAdminDocument = (name: string, id: string, value: Record<string, any>) => adminWrite('replace', name, id, normalizeAdminDocument(name, value));
 export const setAdminDocument = (name: string, id: string, value: Record<string, any>) => adminWrite('set', name, id, normalizeAdminDocument(name, value));
 export const deleteAdminDocument = (name: string, id: string) => adminWrite('delete', name, id);
+export type CategoryDeletionPreview = {
+  categoryId: string;
+  categoryTitle: string;
+  productCount: number;
+  candidateImageCount: number;
+  r2ImageCount: number;
+  externalImageCount: number;
+  sharedImageCount: number;
+  blockedReferences: number;
+  mediaAssetCount: number;
+};
+
+export type CategoryDeletionResult = {
+  categoryId: string;
+  categoryTitle: string;
+  deletedProducts: number;
+  deletedCategory: boolean;
+  deletedMediaAssets: number;
+  deletedR2Images: number;
+  failedR2Images: number;
+  externalImagesDetached: number;
+  sharedImagesRetained: number;
+  mirrorWarnings: number;
+  imageCleanupSkippedReason?: string;
+};
+
+async function categoryCascadeRequest(body: Record<string, unknown>) {
+  const response = await fetch('/api/admin/categories/delete', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+    credentials: 'same-origin',
+    cache: 'no-store',
+  });
+  const result = await response.json().catch(() => null);
+  if (!response.ok || !result?.success) throw new Error(result?.error || 'Category operation failed.');
+  return result;
+}
+
+export async function previewAdminCategoryDeletion(categoryId: string): Promise<CategoryDeletionPreview> {
+  const result = await categoryCascadeRequest({ action: 'preview', categoryId });
+  return result.preview as CategoryDeletionPreview;
+}
+
+export async function deleteAdminCategoryCascade(categoryId: string, confirmTitle: string): Promise<CategoryDeletionResult> {
+  const result = await categoryCascadeRequest({ action: 'delete', categoryId, confirmTitle });
+  notifyCatalogUpdated({ action: 'delete', collection: 'categories', id: categoryId, at: new Date().toISOString() });
+  return result as CategoryDeletionResult;
+}
 export async function writeAdminAuditLog(action: string, entity: string, entityId?: string, metadata: Record<string, unknown> = {}) { await adminWrite('create', 'admin_audit_logs', undefined, { action, entity, entityId: entityId || null, actorUid: 'local-admin', actorEmail: 'primehubpk1@gmail.com', metadata, createdAt: new Date().toISOString() }); }
 export function pakistanDayKey(date = new Date()) { return new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Karachi', weekday: 'long' }).format(date).toLowerCase(); }
 export function isWithinSchedule(startAt?: string, endAt?: string, now = new Date()) { const start = startAt ? new Date(startAt).getTime() : Number.NEGATIVE_INFINITY; const end = endAt ? new Date(endAt).getTime() : Number.POSITIVE_INFINITY; const current = now.getTime(); return Number.isFinite(current) && current >= start && current <= end; }

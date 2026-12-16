@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { onSnapshot } from 'firebase/firestore';
 import {
   adminCollection,
@@ -33,6 +33,8 @@ function compressImage(file: File): Promise<File> {
 export function useProductsManager() {
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<CategoryOption[]>([]);
+  const [categoriesLoaded, setCategoriesLoaded] = useState(false);
+  const [settingsLoaded, setSettingsLoaded] = useState(false);
   const [media, setMedia] = useState<MediaAsset[]>([]);
   const [priceBuckets, setPriceBuckets] = useState<PriceBucket[]>([]);
   const [weeklyDeals, setWeeklyDeals] = useState<WeeklyDeal[]>([]);
@@ -62,13 +64,19 @@ export function useProductsManager() {
 
   useEffect(() => onSnapshot(
     adminCollection('categories'),
-    snapshot => setCategories(
-      snapshot.docs
-        .map(item => ({ id: item.id, ...item.data() }) as CategoryOption)
-        .filter(item => item.active !== false)
-        .sort((a, b) => Number(a.sortOrder ?? 999) - Number(b.sortOrder ?? 999)),
-    ),
-    error => setMessage(`Categories could not load: ${error.message}`),
+    snapshot => {
+      setCategories(
+        snapshot.docs
+          .map(item => ({ id: item.id, ...item.data() }) as CategoryOption)
+          .filter(item => item.active !== false)
+          .sort((a, b) => Number(a.sortOrder ?? 999) - Number(b.sortOrder ?? 999)),
+      );
+      setCategoriesLoaded(true);
+    },
+    error => {
+      setCategoriesLoaded(true);
+      setMessage(`Categories could not load: ${error.message}`);
+    },
   ), []);
 
   useEffect(() => onSnapshot(
@@ -90,13 +98,19 @@ export function useProductsManager() {
         setWeeklyDeals(Array.isArray(data.weeklyDeals) ? data.weeklyDeals : []);
         setBigDeal(data.dailyDeal || null);
       })
-      .catch(error => setMessage(`Store settings could not load: ${error.message}`));
+      .catch(error => setMessage(`Store settings could not load: ${error.message}`))
+      .finally(() => setSettingsLoaded(true));
   }, []);
 
-  const shown = useMemo(
-    () => products.filter(product => product.title.toLowerCase().includes(query.toLowerCase()) || String(product.category || '').toLowerCase().includes(query.toLowerCase())),
-    [products, query],
-  );
+  const shown = useMemo(() => {
+    const normalizedQuery = String(query ?? '').toLowerCase();
+    return products.filter(product => {
+      if (!product || typeof product !== 'object') return false;
+      const title = String(product.title ?? product.name ?? '').toLowerCase();
+      const category = String(product.category ?? '').toLowerCase();
+      return title.includes(normalizedQuery) || category.includes(normalizedQuery);
+    });
+  }, [products, query]);
 
   const gallery = useMemo(
     () => media.filter(asset => `${asset.name || ''} ${asset.url}`.toLowerCase().includes(gallerySearch.toLowerCase())),
@@ -242,7 +256,7 @@ export function useProductsManager() {
     setMessage('');
   }
 
-  function startEdit(product: Product) {
+  const startEdit = useCallback((product: Product, options: { scroll?: boolean } = {}) => {
     const rawColors = Array.isArray((product as any).variantColors) ? (product as any).variantColors : [];
     const rawOptions = Array.isArray((product as any).variantOptions) ? (product as any).variantOptions : [];
     const colorOption = rawOptions.find((item: any) => item.id === 'color');
@@ -254,6 +268,12 @@ export function useProductsManager() {
     const loadedColors: ColorItem[] = rawColors.length
       ? rawColors.map((item: any) => ({ id: makeId(), name: String(item.name || item), imageUrl: String(item.imageUrl || colorMap[item.name] || '') }))
       : (colorOption?.values || []).map((name: string) => ({ id: makeId(), name, imageUrl: String(colorMap[name] || firstImg || '') }));
+    const categoryText = String(product.category || '').trim();
+    const matchingCategory = categories.find(item =>
+      item.id === categoryText ||
+      item.title.trim().toLowerCase() === categoryText.toLowerCase() ||
+      slugify(item.title) === categoryText.toLowerCase(),
+    );
     const original = Number((product as any).originalPrice ?? product.price ?? 0);
     const current = Number(product.price ?? 0);
     const existingDeal = weeklyDeals.find(item => item.productId === product.id);
@@ -272,7 +292,7 @@ export function useProductsManager() {
       originalPrice: String(original || ''),
       discountPrice: current && current !== original ? String(current) : '',
       description: String(product.description || ''),
-      category: String(product.category || ''),
+      category: matchingCategory?.id || categoryText,
       stock: legacyStock == null ? '' : String(legacyStock),
       shippingWeight: String((product as any).shippingWeight || ''),
       videoUrl: String((product as any).videoUrl || ''),
@@ -299,8 +319,8 @@ export function useProductsManager() {
       dealPrice: isBig ? String(bigDeal?.dealPrice || '') : String(existingDeal?.dealPrice || ''),
     });
     setBucketIds(Array.isArray((product as any).priceBucketIds) ? (product as any).priceBucketIds : []);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }
+    if (options.scroll !== false) window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [weeklyDeals, bigDeal, categories]);
 
   async function syncWeeklyDeal(productId: string) {
     const snapshot = await getAdminDocument('settings', 'main');
@@ -402,6 +422,8 @@ export function useProductsManager() {
   return {
     products,
     categories,
+    categoriesLoaded,
+    settingsLoaded,
     media,
     priceBuckets,
     weeklyDeals,

@@ -20,6 +20,7 @@ type Props = {
   originalPrice: number;
   preferredImage?: string;
   preferredSize?: string;
+  preferredColor?: string;
   onClose: () => void;
   onConfirm: (selection: ProductVariantSelection, quantity: number, markedImages?: MarkedProductImage[]) => void;
 };
@@ -99,6 +100,7 @@ export default function VariantSelectorBottomSheet({
   originalPrice,
   preferredImage,
   preferredSize,
+  preferredColor,
   onClose,
   onConfirm,
 }: Props) {
@@ -153,6 +155,7 @@ export default function VariantSelectorBottomSheet({
 
   const [, setImageReadyVersion] = useState(0);
   const [salarIconUrl, setSalarIconUrl] = useState('');
+  const [salarEnabledForProduct, setSalarEnabledForProduct] = useState('');
 
   useEffect(() => {
     let active = true;
@@ -175,14 +178,16 @@ export default function VariantSelectorBottomSheet({
       .then((response) => response.json().catch(() => null))
       .then((result) => {
         if (!active) return;
-        const icon = String(result?.settings?.iconUrl || '').trim();
-        if (icon) setSalarIconUrl(icon);
+        const enabled = result?.success === true && result?.settings?.enabled === true;
+        setSalarEnabledForProduct(enabled ? product.id : '');
+        const icon = enabled ? String(result?.settings?.iconUrl || '').trim() : '';
+        setSalarIconUrl(icon);
       })
       .catch(() => undefined);
     return () => {
       active = false;
     };
-  }, [open]);
+  }, [open, product.id]);
 
   const displayReadyImage = (target: string) => {
     if (!target) return fallbackImage;
@@ -214,11 +219,15 @@ export default function VariantSelectorBottomSheet({
 
   useEffect(() => {
     if (!open) return;
-    const preferred = preferredSize ? effectiveRows.find(row => normalize(row.size) === normalize(preferredSize) && stockOf(row) > 0) : undefined;
+    // A design/size the customer already picked (e.g. in the home player) opens pre-selected.
+    const inStock = effectiveRows.filter(row => stockOf(row) > 0);
+    const preferred = (preferredColor && preferredSize ? inStock.find(row => normalize(row.color) === normalize(preferredColor) && normalize(row.size) === normalize(preferredSize)) : undefined)
+      || (preferredColor ? inStock.find(row => normalize(row.color) === normalize(preferredColor)) : undefined)
+      || (preferredSize ? inStock.find(row => normalize(row.size) === normalize(preferredSize)) : undefined);
     setColor(preferred?.color || colorNames[0] || effectiveRows[0]?.color || '');
     setSize(preferred?.size || sizes[0] || effectiveRows[0]?.size || '');
     setQty(Math.max(1, quantity));
-  }, [open, product.id, colorNames, sizes, effectiveRows, quantity, preferredSize]);
+  }, [open, product.id, colorNames, sizes, effectiveRows, quantity, preferredSize, preferredColor]);
 
   const selected = useMemo(
     () => effectiveRows.find(
@@ -338,17 +347,19 @@ export default function VariantSelectorBottomSheet({
               <p className="text-[10px] font-black uppercase tracking-[0.18em] text-black/45">Color</p>
               <div className="flex min-w-0 flex-wrap items-center justify-end gap-2">
                 <span className="truncate text-[9px] font-bold text-black/30">{color || 'Choose one'}</span>
-                <button
-                  type="button"
-                  onClick={askSalarAboutCurrentVariant}
-                  className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#FFF1D6] px-2.5 py-1.5 text-[8px] font-black text-[#7A5100] shadow-sm ring-1 ring-[#E9C677]/60"
-                  aria-label="Ask Salar about this product option"
-                >
-                  <span className="flex h-5 w-5 items-center justify-center overflow-hidden rounded-full bg-[#FFB020] text-[#14140F]">
-                    {salarIconUrl ? <img src={salarIconUrl} alt="" className="h-full w-full object-contain" /> : <Bot size={11} />}
-                  </span>
-                  Need help?
-                </button>
+                {salarEnabledForProduct === product.id ? (
+                  <button
+                    type="button"
+                    onClick={askSalarAboutCurrentVariant}
+                    className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#FFF1D6] px-2.5 py-1.5 text-[8px] font-black text-[#7A5100] shadow-sm ring-1 ring-[#E9C677]/60"
+                    aria-label="Ask Salar about this product option"
+                  >
+                    <span className="flex h-5 w-5 items-center justify-center overflow-hidden rounded-full bg-[#FFB020] text-[#14140F]">
+                      {salarIconUrl ? <img src={salarIconUrl} alt="" className="h-full w-full object-contain" /> : <Bot size={11} />}
+                    </span>
+                    Need help?
+                  </button>
+                ) : null}
               </div>
             </div>
 

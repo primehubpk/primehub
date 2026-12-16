@@ -4,8 +4,8 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import Header from "@/components/home/HomeHeader";
 import HomeCollections from "@/components/home/HomeCollections";
+import { HomeProductEditProvider } from "@/components/home/HomeProductEditProvider";
 import HomeCategoryDealsLazy from "@/components/home/HomeCategoryDealsLazy";
-import BogoDeals from '@/components/home/BogoDeals';
 import HomeGlassOfferRail from "@/components/home/HomeGlassOfferRail";
 import {
   HomePrimeSkills,
@@ -18,6 +18,8 @@ import CategorySwiper from "@/components/CategorySwiper";
 import NewArrivalsRail from "@/components/NewArrivalsRail";
 import YouTubeGuide from "@/components/YouTubeGuide";
 import HomeGuideVideo from "@/components/home/HomeGuideVideo";
+import ShoppablePlayer from "@/components/home/ShoppablePlayer";
+import PhotoSearch, { PhotoSearchBanner } from "@/components/home/PhotoSearch";
 import SkillsShowcase, {
   type PageSettings as PrimeSkillsPageSettings,
   type SkillItem,
@@ -43,9 +45,10 @@ import { HomeVisitProvider } from '@/lib/useVisitProductOrder';
 import { isDedicatedDealProduct } from "@/lib/glassOffers";
 
 type Props = {
-  visitSeed: number;
+  visitSeed: number | null;
   previousFirst: Record<string, string>;
   initialProducts: Product[];
+  initialCatalogDeferred: boolean;
   initialCategories: Category[];
   initialSettings: Partial<SiteSettings>;
   initialWeekday: Weekday;
@@ -60,6 +63,7 @@ export default function HomePageClient({
   visitSeed,
   previousFirst,
   initialProducts,
+  initialCatalogDeferred,
   initialCategories,
   initialSettings,
   initialWeekday,
@@ -135,6 +139,8 @@ export default function HomePageClient({
     setRecoveringCatalog(initialProducts.length === 0);
 
     let cancelled = false;
+    let needsFullCatalog = initialCatalogDeferred || initialProducts.length === 0;
+    let deferredRefreshTimer: number | null = null;
     async function refreshCatalog(force = false) {
       if (!force && Date.now() - lastCatalogRefreshRef.current < BACKGROUND_REFRESH_INTERVAL_MS) return;
       try {
@@ -159,6 +165,11 @@ export default function HomePageClient({
               setProducts(nextProducts);
               setCategories(nextCategories);
               lastCatalogRefreshRef.current = Date.now();
+              needsFullCatalog = false;
+              if (deferredRefreshTimer !== null) {
+                window.clearTimeout(deferredRefreshTimer);
+                deferredRefreshTimer = null;
+              }
               return;
             }
           } catch (error) {
@@ -170,13 +181,18 @@ export default function HomePageClient({
       }
     }
 
-    // A populated server seed is already fresh within the page revalidation
-    // window. Avoid downloading the complete catalog again during hydration;
-    // this otherwise competes with above-the-fold images on slow connections.
+    // Empty seeds recover immediately; compact seeds fetch the full catalog
+    // just after the first paint so off-screen product records do not bloat HTML.
     if (initialProducts.length === 0) void refreshCatalog(true);
 
     // Keep an already-open storefront synchronized with Admin/Bot catalog writes.
     const homeIsOpen = () => window.location.pathname === '/';
+    // Ship the first-screen rail seed in HTML, then fetch the complete catalog
+    // after the initial paint so mobile images and controls are not blocked by
+    // serializing hundreds of off-screen product records into the first response.
+    deferredRefreshTimer = needsFullCatalog
+      ? window.setTimeout(() => void refreshCatalog(true), 1200)
+      : null;
     const refreshTimer = window.setInterval(() => {
       // Home stays mounted under other pages so its pictures do not reload.
       // That hidden copy must not keep asking the catalog API.
@@ -185,7 +201,7 @@ export default function HomePageClient({
     }, BACKGROUND_REFRESH_INTERVAL_MS);
     const refreshWhenVisible = () => {
       if (!homeIsOpen() || document.visibilityState !== 'visible') return;
-      void refreshCatalog();
+      void refreshCatalog(needsFullCatalog);
     };
     const refreshAfterAdminWrite = () => {
       invalidatePublicStorefront('catalog');
@@ -205,6 +221,7 @@ export default function HomePageClient({
 
     return () => {
       cancelled = true;
+      if (deferredRefreshTimer !== null) window.clearTimeout(deferredRefreshTimer);
       window.clearInterval(refreshTimer);
       window.removeEventListener("focus", refreshWhenVisible);
       window.removeEventListener(CATALOG_REFRESH_EVENT, refreshAfterAdminWrite);
@@ -212,7 +229,7 @@ export default function HomePageClient({
       document.removeEventListener("visibilitychange", refreshWhenVisible);
       catalogChannel?.close();
     };
-  }, [initialProducts, initialCategories]);
+  }, [initialProducts, initialCategories, initialCatalogDeferred]);
 
   useEffect(() => {
     cacheCatalogForNavigation(products, categories);
@@ -248,6 +265,7 @@ export default function HomePageClient({
   return (
     <HomeVisitProvider seed={visitSeed} previous={previousFirst}>
     <SettingsProvider initialSettings={initialSettings}>
+    <HomeProductEditProvider>
       <div ref={keptHome.frameRef} className="relative" data-ph-home-frame="1">
       <div
         className="home-storefront"
@@ -262,17 +280,20 @@ export default function HomePageClient({
           <h1 className="sr-only">
             PrimeHubMall — Bangles, Jewellery &amp; Wholesale Deals
           </h1>
+          <ShoppablePlayer products={regularProducts} categories={categories} />
+          <PhotoSearch products={products} />
+          <PhotoSearchBanner />
           <HomeGuideVideo mode="intro" />
           <CategorySwiper initialCategories={categories} liveUpdates={false} />
           <HomeGlassOfferRail products={products as SharedProduct[]} />
-          <BogoDeals products={products} />
+          {/* Buy One Get One section retired on Dec 16; those items move to Mega Deals. */}
           <NewArrivalsRail
             homeLayout
             initialProducts={regularProducts}
             liveUpdates={false}
           />
-          <HomePrimeSkills initialItems={initialSkills} />
           <HomeWholesaleVideos />
+          <HomePrimeSkills initialItems={initialSkills} />
           <HomeCategoryDealsLazy products={regularProducts} categories={categories} />
           <div id="discover-deals-section">
             {(selectedMaxPrice !== null || wholesaleSelected) && (
@@ -331,11 +352,6 @@ export default function HomePageClient({
               </section>
             ) : null}
           </div>
-          <SkillsShowcase
-            embedded
-            initialItems={initialSkills}
-            initialPage={initialSkillsPage}
-          />
           <div id="home-prime-family" className="scroll-mt-20">
             <div id="prime-family-dashboard" className="scroll-mt-20">
               <HomePrimeFamilyLazy initialSettings={initialSettings as Record<string, unknown>} />
@@ -348,11 +364,17 @@ export default function HomePageClient({
             onSelect={selectPrice}
             onWholesaleSelect={selectWholesale}
           />
+          <SkillsShowcase
+            embedded
+            initialItems={initialSkills}
+            initialPage={initialSkillsPage}
+          />
         </main>
         <YouTubeGuide />
         <Footer onWholesaleSelect={selectWholesale} />
       </div>
       </div>
+    </HomeProductEditProvider>
     </SettingsProvider>
     </HomeVisitProvider>
   );
