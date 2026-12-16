@@ -23,6 +23,11 @@ const PRIMARY_TABLES = ['products', 'categories', 'settings', 'reward_gifts', 'p
 
 type Row = CategoryCascadeDocument;
 
+// Cloudflare Workers (live site) cannot run Firestore Admin. There the cascade reads/deletes Supabase only,
+// skips the media-library (Firestore) check and therefore keeps image files in R2 rather than risk deleting a
+// photo that a media-library entry still uses.
+const onWorker = () => process.env.PH_CLOUDFLARE_WORKER === 'true';
+
 function noStore(body: Record<string, unknown>, status = 200) {
   return NextResponse.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
 }
@@ -80,8 +85,11 @@ async function listFirebaseDocuments(collection: string): Promise<Row[]> {
 }
 
 async function loadDeletionSnapshot() {
-  const db = getAdminDb();
+  const db = onWorker() ? null : getAdminDb();
   const mode = getDualWriteMode();
+  if (!db && mode !== 'supabase-primary') {
+    throw new Error('The live server can only delete categories when Supabase is the primary database. Nothing was deleted.');
+  }
   if (mode === 'supabase-primary' && !isSupabaseWriteConfigured()) {
     throw new Error('Supabase primary is not configured in this environment. No deletion was attempted.');
   }
@@ -95,10 +103,10 @@ async function loadDeletionSnapshot() {
     list('settings'),
     list('reward_gifts'),
     list('prime_skills'),
-    db.collection('media_assets').get(),
+    db ? db.collection('media_assets').get() : Promise.resolve(null),
   ]);
 
-  const mediaAssets = mediaSnapshot.docs.map(doc => ({ id: doc.id, data: doc.data() || {} }));
+  const mediaAssets = mediaSnapshot ? mediaSnapshot.docs.map(doc => ({ id: doc.id, data: doc.data() || {} })) : [];
   const referenceDocuments = [
     ...settings.map(row => ({ ...row, collection: 'settings' })),
     ...rewardGifts.map(row => ({ ...row, collection: 'reward_gifts' })),
@@ -111,11 +119,12 @@ async function loadDeletionSnapshot() {
 async function deletePrimaryDocument(
   collection: 'products' | 'categories',
   id: string,
-  db: ReturnType<typeof getAdminDb>,
+  db: ReturnType<typeof getAdminDb> | null,
   mode: ReturnType<typeof getDualWriteMode>,
 ) {
   if (mode === 'supabase-primary') {
     await supabasePrimaryDelete({ table: collection, id });
+    if (!db) return false; // Workers: Firebase is a stale copy there and cannot be reached.
     try {
       await db.collection(collection).doc(id).delete();
       return false;
@@ -126,6 +135,7 @@ async function deletePrimaryDocument(
     }
   }
 
+  if (!db) throw new Error('Firebase-primary deletion needs Firestore Admin. Nothing was deleted.');
   await db.collection(collection).doc(id).delete();
   const mirror = await mirrorSupabaseDelete({ table: collection, id });
   if (mirror.attempted && !mirror.ok) {
@@ -148,9 +158,17 @@ async function deleteR2Images(keys: string[]) {
   };
 }
 
+function refreshCatalogCache(productIds: string[]) {
+  revalidateTag('public-catalog', { expire: 0 });
+  revalidateTag('public-categories', { expire: 0 });
+  revalidateTag('salaar-catalog', 'max');
+  revalidateTag('salaar-store-knowledge', 'max');
+  revalidateTag('rewards', { expire: 0 });
+  for (const id of productIds) revalidateTag(publicProductCacheTag(id), { expire: 0 });
+}
+
 export async function POST(request: Request) {
-  // Workers: the cascade planner needs Firestore Admin; use the existing category delete there.
-  if (process.env.PH_CLOUDFLARE_WORKER === 'true') return NextResponse.json({ error: 'Cascade delete is only available on the local admin preview.' }, { status: 503 });
+  const deletedSoFar: string[] = [];
   if (!authorizedWalletAdmin(request)) return noStore({ success: false, error: 'Authentication required.' }, 401);
   if (request.headers.get('origin') !== new URL(request.url).origin) {
     return noStore({ success: false, error: 'Origin mismatch.' }, 403);
@@ -186,6 +204,7 @@ export async function POST(request: Request) {
       sharedImageCount: plan.sharedImageCount,
       blockedReferences: plan.blockedProductReferences.length,
       mediaAssetCount: plan.mediaAssetIds.length,
+      imagesKept: !snapshot.db,
     };
 
     if (action === 'preview') return noStore({ success: true, preview });
@@ -200,12 +219,12 @@ export async function POST(request: Request) {
         blockedReferences: plan.blockedProductReferences.length,
       }, 409);
     }
-    if (plan.r2ImageCount > 0 && !hasR2DeleteCredentials()) {
+    if (snapshot.db && plan.r2ImageCount > 0 && !hasR2DeleteCredentials()) {
       return noStore({ success: false, error: 'R2 deletion credentials are unavailable. No products or category records were deleted.' }, 503);
     }
 
     let mirrorWarnings = 0;
-    const deletedProductIds: string[] = [];
+    const deletedProductIds: string[] = deletedSoFar;
     for (const productId of plan.productIds) {
       const warning = await deletePrimaryDocument('products', productId, snapshot.db, snapshot.mode);
       if (warning) mirrorWarnings += 1;
@@ -217,9 +236,10 @@ export async function POST(request: Request) {
 
     let mediaAssetsDeleted = 0;
     let mediaAssetFailures = 0;
-    if (mirrorWarnings === 0) {
+    const mediaDb = snapshot.db;
+    if (mirrorWarnings === 0 && mediaDb) {
       const results = await Promise.allSettled(
-        plan.mediaAssetIds.map(id => snapshot.db.collection('media_assets').doc(id).delete()),
+        plan.mediaAssetIds.map(id => mediaDb.collection('media_assets').doc(id).delete()),
       );
       mediaAssetsDeleted = results.filter(result => result.status === 'fulfilled').length;
       mediaAssetFailures = results.filter(result => result.status === 'rejected').length;
@@ -228,7 +248,9 @@ export async function POST(request: Request) {
     let imagesDeleted = 0;
     let imagesFailed = 0;
     let imageCleanupSkippedReason = '';
-    if (mirrorWarnings > 0) {
+    if (!snapshot.db) {
+      imageCleanupSkippedReason = 'Live server: photo files were kept in storage (the media-library check runs only on the local admin).';
+    } else if (mirrorWarnings > 0) {
       imageCleanupSkippedReason = 'A database mirror needs repair; image files were retained to protect any stale references.';
     } else if (mediaAssetFailures > 0) {
       imageCleanupSkippedReason = 'Some shared media-library records could not be removed; image files were retained.';
@@ -238,12 +260,7 @@ export async function POST(request: Request) {
       imagesFailed = result.failed;
     }
 
-    revalidateTag('public-catalog', { expire: 0 });
-    revalidateTag('public-categories', { expire: 0 });
-    revalidateTag('salaar-catalog', 'max');
-    revalidateTag('salaar-store-knowledge', 'max');
-    revalidateTag('rewards', { expire: 0 });
-    for (const id of deletedProductIds) revalidateTag(publicProductCacheTag(id), { expire: 0 });
+    refreshCatalogCache(deletedProductIds);
 
     return noStore({
       success: true,
@@ -261,9 +278,11 @@ export async function POST(request: Request) {
     });
   } catch (error) {
     console.error('Admin category cascade error', error);
+    // Some products may already be gone: refresh the storefront and ask the admin to run it again.
+    if (deletedSoFar.length) refreshCatalogCache(deletedSoFar);
     return noStore({
       success: false,
-      error: error instanceof Error ? error.message : 'Category deletion failed.',
+      error: `${error instanceof Error ? error.message : 'Category deletion failed.'}${deletedSoFar.length ? ` ${deletedSoFar.length} product(s) were already deleted; please run the delete again to finish.` : ''}`,
     }, 500);
   }
 }
