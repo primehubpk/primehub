@@ -1,5 +1,5 @@
 import 'server-only';
-import { createHash, randomUUID } from 'node:crypto';
+import { createHmac, randomUUID } from 'node:crypto';
 import { getCloudflareContext } from '@opennextjs/cloudflare';
 import { FieldValue } from 'firebase-admin/firestore';
 import { getAdminDb } from '@/lib/firebaseAdmin';
@@ -32,11 +32,14 @@ export class PlayerNotFoundError extends Error {}
 const HOUR_MS = 3_600_000;
 const COMMENT_GAP_MS = 15_000;
 const COMMENTS_PER_DEVICE_HOUR = 8;
-const COMMENTS_PER_IP_HOUR = 20;
-const LIKES_PER_IP_HOUR = 150;
+// Many Pakistani mobile users share one carrier IP (CGNAT): keep IP limits generous; the per-device limits do the real work.
+const COMMENTS_PER_IP_HOUR = 60;
+const LIKES_PER_IP_HOUR = 400;
 
+// Keyed hash (HMAC) with an existing server-only secret, so stored IP/device hashes cannot be reversed by brute force.
 export function hashValue(value: string, purpose: string) {
-  return createHash('sha256').update(`primehub-player:${purpose}:${value}`).digest('hex').slice(0, 24);
+  const key = process.env.SALAR_KEYS_ENCRYPTION_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY || 'primehub-player-local';
+  return createHmac('sha256', key).update(`primehub-player:${purpose}:${value}`).digest('hex').slice(0, 24);
 }
 
 export function requestIpHash(request: Request) {

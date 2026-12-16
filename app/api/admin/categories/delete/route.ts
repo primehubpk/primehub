@@ -158,7 +158,17 @@ async function deleteR2Images(keys: string[]) {
   };
 }
 
+function refreshCatalogCache(productIds: string[]) {
+  revalidateTag('public-catalog', { expire: 0 });
+  revalidateTag('public-categories', { expire: 0 });
+  revalidateTag('salaar-catalog', 'max');
+  revalidateTag('salaar-store-knowledge', 'max');
+  revalidateTag('rewards', { expire: 0 });
+  for (const id of productIds) revalidateTag(publicProductCacheTag(id), { expire: 0 });
+}
+
 export async function POST(request: Request) {
+  const deletedSoFar: string[] = [];
   if (!authorizedWalletAdmin(request)) return noStore({ success: false, error: 'Authentication required.' }, 401);
   if (request.headers.get('origin') !== new URL(request.url).origin) {
     return noStore({ success: false, error: 'Origin mismatch.' }, 403);
@@ -214,7 +224,7 @@ export async function POST(request: Request) {
     }
 
     let mirrorWarnings = 0;
-    const deletedProductIds: string[] = [];
+    const deletedProductIds: string[] = deletedSoFar;
     for (const productId of plan.productIds) {
       const warning = await deletePrimaryDocument('products', productId, snapshot.db, snapshot.mode);
       if (warning) mirrorWarnings += 1;
@@ -250,12 +260,7 @@ export async function POST(request: Request) {
       imagesFailed = result.failed;
     }
 
-    revalidateTag('public-catalog', { expire: 0 });
-    revalidateTag('public-categories', { expire: 0 });
-    revalidateTag('salaar-catalog', 'max');
-    revalidateTag('salaar-store-knowledge', 'max');
-    revalidateTag('rewards', { expire: 0 });
-    for (const id of deletedProductIds) revalidateTag(publicProductCacheTag(id), { expire: 0 });
+    refreshCatalogCache(deletedProductIds);
 
     return noStore({
       success: true,
@@ -273,9 +278,11 @@ export async function POST(request: Request) {
     });
   } catch (error) {
     console.error('Admin category cascade error', error);
+    // Some products may already be gone: refresh the storefront and ask the admin to run it again.
+    if (deletedSoFar.length) refreshCatalogCache(deletedSoFar);
     return noStore({
       success: false,
-      error: error instanceof Error ? error.message : 'Category deletion failed.',
+      error: `${error instanceof Error ? error.message : 'Category deletion failed.'}${deletedSoFar.length ? ` ${deletedSoFar.length} product(s) were already deleted; please run the delete again to finish.` : ''}`,
     }, 500);
   }
 }
