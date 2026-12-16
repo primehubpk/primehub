@@ -245,6 +245,8 @@ export default function ShoppablePlayer({ products, categories }: Props) {
   const [tracksVersion, setTracksVersion] = useState(0);
   // Likes/comments service answered "unavailable" (e.g. on Cloudflare Workers): hide those buttons.
   const [engageOff, setEngageOff] = useState(false);
+  // Like/Comments appear only after the service answered once with real data (no taps that can only fail).
+  const [engageOn, setEngageOn] = useState(false);
   const [copyFallback, setCopyFallback] = useState('');
   const [showSwipeHint, setShowSwipeHint] = useState(false);
   const [sizeNudge, setSizeNudge] = useState(false);
@@ -760,6 +762,7 @@ export default function ShoppablePlayer({ products, categories }: Props) {
       .then((data) => {
         if (!data) return;
         if (data.unavailable) { setEngageOff(true); return; }
+        setEngageOn(true);
         setCounts((current) => ({ ...current, [id]: { likes: Number(data.likes) || 0, comments: Number(data.comments) || 0 } }));
       })
       .catch(() => undefined);
@@ -1273,8 +1276,8 @@ export default function ShoppablePlayer({ products, categories }: Props) {
                   Order now
                 </button>
               </div>
-              <div className={`ph-player__social${engageOff ? ' is-lite' : ''}`}>
-                {engageOff ? null : (
+              <div className={`ph-player__social${engageOff || !engageOn ? ' is-lite' : ''}`}>
+                {engageOff || !engageOn ? null : (
                   <>
                     <button type="button" className={`ph-player__soc${isLiked ? ' is-on' : ''}`} onClick={toggleLike} aria-pressed={isLiked} aria-label="Like">
                       <Heart size={18} fill={isLiked ? 'currentColor' : 'none'} /> {likeCount > 0 ? <span>{likeCount}</span> : null}

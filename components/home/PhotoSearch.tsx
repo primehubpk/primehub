@@ -50,7 +50,8 @@ function loadIndex(): Promise<Index> {
 
 function loadEngine(): Promise<Engine> {
   enginePromise ||= (async () => {
-    const lib = await import(/* webpackIgnore: true */ /* turbopackIgnore: true */ TRANSFORMERS_URL);
+    // Absolute runtime URL so no bundler (webpack, OpenNext's esbuild) tries to resolve it at build time.
+    const lib = await import(/* webpackIgnore: true */ /* turbopackIgnore: true */ `${window.location.origin}${TRANSFORMERS_URL}`);
     lib.env.allowRemoteModels = false;
     lib.env.allowLocalModels = true;
     lib.env.localModelPath = '/visual-search/model/';
