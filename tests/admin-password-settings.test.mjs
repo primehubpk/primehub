@@ -5,7 +5,7 @@ import vm from 'node:vm';
 import ts from 'typescript';
 import crypto from 'node:crypto';
 
-function loadAdminSession() {
+function loadAdminSession(sharedProcess) {
   let document = null;
   const store = {
     collection: name => {
@@ -24,22 +24,99 @@ function loadAdminSession() {
     module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022,
   }}).outputText;
   const module = { exports: {} };
+  const processForSession = sharedProcess || { env: {
+    FIREBASE_SERVICE_ACCOUNT_KEY: JSON.stringify({ private_key: '-----BEGIN PRIVATE KEY-----\\nexisting-firebase-service-account-test\\n-----END PRIVATE KEY-----' }),
+    NODE_ENV: 'production',
+  }};
   const sandbox = {
     module, exports: module.exports, Buffer,
-    process: { env: {
-      FIREBASE_SERVICE_ACCOUNT_KEY: JSON.stringify({ private_key: '-----BEGIN PRIVATE KEY-----\\nexisting-firebase-service-account-test\\n-----END PRIVATE KEY-----' }),
-      NODE_ENV: 'production',
-    }},
+    process: processForSession,
     require: name => {
       if (name === 'server-only') return {};
       if (name === 'node:crypto') return crypto;
-      if (name === '@/lib/firebaseAdmin') return { getAdminDb: () => store };
+      if (name === '@/lib/firebaseAdmin') return { getAdminDb: () => {
+        if (!sandbox.process.env.FIREBASE_SERVICE_ACCOUNT_KEY) {
+          throw new Error('Firebase server credentials are unavailable.');
+        }
+        return store;
+      }};
       throw new Error('Unexpected import: ' + name);
     },
   };
   vm.runInNewContext(js, sandbox, { filename: 'lib/walletAdminSession.ts' });
-  return { session: module.exports, sandbox, credential: () => document };
+  return { session: module.exports, sandbox, credential: () => document, process: processForSession };
 }
+
+function loadAdminLoginRoute(session, sandbox) {
+  const source = fs.readFileSync('app/api/admin/login/route.ts', 'utf8');
+  const js = ts.transpileModule(source, { compilerOptions: {
+    module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022,
+  }}).outputText;
+  class MockNextResponse extends Response {
+    constructor(body, init) {
+      super(body, init);
+      this.cookieWrites = [];
+      this.cookies = { set: (...args) => this.cookieWrites.push(args) };
+    }
+    static json(body, init = {}) {
+      return new MockNextResponse(JSON.stringify(body), {
+        ...init,
+        headers: { 'content-type': 'application/json', ...(init.headers || {}) },
+      });
+    }
+  }
+  const module = { exports: {} };
+  const routeSandbox = {
+    module, exports: module.exports, process: sandbox.process, Response,
+    require: name => {
+      if (name === 'next/server') return { NextResponse: MockNextResponse };
+      if (name === '@/lib/walletAdminSession') return session;
+      throw new Error('Unexpected import: ' + name);
+    },
+  };
+  vm.runInNewContext(js, routeSandbox, { filename: 'app/api/admin/login/route.ts' });
+  return module.exports;
+}
+
+test('Local Admin login API accepts the original password and sets signed cookies without Firebase', async () => {
+  const { session, sandbox } = loadAdminSession();
+  sandbox.process.env.FIREBASE_SERVICE_ACCOUNT_KEY = '';
+  sandbox.process.env.NODE_ENV = 'development';
+  const { POST } = loadAdminLoginRoute(session, sandbox);
+  const request = new Request('http://localhost/api/admin/login', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ password: ['junaid', '00'].join('') }),
+  });
+  const response = await POST(request);
+  assert.equal(response.status, 200);
+  const data = await response.json();
+  assert.equal(data.success, true);
+  assert.equal(data.authenticated, true);
+  assert.deepEqual(response.cookieWrites.map(item => item[0]), [
+    session.WALLET_ADMIN_COOKIE, 'primehub_admin_auth',
+  ]);
+  assert.equal(response.headers.get('cache-control'), 'no-store');
+});
+
+test('Local preview verifies the original password and signs an Admin session without Firebase credentials', async () => {
+  const { session, sandbox } = loadAdminSession();
+  sandbox.process.env.FIREBASE_SERVICE_ACCOUNT_KEY = '';
+  sandbox.process.env.NODE_ENV = 'development';
+  const password = ['junaid', '00'].join('');
+  assert.equal(await session.adminPasswordMatches(password), true);
+  assert.equal(await session.adminPasswordMatches('not-correct'), false);
+
+  const now = 1791962000;
+  const token = session.issueWalletAdminSession(now);
+  const request = { headers: { get: name =>
+    name === 'cookie' ? session.WALLET_ADMIN_COOKIE + '=' + token : '' } };
+  assert.equal(session.authorizedWalletAdmin(request, now + 30), true);
+
+  sandbox.process.env.NODE_ENV = 'production';
+  assert.equal(await session.adminPasswordMatches(password), false);
+  assert.equal(session.authorizedWalletAdmin(request, now + 30), false);
+});
 
 test('Original Admin Panel password works without Vercel admin password settings', async () => {
   const { session } = loadAdminSession();

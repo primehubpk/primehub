@@ -125,6 +125,10 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Financial records must be modified through their audited, transactional endpoints.' }, { status: 403 });
     }
 
+    if (name === 'categories' && action === 'delete') {
+      return NextResponse.json({ error: 'Use the category cascade deletion endpoint so linked products and unshared images are handled safely.' }, { status: 409 });
+    }
+
     const supabasePrimary = SUPABASE_PRIMARY_COLLECTIONS.has(name);
 
     if (action === 'create') {

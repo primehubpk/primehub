@@ -4,8 +4,8 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import Header from "@/components/home/HomeHeader";
 import HomeCollections from "@/components/home/HomeCollections";
+import { HomeProductEditProvider } from "@/components/home/HomeProductEditProvider";
 import HomeCategoryDealsLazy from "@/components/home/HomeCategoryDealsLazy";
-import BogoDeals from '@/components/home/BogoDeals';
 import HomeGlassOfferRail from "@/components/home/HomeGlassOfferRail";
 import {
   HomePrimeSkills,
@@ -18,6 +18,8 @@ import CategorySwiper from "@/components/CategorySwiper";
 import NewArrivalsRail from "@/components/NewArrivalsRail";
 import YouTubeGuide from "@/components/YouTubeGuide";
 import HomeGuideVideo from "@/components/home/HomeGuideVideo";
+import ShoppablePlayer from "@/components/home/ShoppablePlayer";
+import PhotoSearch, { PhotoSearchBanner } from "@/components/home/PhotoSearch";
 import SkillsShowcase, {
   type PageSettings as PrimeSkillsPageSettings,
   type SkillItem,
@@ -248,6 +250,7 @@ export default function HomePageClient({
   return (
     <HomeVisitProvider seed={visitSeed} previous={previousFirst}>
     <SettingsProvider initialSettings={initialSettings}>
+    <HomeProductEditProvider>
       <div ref={keptHome.frameRef} className="relative" data-ph-home-frame="1">
       <div
         className="home-storefront"
@@ -262,10 +265,13 @@ export default function HomePageClient({
           <h1 className="sr-only">
             PrimeHubMall — Bangles, Jewellery &amp; Wholesale Deals
           </h1>
+          <ShoppablePlayer products={regularProducts} categories={categories} />
+          <PhotoSearch products={products} />
+          <PhotoSearchBanner />
           <HomeGuideVideo mode="intro" />
           <CategorySwiper initialCategories={categories} liveUpdates={false} />
           <HomeGlassOfferRail products={products as SharedProduct[]} />
-          <BogoDeals products={products} />
+          {/* Buy One Get One section retired on Dec 16; those items move to Mega Deals. */}
           <NewArrivalsRail
             homeLayout
             initialProducts={regularProducts}
@@ -353,6 +359,7 @@ export default function HomePageClient({
         <Footer onWholesaleSelect={selectWholesale} />
       </div>
       </div>
+    </HomeProductEditProvider>
     </SettingsProvider>
     </HomeVisitProvider>
   );

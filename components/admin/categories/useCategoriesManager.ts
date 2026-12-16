@@ -1,7 +1,7 @@
 'use client';
 import { ChangeEvent, FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { onSnapshot } from 'firebase/firestore';
-import { adminCollection, createAdminDocument, deleteAdminDocument, getAdminDocument, setAdminDocument, updateAdminDocument, uploadImageToImgBB } from '../shared';
+import { adminCollection, createAdminDocument, deleteAdminCategoryCascade, getAdminDocument, previewAdminCategoryDeletion, setAdminDocument, updateAdminDocument, uploadImageToImgBB } from '../shared';
 import type { PriceBucket } from '@/lib/types';
 import { normalizePriceBuckets, sortPriceBuckets } from '@/lib/priceBucketUtils';
 import { DEFAULT_BUCKETS, EMPTY_BUCKET, EMPTY_FORM, slugify, type CategoryFormState, type CategoryWithMeta, type GalleryTarget, type MediaAsset } from './CategoryTypes';
@@ -37,7 +37,35 @@ export function useCategoriesManager() {
   function cancelEdit() { slugEditedRef.current = false; setEditingId(null); setForm(EMPTY_FORM); }
   async function handleSave(event: FormEvent<HTMLFormElement>) { event.preventDefault(); if (!form.title.trim()) return; setIsSaving(true); setToast(''); try { const payload = { title: form.title.trim(), slug: slugify(form.slug || form.title), iconUrl: form.iconUrl.trim(), active: form.active, sortOrder: editingId ? Number(categories.find((item) => item.id === editingId)?.sortOrder ?? categories.length + 1) : categories.length + 1 }; if (editingId) await updateAdminDocument('categories', editingId, payload); else await createAdminDocument('categories', payload); const wasEditing = Boolean(editingId); cancelEdit(); setToast(wasEditing ? 'Category updated.' : 'Category added.'); } catch { setToast('Unable to save category.'); } finally { setIsSaving(false); } }
   async function repairCategorySlugs() { if (!confirm('Repair all category links from their category names? Products will stay unchanged.')) return; setIsSaving(true); try { await Promise.all(categories.map((category) => updateAdminDocument('categories', category.id, { slug: slugify(category.title) }))); setToast('Category links repaired.'); } catch { setToast('Unable to repair category links.'); } finally { setIsSaving(false); } }
-  async function remove(category: CategoryWithMeta) { if (!confirm(`Delete ${category.title}?`)) return; await deleteAdminDocument('categories', category.id); setToast('Category deleted.'); }
+  async function remove(category: CategoryWithMeta) {
+    if (isSaving) return;
+    setIsSaving(true);
+    setToast('');
+    try {
+      const preview = await previewAdminCategoryDeletion(category.id);
+      if (preview.blockedReferences > 0) {
+        setToast(`${preview.blockedReferences} linked Rewards/storefront record(s) must be updated before this category can be deleted.`);
+        return;
+      }
+      const typed = window.prompt(
+        `This permanently deletes “${preview.categoryTitle}”, ${preview.productCount} product(s), and ${preview.r2ImageCount} unshared R2 image(s). Shared images are retained.\n\nType the exact category name to continue:`,
+      );
+      if (typed !== preview.categoryTitle) {
+        setToast('Category deletion cancelled.');
+        return;
+      }
+      const result = await deleteAdminCategoryCascade(category.id, typed);
+      const externalNote = result.externalImagesDetached > 0
+        ? ` ${result.externalImagesDetached} external ImgBB image link(s) were detached; the host files cannot be deleted by the current integration.`
+        : '';
+      const mirrorNote = result.mirrorWarnings > 0 ? ' Some database mirror records need repair; their image files were retained.' : '';
+      setToast(`Category deleted with ${result.deletedProducts} product(s) and ${result.deletedR2Images} R2 image(s).${externalNote}${mirrorNote}`);
+    } catch (error) {
+      setToast(error instanceof Error ? error.message : 'Category could not be deleted.');
+    } finally {
+      setIsSaving(false);
+    }
+  }
   async function toggleActive(category: CategoryWithMeta) { await updateAdminDocument('categories', category.id, { active: category.active === false }); }
   async function move(category: CategoryWithMeta, direction: -1 | 1) { const index = categories.findIndex((item) => item.id === category.id); const nextIndex = index + direction; if (nextIndex < 0 || nextIndex >= categories.length) return; const other = categories[nextIndex]; await Promise.all([updateAdminDocument('categories', category.id, { sortOrder: nextIndex + 1 }), updateAdminDocument('categories', other.id, { sortOrder: index + 1 })]); }
 

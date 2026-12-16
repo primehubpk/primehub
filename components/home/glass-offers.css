@@ -167,3 +167,10 @@
 .glass-offers-home__viewport{margin-top:12px}
 @media(max-width:640px){.mega-deals-hero--controls .mega-deals-hero__scene{transform:translateY(-22px)}.mega-deals-hero__controls{right:10px;bottom:10px;gap:4px}.mega-deals-hero__controls button{min-height:30px;width:30px}}
 @media(max-width:350px){.mega-deals-hero--controls .mega-deals-hero__scene{transform:translateY(-22px) scale(.88)}.mega-deals-hero__controls .mega-deals-hero__share span{display:none}.mega-deals-hero__controls .mega-deals-hero__share{width:30px;padding:0}}
+
+/* Dec 16: design chips (with the design's photo) on Mega Deal cards */
+.glass-offer-card__designs > div{display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:6px}
+.glass-offer-card__designs > div::-webkit-scrollbar{display:none}
+.glass-offer-card__designs button{flex:none;display:inline-flex;align-items:center;gap:5px;padding:3px 8px 3px 3px!important;max-width:120px}
+.glass-offer-card__designs button img{width:26px;height:26px;border-radius:7px;object-fit:cover;flex:none}
+.glass-offer-card__designs button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

@@ -7,6 +7,13 @@ export const WALLET_ADMIN_COOKIE = 'primehub_wallet_admin_session';
 // Browsers cap persistent cookies at 400 days; explicit Logout clears the cookie.
 export const SESSION_SECONDS = 60 * 60 * 24 * 400;
 const CREDENTIAL_PATH = 'admin_login_credentials';
+// A per-process key is sufficient for isolated local development. Restarting
+// the dev server intentionally invalidates local preview sessions.
+type AdminSessionProcess = NodeJS.Process & { __primehubAdminDevelopmentSessionSecret?: Buffer };
+const adminSessionProcess = process as AdminSessionProcess;
+const DEVELOPMENT_SESSION_SECRET =
+  adminSessionProcess.__primehubAdminDevelopmentSessionSecret
+  ?? (adminSessionProcess.__primehubAdminDevelopmentSessionSecret = randomBytes(32));
 
 // Original Admin Panel password, stored as a scrypt verifier rather than
 // plaintext in Git. No Vercel ADMIN_PASSWORD environment variable is needed.
@@ -19,7 +26,12 @@ function sessionSecret(): Buffer {
   // to derive a separate HMAC signing key. This adds no new secrets, environment
   // variables, Firestore reads or Vercel configuration for admin passwords.
   const raw = process.env.FIREBASE_SERVICE_ACCOUNT_KEY;
-  if (!raw) throw new Error('Firebase server credentials are unavailable.');
+  if (!raw) {
+    if (process.env.NODE_ENV === 'production') {
+      throw new Error('Firebase server credentials are unavailable.');
+    }
+    return DEVELOPMENT_SESSION_SECRET;
+  }
   const credentials = JSON.parse(raw) as { private_key?: string };
   if (!credentials.private_key?.includes('PRIVATE KEY')) {
     throw new Error('Firebase server credentials are invalid.');
@@ -54,6 +66,17 @@ export function adminPasswordRecord(password: string) {
  */
 export async function adminPasswordMatches(password: string): Promise<boolean> {
   if (!password || password.length > 128) return false;
+  // The isolated local preview has no Firebase service account. In development
+  // only, allow the bundled original-password verifier without attempting a
+  // Firestore read. Production still requires Firebase and honours any saved
+  // custom password record before falling back to the original verifier.
+  if (!process.env.FIREBASE_SERVICE_ACCOUNT_KEY) {
+    return process.env.NODE_ENV !== 'production' && verifyStoredPassword(password, {
+      algorithm: 'scrypt-v1',
+      salt: DEFAULT_PASSWORD_SALT,
+      hash: DEFAULT_PASSWORD_HASH,
+    });
+  }
   const record = await getAdminDb().collection(CREDENTIAL_PATH).doc('primary').get();
   if (record.exists) return verifyStoredPassword(password, record.data() as AdminCredential);
   return verifyStoredPassword(password, {
