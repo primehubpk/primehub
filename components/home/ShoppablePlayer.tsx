@@ -243,6 +243,8 @@ export default function ShoppablePlayer({ products, categories }: Props) {
   const [musicAdminOpen, setMusicAdminOpen] = useState(false);
   const [sharedTag, setSharedTag] = useState('');
   const [tracksVersion, setTracksVersion] = useState(0);
+  // Likes/comments service answered "unavailable" (e.g. on Cloudflare Workers): hide those buttons.
+  const [engageOff, setEngageOff] = useState(false);
   const [copyFallback, setCopyFallback] = useState('');
   const [showSwipeHint, setShowSwipeHint] = useState(false);
   const [sizeNudge, setSizeNudge] = useState(false);
@@ -653,7 +655,9 @@ export default function ShoppablePlayer({ products, categories }: Props) {
     setBusy(true);
     try {
       const fresh = await getVerifiedDealProduct(product.id);
-      if (selectedSize && !getMegaDealAvailableSizes(fresh).includes(selectedSize)) {
+      // Only enforce when the live product actually lists sizes; compare case-insensitively.
+      const liveSizes = getMegaDealAvailableSizes(fresh);
+      if (selectedSize && liveSizes.length && !liveSizes.some((size) => size.toLowerCase() === selectedSize.toLowerCase())) {
         flash('Ye size abhi stock mein nahi, doosra size chunein');
         return;
       }
@@ -748,18 +752,19 @@ export default function ShoppablePlayer({ products, categories }: Props) {
 
   // ----- likes ------------------------------------------------------------------
   useEffect(() => {
-    if (!product || counts[product.id]) return;
+    if (!product || engageOff || counts[product.id]) return;
     const id = product.id;
     const controller = new AbortController();
     fetch(`/api/player/engage?productId=${encodeURIComponent(id)}`, { signal: controller.signal })
       .then((response) => (response.ok ? response.json() : null))
       .then((data) => {
         if (!data) return;
+        if (data.unavailable) { setEngageOff(true); return; }
         setCounts((current) => ({ ...current, [id]: { likes: Number(data.likes) || 0, comments: Number(data.comments) || 0 } }));
       })
       .catch(() => undefined);
     return () => controller.abort();
-  }, [product, counts]);
+  }, [product, counts, engageOff]);
 
   function applyLike(id: string, on: boolean) {
     setLiked((current) => {
@@ -931,7 +936,12 @@ export default function ShoppablePlayer({ products, categories }: Props) {
   const photoSrc = designImage || images[frame] || images[0] || '';
   const focusStyle = (() => {
     if (fullscreen || !focusMap || !photoSrc || natural.src !== photoSrc || !natural.w || !natural.h || !frameSize.w || !frameSize.h) return undefined;
-    const [x, y, w, h] = focusMap[photoPathKey(photoSrc)] || [0, 0, 1, 1];
+    // A malformed box (wrong length, NaN, zero size, outside 0..1) falls back to the whole photo.
+    const raw = focusMap[photoPathKey(photoSrc)];
+    const valid = Array.isArray(raw) && raw.length === 4 && raw.every((v) => Number.isFinite(v)) && raw[2] > 0.05 && raw[3] > 0.05;
+    const bx = valid ? Math.min(Math.max(raw[0], 0), 1) : 0;
+    const by = valid ? Math.min(Math.max(raw[1], 0), 1) : 0;
+    const [x, y, w, h] = valid ? [bx, by, Math.min(raw[2], 1 - bx), Math.min(raw[3], 1 - by)] : [0, 0, 1, 1];
     const { w: fw, h: fh } = frameSize;
     // Rule: the product box is ALWAYS fully visible. We only zoom into empty background around it, and never
     // further than "frame filled". Photos without a measured box (e.g. new uploads) show whole (contain).
@@ -1059,10 +1069,12 @@ export default function ShoppablePlayer({ products, categories }: Props) {
             <div className="ph-player__rail">
               <button type="button" className="ph-player__btn" onClick={goPrev} aria-label="Pichla product"><ChevronLeft size={22} /></button>
               <button type="button" className="ph-player__btn" onClick={goNext} aria-label="Agla product"><ChevronRight size={22} /></button>
+              {tracks.length || musicOn ? (
               <button type="button" className={`ph-player__btn${musicOn ? ' is-on' : ''}`} onClick={() => setMusicOpen((value) => !value)} aria-label="Music" aria-expanded={musicOpen}>
                 <Music2 size={22} />
                 <span>{musicMode === 'off' ? 'Music' : musicMode === 'naat' ? 'Naat' : 'Song'}</span>
               </button>
+              ) : null}
               <button type="button" className="ph-player__btn" onClick={() => setUserPaused((value) => !value)} aria-label={userPaused ? 'Play' : 'Pause'}>
                 {userPaused ? <Play size={22} fill="currentColor" /> : <Pause size={22} fill="currentColor" />}
               </button>
@@ -1261,13 +1273,17 @@ export default function ShoppablePlayer({ products, categories }: Props) {
                   Order now
                 </button>
               </div>
-              <div className="ph-player__social">
-                <button type="button" className={`ph-player__soc${isLiked ? ' is-on' : ''}`} onClick={toggleLike} aria-pressed={isLiked} aria-label="Like">
-                  <Heart size={18} fill={isLiked ? 'currentColor' : 'none'} /> {likeCount > 0 ? <span>{likeCount}</span> : null}
-                </button>
-                <button type="button" className="ph-player__soc" onClick={openComments} aria-label="Comments">
-                  <MessageCircle size={18} /> {commentCount > 0 ? <span>{commentCount}</span> : null}
-                </button>
+              <div className={`ph-player__social${engageOff ? ' is-lite' : ''}`}>
+                {engageOff ? null : (
+                  <>
+                    <button type="button" className={`ph-player__soc${isLiked ? ' is-on' : ''}`} onClick={toggleLike} aria-pressed={isLiked} aria-label="Like">
+                      <Heart size={18} fill={isLiked ? 'currentColor' : 'none'} /> {likeCount > 0 ? <span>{likeCount}</span> : null}
+                    </button>
+                    <button type="button" className="ph-player__soc" onClick={openComments} aria-label="Comments">
+                      <MessageCircle size={18} /> {commentCount > 0 ? <span>{commentCount}</span> : null}
+                    </button>
+                  </>
+                )}
                 <button type="button" className="ph-player__soc" onClick={() => void sharePlayer()} aria-label="Share">
                   <Share2 size={18} /> <span>Share</span>
                 </button>

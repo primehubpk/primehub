@@ -149,6 +149,8 @@ async function deleteR2Images(keys: string[]) {
 }
 
 export async function POST(request: Request) {
+  // Workers: the cascade planner needs Firestore Admin; use the existing category delete there.
+  if (process.env.PH_CLOUDFLARE_WORKER === 'true') return NextResponse.json({ error: 'Cascade delete is only available on the local admin preview.' }, { status: 503 });
   if (!authorizedWalletAdmin(request)) return noStore({ success: false, error: 'Authentication required.' }, 401);
   if (request.headers.get('origin') !== new URL(request.url).origin) {
     return noStore({ success: false, error: 'Origin mismatch.' }, 403);

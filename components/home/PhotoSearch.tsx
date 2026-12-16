@@ -109,7 +109,11 @@ export default function PhotoSearch({ products }: { products: Product[] }) {
     // Start downloading everything as soon as the sheet opens, while the customer picks a photo.
     const onOpen = () => { setOpen(true); void loadIndex().catch(() => undefined); void loadEngine().catch(() => undefined); };
     window.addEventListener('primehub:photo-search', onOpen);
-    return () => window.removeEventListener('primehub:photo-search', onOpen);
+    const flagged = window as Window & { __phPhotoSearch?: boolean };
+    flagged.__phPhotoSearch = true;
+    // Opened from another page's header button (/?photo=1).
+    if (new URLSearchParams(window.location.search).get('photo') === '1') onOpen();
+    return () => { window.removeEventListener('primehub:photo-search', onOpen); flagged.__phPhotoSearch = false; };
   }, []);
 
   useEffect(() => {

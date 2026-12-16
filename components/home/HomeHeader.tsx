@@ -90,7 +90,7 @@ export default function HomeHeader({ categories = [] }: { categories?: Category[
               <span>My Orders</span>
             </Link>
             {/* Photo search replaces the Images shortcut here; image downloads stay in the menu. */}
-            <button type="button" className="home-photo-quick" aria-label="Photo se bangles dhoondein" onClick={() => window.dispatchEvent(new Event("primehub:photo-search"))}>
+            <button type="button" className="home-photo-quick" aria-label="Photo se bangles dhoondein" onClick={() => { if ((window as Window & { __phPhotoSearch?: boolean }).__phPhotoSearch) window.dispatchEvent(new Event("primehub:photo-search")); else window.location.assign("/?photo=1"); }}>
               <Camera />
               <span>Photo Search</span>
             </button>

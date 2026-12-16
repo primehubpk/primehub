@@ -46,6 +46,9 @@ function isoOf(value: any): string | null {
 }
 
 export async function GET(request: Request) {
+  // Cloudflare Workers: Firestore Admin is unavailable there (see cloudflare-preview shim). Player likes,
+  // comments and music are switched off on Workers until their data moves to D1/Supabase.
+  if (process.env.PH_CLOUDFLARE_WORKER === 'true') return NextResponse.json({ likes: 0, comments: 0, list: [], unavailable: true }, { headers: { 'Cache-Control': 'public, s-maxage=300' } });
   const url = new URL(request.url);
   const productId = cleanId(url.searchParams.get('productId'));
   if (!productId) return NextResponse.json({ error: 'Invalid product.' }, { status: 400 });
@@ -87,6 +90,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  if (process.env.PH_CLOUDFLARE_WORKER === 'true') return NextResponse.json({ error: 'Abhi available nahi.', unavailable: true }, { status: 503 });
   try {
     const body = (await request.json()) as Record<string, unknown>;
     const action = String(body.action || '');

@@ -21,6 +21,8 @@ async function requireAdmin(request: Request) {
 }
 
 export async function GET(request: Request) {
+  // Workers: refuse before any R2 upload so no orphaned audio files are left behind.
+  if (process.env.PH_CLOUDFLARE_WORKER === 'true') return NextResponse.json({ error: 'Player music/comments admin is not available on the live server yet.' }, { status: 503 });
   const denied = await requireAdmin(request);
   if (denied) return denied;
   try {
@@ -46,6 +48,8 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  // Workers: refuse before any R2 upload so no orphaned audio files are left behind.
+  if (process.env.PH_CLOUDFLARE_WORKER === 'true') return NextResponse.json({ error: 'Player music/comments admin is not available on the live server yet.' }, { status: 503 });
   const denied = await requireAdmin(request);
   if (denied) return denied;
   try {
@@ -70,6 +74,8 @@ export async function POST(request: Request) {
 }
 
 export async function DELETE(request: Request) {
+  // Workers: refuse before any R2 upload so no orphaned audio files are left behind.
+  if (process.env.PH_CLOUDFLARE_WORKER === 'true') return NextResponse.json({ error: 'Player music/comments admin is not available on the live server yet.' }, { status: 503 });
   const denied = await requireAdmin(request);
   if (denied) return denied;
   try {

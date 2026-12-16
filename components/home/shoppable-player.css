@@ -306,3 +306,6 @@
   .ph-player__frame{flex:none;width:100%;aspect-ratio:4/5;margin:0}
   .ph-player__stage:fullscreen .ph-player__frame,.ph-player__stage.is-pseudo-fs .ph-player__frame{width:100%;aspect-ratio:auto;flex:1;min-height:0}
 }
+
+/* Likes/comments switched off (service unavailable): Share + WhatsApp share the row. */
+.ph-player__social.is-lite{grid-template-columns:1fr 1.4fr}
