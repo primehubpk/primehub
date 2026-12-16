@@ -10,6 +10,9 @@ import { isWholesaleProduct } from '@/lib/wholesale';
 import {
   adminCollection,
   deleteAdminDocument,
+  deleteAdminCategoryCascade,
+  previewAdminCategoryDeletion,
+  type CategoryDeletionPreview,
   replaceAdminDocument,
   updateAdminDocument,
   uploadImageToImgBB,
@@ -360,6 +363,9 @@ export default function BulkProductEditor() {
   const [busy, setBusy] = useState(false);
   const [deletingId, setDeletingId] = useState('');
   const [message, setMessage] = useState('');
+  const [categoryDeletePreview, setCategoryDeletePreview] = useState<CategoryDeletionPreview | null>(null);
+  const [categoryDeleteConfirmation, setCategoryDeleteConfirmation] = useState('');
+  const [categoryDeleteBusy, setCategoryDeleteBusy] = useState(false);
 
   useEffect(() => onSnapshot(
     adminCollection('products'),
@@ -482,6 +488,53 @@ export default function BulkProductEditor() {
     }
   }
 
+  async function reviewCategoryDelete() {
+    if (changedCount > 0) {
+      setMessage('Save or discard unsaved product edits before deleting a category.');
+      return;
+    }
+    if (categoryFilter === 'all') {
+      setMessage('Select a category in the filter first.');
+      return;
+    }
+    setCategoryDeleteBusy(true);
+    setMessage('');
+    try {
+      const preview = await previewAdminCategoryDeletion(categoryFilter);
+      setCategoryDeletePreview(preview);
+      setCategoryDeleteConfirmation('');
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'Category deletion preview could not load.');
+    } finally {
+      setCategoryDeleteBusy(false);
+    }
+  }
+
+  async function deleteCategoryAndProducts() {
+    const preview = categoryDeletePreview;
+    if (!preview || categoryDeleteConfirmation !== preview.categoryTitle) return;
+    if (preview.blockedReferences > 0) return;
+    setCategoryDeleteBusy(true);
+    setMessage('');
+    try {
+      const result = await deleteAdminCategoryCascade(preview.categoryId, categoryDeleteConfirmation);
+      const warnings = [
+        result.externalImagesDetached > 0 ? `${result.externalImagesDetached} ImgBB image link(s) detached; hosted files cannot be removed by the current integration.` : '',
+        result.mirrorWarnings > 0 ? 'Some database mirror records need repair; related image files were retained.' : '',
+        result.failedR2Images > 0 ? `${result.failedR2Images} R2 image(s) could not be deleted.` : '',
+        result.imageCleanupSkippedReason || '',
+      ].filter(Boolean).join(' ');
+      setCategoryDeletePreview(null);
+      setCategoryDeleteConfirmation('');
+      setCategoryFilter('all');
+      setMessage(`Deleted “${result.categoryTitle}” and ${result.deletedProducts} product(s). Removed ${result.deletedR2Images} R2 image(s). ${warnings}`.trim());
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'Category and its products could not be deleted.');
+    } finally {
+      setCategoryDeleteBusy(false);
+    }
+  }
+
   return <section className="mx-auto max-w-6xl px-3 py-5 pb-48 sm:px-4 sm:py-6 sm:pb-36">
     <div className="flex items-start gap-3">
       <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#E1352B] text-white"><PackageSearch size={21}/></div>
@@ -502,6 +555,16 @@ export default function BulkProductEditor() {
         <select value={wholesaleFilter} onChange={event => setWholesaleFilter(event.target.value as typeof wholesaleFilter)} className="rounded-xl bg-[#F4F4F1] px-3 py-3 text-sm font-bold"><option value="all">All products</option><option value="true">Wholesale only</option><option value="false">Retail only</option></select>
       </div>
       <p className="mt-3 text-[10px] font-bold text-black/40">Showing {filtered.length} of {products.length} products · newest uploads first · {changedCount} unsaved change{changedCount === 1 ? '' : 's'}</p>
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-red-100 bg-red-50 p-3">
+        <div className="min-w-0 flex-1">
+          <p className="text-[10px] font-black text-red-700">Category deletion</p>
+          <p className="mt-0.5 text-[9px] leading-4 text-red-700/75">Select a category above to review deleting it with all assigned products and unshared images.</p>
+        </div>
+        <button type="button" disabled={busy || Boolean(deletingId) || categoryDeleteBusy || changedCount > 0 || categoryFilter === 'all'} onClick={reviewCategoryDelete} className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-[#B42318] px-3 py-2.5 text-[9px] font-black text-white disabled:cursor-not-allowed disabled:opacity-35">
+          {categoryDeleteBusy ? <Loader2 size={13} className="animate-spin"/> : <Trash2 size={13}/>}
+          Review delete
+        </button>
+      </div>
     </div>
 
     <div className="mt-4 space-y-3">
@@ -519,6 +582,40 @@ export default function BulkProductEditor() {
     </div>
 
     {!filtered.length && <div className="mt-4 rounded-3xl border border-dashed border-black/15 bg-white p-10 text-center text-sm font-bold text-black/40">No products found in this category.</div>}
+
+    {categoryDeletePreview && <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-3" role="presentation">
+      <section role="dialog" aria-modal="true" aria-labelledby="category-delete-title" className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-3xl bg-white p-5 shadow-2xl">
+        <div className="flex items-start gap-3">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-red-50 text-[#B42318]"><Trash2 size={19}/></div>
+          <div className="min-w-0 flex-1">
+            <h3 id="category-delete-title" className="text-lg font-black">Delete category and its products?</h3>
+            <p className="mt-1 text-xs leading-5 text-black/55">This is permanent. The server rechecks the latest database before deleting.</p>
+          </div>
+        </div>
+        <div className="mt-4 rounded-2xl bg-[#F7F7F3] p-4">
+          <p className="text-sm font-black">{categoryDeletePreview.categoryTitle}</p>
+          <div className="mt-3 grid grid-cols-2 gap-3">
+            <div><p className="text-xl font-black tabular-nums">{categoryDeletePreview.productCount}</p><p className="text-[10px] text-black/50">Products to delete</p></div>
+            <div><p className="text-xl font-black tabular-nums">{categoryDeletePreview.r2ImageCount}</p><p className="text-[10px] text-black/50">Unshared R2 images</p></div>
+            <div><p className="text-xl font-black tabular-nums">{categoryDeletePreview.sharedImageCount}</p><p className="text-[10px] text-black/50">Shared images retained</p></div>
+            <div><p className="text-xl font-black tabular-nums">{categoryDeletePreview.mediaAssetCount}</p><p className="text-[10px] text-black/50">Media-library entries</p></div>
+          </div>
+          {categoryDeletePreview.externalImageCount > 0 && <p className="mt-3 rounded-xl bg-amber-50 p-3 text-[10px] leading-4 text-amber-800">{categoryDeletePreview.externalImageCount} ImgBB-hosted image link(s) will be removed from the category/products, but the external host files cannot be physically deleted by the current integration.</p>}
+          {categoryDeletePreview.blockedReferences > 0 && <p className="mt-3 rounded-xl bg-red-100 p-3 text-[10px] leading-4 font-bold text-red-800">Deletion blocked: {categoryDeletePreview.blockedReferences} Rewards/storefront setting reference(s) still use products in this category. Remove those links first.</p>}
+        </div>
+        <label className="mt-4 block">
+          <span className="text-[10px] font-black text-black/60">Type the exact category name to confirm</span>
+          <input value={categoryDeleteConfirmation} onChange={event => setCategoryDeleteConfirmation(event.target.value)} placeholder={categoryDeletePreview.categoryTitle} autoComplete="off" className="mt-2 w-full rounded-xl border border-black/10 bg-white px-3 py-3 text-sm font-bold outline-none focus:border-red-300 focus:ring-2 focus:ring-red-100"/>
+        </label>
+        <div className="mt-4 flex flex-wrap justify-end gap-2">
+          <button type="button" disabled={categoryDeleteBusy} onClick={() => { setCategoryDeletePreview(null); setCategoryDeleteConfirmation(''); }} className="rounded-xl bg-black/5 px-4 py-3 text-xs font-black text-black/70 disabled:opacity-40">Cancel</button>
+          <button type="button" disabled={categoryDeleteBusy || categoryDeletePreview.blockedReferences > 0 || categoryDeleteConfirmation !== categoryDeletePreview.categoryTitle} onClick={deleteCategoryAndProducts} className="inline-flex items-center gap-2 rounded-xl bg-[#B42318] px-4 py-3 text-xs font-black text-white disabled:cursor-not-allowed disabled:opacity-35">
+            {categoryDeleteBusy ? <Loader2 size={14} className="animate-spin"/> : <Trash2 size={14}/>}
+            Delete category + products
+          </button>
+        </div>
+      </section>
+    </div>}
 
     <div className="pointer-events-none fixed inset-x-0 bottom-[calc(5.75rem+env(safe-area-inset-bottom))] z-40 px-3 sm:bottom-6 sm:left-auto sm:right-6 sm:w-auto sm:px-0">
       <div className="pointer-events-auto mx-auto flex max-w-md items-center gap-3 rounded-2xl border border-black/10 bg-white/95 p-2.5 shadow-2xl backdrop-blur sm:min-w-[310px]">

@@ -120,6 +120,7 @@ export default function GlobalVariantSelector() {
       mode={mode}
       quantity={1}
       preferredSize={typeof product.preferredSize === 'string' ? product.preferredSize : undefined}
+      preferredColor={typeof (product as { preferredColor?: unknown }).preferredColor === 'string' ? (product as { preferredColor?: string }).preferredColor : undefined}
       currentPrice={effectiveProductPrice}
       originalPrice={originalPrice}
       onClose={close}

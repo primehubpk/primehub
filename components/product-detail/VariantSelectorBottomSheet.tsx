@@ -20,6 +20,7 @@ type Props = {
   originalPrice: number;
   preferredImage?: string;
   preferredSize?: string;
+  preferredColor?: string;
   onClose: () => void;
   onConfirm: (selection: ProductVariantSelection, quantity: number, markedImages?: MarkedProductImage[]) => void;
 };
@@ -99,6 +100,7 @@ export default function VariantSelectorBottomSheet({
   originalPrice,
   preferredImage,
   preferredSize,
+  preferredColor,
   onClose,
   onConfirm,
 }: Props) {
@@ -217,11 +219,15 @@ export default function VariantSelectorBottomSheet({
 
   useEffect(() => {
     if (!open) return;
-    const preferred = preferredSize ? effectiveRows.find(row => normalize(row.size) === normalize(preferredSize) && stockOf(row) > 0) : undefined;
+    // A design/size the customer already picked (e.g. in the home player) opens pre-selected.
+    const inStock = effectiveRows.filter(row => stockOf(row) > 0);
+    const preferred = (preferredColor && preferredSize ? inStock.find(row => normalize(row.color) === normalize(preferredColor) && normalize(row.size) === normalize(preferredSize)) : undefined)
+      || (preferredColor ? inStock.find(row => normalize(row.color) === normalize(preferredColor)) : undefined)
+      || (preferredSize ? inStock.find(row => normalize(row.size) === normalize(preferredSize)) : undefined);
     setColor(preferred?.color || colorNames[0] || effectiveRows[0]?.color || '');
     setSize(preferred?.size || sizes[0] || effectiveRows[0]?.size || '');
     setQty(Math.max(1, quantity));
-  }, [open, product.id, colorNames, sizes, effectiveRows, quantity, preferredSize]);
+  }, [open, product.id, colorNames, sizes, effectiveRows, quantity, preferredSize, preferredColor]);
 
   const selected = useMemo(
     () => effectiveRows.find(

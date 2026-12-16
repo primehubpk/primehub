@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import Image from '@/components/StorefrontSourceImage';
 import Link from 'next/link';
 import { Minus, Plus, ShoppingCart, Tag } from 'lucide-react';
@@ -13,8 +13,37 @@ import { megaImageNeedsTrim, megaImageNeedsWideBackdrop, megaImageTrimStyle } fr
 import type { GlassOfferDisplay } from '@/lib/glassOffers';
 import { cardSizeDescription } from '@/lib/cardSizeLabels';
 import './glass-offers.css';
+import { HomeProductEditButton } from '@/components/home/HomeProductEditProvider';
 
 const money = (price: number) => 'Rs. ' + price.toLocaleString('en-PK');
+
+type CardOptions = { designs: Array<{ name: string; imageUrl: string }>; sizes: string[] };
+const PLACEHOLDER_OPTION = /^(as shown|standard|default|same as picture|same as photo)$/i;
+// One read per product, shared by the card and its marquee copy.
+const optionsCache = new Map<string, Promise<CardOptions | null>>();
+function loadCardOptions(productId: string): Promise<CardOptions | null> {
+  if (!optionsCache.has(productId)) {
+    optionsCache.set(productId, fetch(`/api/storefront/read?type=product&id=${encodeURIComponent(productId)}`)
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data) => {
+        const full = data?.product;
+        if (!full) return null;
+        const normalized = normalizeProductVariants(full);
+        if (!normalized.hasVariants) return null;
+        const rows = normalized.rows.filter((row) => Number(row.stock ?? 0) > 0);
+        const designs = normalized.colors
+          .filter((item) => rows.some((row) => row.color === item.name))
+          .map((item) => ({ name: item.name, imageUrl: item.imageUrl || rows.find((row) => row.color === item.name && row.imageUrl)?.imageUrl || '' }));
+        const sizes = normalized.sizes.filter((size) => rows.some((row) => row.size === size) && !PLACEHOLDER_OPTION.test(size.trim()));
+        return {
+          designs: designs.length > 1 || (designs.length === 1 && !PLACEHOLDER_OPTION.test(designs[0].name.trim())) ? designs : [],
+          sizes,
+        };
+      })
+      .catch(() => { optionsCache.delete(productId); return null; }));
+  }
+  return optionsCache.get(productId)!;
+}
 
 export default function GlassOfferCard({
   offer,
@@ -47,19 +76,50 @@ export default function GlassOfferCard({
   const trimImage = megaImageNeedsTrim(product.id, image);
   const wideRecommendationImage = recommendation && !trimImage && megaImageNeedsWideBackdrop(product.id, image);
 
-  const sizes = freshSizes ?? (Array.isArray(product.availableSizes) ? product.availableSizes.filter((size): size is string => typeof size === 'string' && Boolean(size.trim())) : []);
-  const sizeLabel = (size: string) => size.match(/^\d+(?:\.\d+)?/)?.[0] || size;
+  // Designs and sizes come from the full product, read once when the card scrolls into view.
+  const cardRef = useRef<HTMLElement>(null);
+  const [options, setOptions] = useState<CardOptions | null>(null);
+  useEffect(() => {
+    const node = cardRef.current;
+    if (!node || typeof IntersectionObserver === 'undefined') return;
+    let cancelled = false;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      observer.disconnect();
+      void loadCardOptions(String(product.id)).then((value) => { if (!cancelled) setOptions(value); });
+    }, { rootMargin: '200px' });
+    observer.observe(node);
+    return () => { cancelled = true; observer.disconnect(); };
+  }, [product.id]);
+  const designs = options?.designs || [];
+  useEffect(() => {
+    if (options?.designs.length === 1) setSelectedColor(options.designs[0].name);
+  }, [options]);
+  const designImage = designs.find((item) => item.name === selectedColor)?.imageUrl || '';
+  const shownImage = designImage ? normalizeImageUrl(designImage) : image;
+
+  const sizes = freshSizes ?? (options?.sizes.length ? options.sizes : (Array.isArray(product.availableSizes) ? product.availableSizes.filter((size): size is string => typeof size === 'string' && Boolean(size.trim())) : []));
+  const isPack = (size: string) => /dozen|packs?\b|sets?\b|pairs?\b|pcs|pieces?|box/i.test(size);
+  const sizeLabel = (size: string) => {
+    if (!isPack(size)) return size.match(/^\d+(?:\.\d+)?/)?.[0] || size;
+    const amounts = size.match(/\d+(?:\.\d+)?\s*(?:dozen|packs?|sets?|pairs?|pcs|pieces?|boxe?s?)\b/gi);
+    return amounts?.length ? amounts[amounts.length - 1] : size.split(/\s+[—–-]\s+|\s*\(/)[0].slice(0, 20);
+  };
 
   function chooseSize(size: string) {
     setSelectedSize(size);
-    setSelectedColor('');
-    setColors([]);
+    // Keep a design the customer already chose from the design chips.
+    if (!designs.length) { setSelectedColor(''); setColors([]); }
     setAdded(false);
     setError('');
   }
 
   async function addSelected() {
     if (adding.current) return;
+    if (designs.length > 1 && !selectedColor) {
+      setError('Please choose a design.');
+      return;
+    }
     if (sizes.length && !selectedSize) {
       setError('Please choose a size.');
       return;
@@ -96,13 +156,14 @@ export default function GlassOfferCard({
   }
 
   return (
-    <article data-product-id={product.id} data-price={price} data-mega-recommendation={recommendation || undefined} aria-hidden={clone || undefined} className={`glass-offer-card${compact ? ' glass-offer-card--compact' : ''}${recommendation ? ' glass-offer-card--recommendation' : ''}${wideRecommendationImage ? ' glass-offer-card--wide' : ''}`}>
+    <article ref={cardRef} data-product-id={product.id} data-price={price} data-mega-recommendation={recommendation || undefined} aria-hidden={clone || undefined} className={`glass-offer-card relative${compact ? ' glass-offer-card--compact' : ''}${recommendation ? ' glass-offer-card--recommendation' : ''}${wideRecommendationImage ? ' glass-offer-card--wide' : ''}`}>
+      <HomeProductEditButton product={product} clone={clone} />
       <Link href={`/product/${encodeURIComponent(product.id)}`} prefetch={false} tabIndex={clone ? -1 : undefined}
         className="glass-offer-card__link" aria-label={`View ${title}, ${money(price)}`}>
         <div className={wideRecommendationImage ? 'glass-offer-card__image glass-offer-card__image--wide' : 'glass-offer-card__image'}>
           {image ? <>
             {/* One complete image fills its own landscape frame; no duplicate backdrop. */}
-            <div className={recommendation && trimImage ? 'glass-offer-card__trimmed-preview' : 'absolute inset-0'}><Image src={image} alt={title} fill unoptimized={isDirectStorefrontImage(image)} sizes={wideRecommendationImage ? '(max-width: 640px) 82vw, 340px' : recommendation ? '220px' : compact ? '180px' : '(max-width: 640px) 45vw, 260px'} quality={72}
+            <div className={recommendation && trimImage ? 'glass-offer-card__trimmed-preview' : 'absolute inset-0'}><Image src={shownImage} alt={title} fill unoptimized={isDirectStorefrontImage(shownImage)} sizes={wideRecommendationImage ? '(max-width: 640px) 82vw, 340px' : recommendation ? '220px' : compact ? '180px' : '(max-width: 640px) 45vw, 260px'} quality={72}
               style={trimImage ? megaImageTrimStyle : undefined}
               data-mega-trim={trimImage || undefined} data-mega-wide={wideRecommendationImage || undefined} className={wideRecommendationImage ? 'glass-offer-card__wide-main' : 'object-contain'} /></div>
           </> : <div className="glass-offer-card__empty">PrimeHubMall</div>}
@@ -114,6 +175,17 @@ export default function GlassOfferCard({
           {referencePrice > price ? <s>{money(referencePrice)}</s> : null}
         </div>
       </Link>
+      {designs.length > 0 && <fieldset className="glass-offer-card__sizes glass-offer-card__designs" disabled={checking}>
+        <legend>Design</legend>
+        <div>{designs.map(item => <button key={item.name} type="button" title={item.name}
+          aria-label={`Choose design ${item.name} for ${title}`} aria-pressed={selectedColor === item.name}
+          tabIndex={clone ? -1 : undefined}
+          onClick={() => { setSelectedColor(current => (current === item.name && designs.length > 1 ? '' : item.name)); setAdded(false); setError(''); }}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {item.imageUrl ? <img src={normalizeImageUrl(item.imageUrl)} alt="" loading="lazy" /> : null}
+          <span>{item.name}</span>
+        </button>)}</div>
+      </fieldset>}
       {sizes.length > 0 && <fieldset className="glass-offer-card__sizes" disabled={checking}>
         <legend>Available sizes <button type="button" tabIndex={clone ? -1 : undefined}
           aria-expanded={sizeDetailsOpen} onClick={() => setSizeDetailsOpen(open => !open)}>Size details</button></legend>
@@ -125,7 +197,7 @@ export default function GlassOfferCard({
           {sizes.map(size => <p key={size}>{cardSizeDescription(size, String(product.category || 'Glass bangles'))}</p>)}
         </div>}
       </fieldset>}
-      {colors.length > 1 && <fieldset className="glass-offer-card__sizes" disabled={checking}>
+      {colors.length > 1 && !designs.length && <fieldset className="glass-offer-card__sizes" disabled={checking}>
         <legend>Available colours</legend>
         <div>{colors.map(color => <button key={color} type="button" aria-pressed={selectedColor === color}
           tabIndex={clone ? -1 : undefined} onClick={() => { setSelectedColor(color); setAdded(false); setError(''); }}>{color}</button>)}</div>
