@@ -16,7 +16,8 @@
   ],
   "d1_databases": [
     { "binding": "NEXT_TAG_CACHE_D1", "database_name": "primehubmall-next-tags", "database_id": "954643ac-573c-482a-96b9-5658e4fdcdb7" },
-    { "binding": "ADMIN_AUTH_DB", "database_name": "primehub-admin-auth", "database_id": "46a5b109-22d9-4e0e-8414-aa227f5564e9" }
+    { "binding": "ADMIN_AUTH_DB", "database_name": "primehub-admin-auth", "database_id": "46a5b109-22d9-4e0e-8414-aa227f5564e9" },
+    { "binding": "PLAYER_DB", "database_name": "primehub-player", "database_id": "cd422e00-1201-45e4-91e9-c35250b580cc" }
   ],
   "durable_objects": {
     "bindings": [{ "name": "NEXT_CACHE_DO_QUEUE", "class_name": "DOQueueHandler" }]
