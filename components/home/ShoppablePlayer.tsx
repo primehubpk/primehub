@@ -52,6 +52,11 @@ const VIDEO_MS = 12000;
 const MAX_FRAMES = 3;
 /** Player tag that plays the newest products, newest first, through to the end. */
 const NEW_TAG = 'New Arrivals';
+/** Real sizes a compact catalogue product offers (packs and wrong hand-size labels are left out). */
+function productSizeList(product: Product): string[] {
+  const record = product as unknown as { title?: unknown; name?: unknown; category?: unknown; availableSizes?: unknown };
+  return getCardSizeOptions({ title: String(record.title || record.name || ''), category: String(record.category || ''), availableSizes: record.availableSizes });
+}
 const NEW_ARRIVALS_LIMIT = 60;
 const DEVICE_KEY = 'ph-player-device';
 const LIKED_KEY = 'ph-player-liked';
@@ -342,9 +347,36 @@ export default function ShoppablePlayer({ products, categories }: Props) {
     [playable],
   );
 
+  // Size tags (2.2, 2.4, 2.6, 2.8 ...): each shows the size text written in the product variants,
+  // e.g. "Size 2.6 - Sawa 2 (Regular standard size)", and plays every product offered in that size.
+  const sizeTags = useMemo(() => {
+    const byKey = new Map<string, { count: number; texts: Map<string, number> }>();
+    for (const product of playable) {
+      const seen = new Set<string>();
+      for (const size of productSizeList(product)) {
+        const key = shortCardSize(size);
+        if (!/^\d+(?:\.\d+)?$/.test(key) || seen.has(key)) continue;
+        seen.add(key);
+        const entry = byKey.get(key) || { count: 0, texts: new Map<string, number>() };
+        entry.count += 1;
+        if (/\s+-\s+|\(/.test(size)) entry.texts.set(size, (entry.texts.get(size) || 0) + 1);
+        byKey.set(key, entry);
+      }
+    }
+    return Array.from(byKey, ([key, entry]) => {
+      const written = Array.from(entry.texts).sort((a, b) => b[1] - a[1])[0]?.[0];
+      const described = written || cardSizeDescription(key, 'bangles');
+      return { id: `size:${key}`, key, label: `Size ${described}`, count: entry.count };
+    })
+      .filter((item) => item.count >= 3)
+      .sort((a, b) => Number(a.key) - Number(b.key));
+  }, [playable]);
+  const sizeKeyByLabel = useMemo(() => new Map(sizeTags.map((item) => [item.label, item.key])), [sizeTags]);
+
   const tags = useMemo(() => {
     const newTag = newArrivals.length ? [{ id: 'new-arrivals', label: NEW_TAG, count: newArrivals.length }] : [];
-    return newTag.concat(categories
+    const sizeTagList = sizeTags.map(({ id, label, count }) => ({ id, label, count }));
+    return newTag.concat(sizeTagList, categories
       .filter((category) => category && category.active !== false)
       .slice()
       .sort((a, b) => Number(a.sortOrder ?? 0) - Number(b.sortOrder ?? 0))
@@ -369,13 +401,14 @@ export default function ShoppablePlayer({ products, categories }: Props) {
         }
         return Array.from(counts, ([label, count]) => ({ id: `cat:${label}`, label, count })).filter((item) => item.count >= 3);
       })()));
-  }, [categories, playable, newArrivals]);
+  }, [categories, playable, newArrivals, sizeTags]);
 
   const filtered = useMemo(
     () => (tag === 'all' ? playable
       : tag === NEW_TAG ? newArrivals
+      : sizeKeyByLabel.has(tag) ? playable.filter((product) => productSizeList(product).some((size) => shortCardSize(size) === sizeKeyByLabel.get(tag)))
       : playable.filter((product) => productMatchesCategory(tag, product, categories))),
-    [tag, playable, categories, newArrivals],
+    [tag, playable, categories, newArrivals, sizeKeyByLabel],
   );
   const idsKey = useMemo(() => filtered.map((product) => product.id).join('|'), [filtered]);
   const byId = useMemo(() => new Map(playable.map((product) => [product.id, product])), [playable]);

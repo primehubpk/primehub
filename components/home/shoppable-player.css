@@ -309,3 +309,12 @@
 
 /* Likes/comments switched off (service unavailable): Share + WhatsApp share the row. */
 .ph-player__social.is-lite{grid-template-columns:1fr 1.4fr}
+
+/* Dec 17: enlarged (fullscreen) player shows the WHOLE photo on a clean black screen, like a video
+   player. The blurred stretched copy is hidden there because its soft edges made the photo look cut. */
+.ph-player__stage:fullscreen .ph-player__bg,.ph-player__stage.is-pseudo-fs .ph-player__bg{display:none}
+.ph-player__stage:fullscreen .ph-player__media,.ph-player__stage.is-pseudo-fs .ph-player__media{background:#000}
+.ph-player__stage:fullscreen .ph-player__img,.ph-player__stage.is-pseudo-fs .ph-player__img{inset:0;width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain}
+/* Phones without element fullscreen (iPhone): use the visible screen height, not the toolbar-hidden one. */
+.ph-player__stage.is-pseudo-fs{height:100dvh}
+@supports not (height:100dvh){.ph-player__stage.is-pseudo-fs{height:100%}}
