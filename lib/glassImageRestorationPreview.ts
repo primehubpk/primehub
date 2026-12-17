@@ -5,7 +5,10 @@ import catalogRepairs from '@/scripts/catalog-image-repair-20261121.json';
 const repairs = [...glassRepairs, ...catalogRepairs];
 import { normalizeImageUrl } from '@/lib/imageUrl';
 
-export const glassImagePreviewEnabled = process.env.NODE_ENV === 'development' || process.env.VERCEL_ENV === 'preview' || process.env.VERCEL_ENV === 'production';
+// The reviewed repairs are now applied to the live data (Dec 16), so this old
+// overlay must stay off on every host; it would otherwise re-swap photos that
+// were deliberately kept. Opt-in only for local review.
+export const glassImagePreviewEnabled = process.env.PH_IMAGE_REPAIR_PREVIEW === 'true';
 export const glassImagePreviewCacheKey = glassImagePreviewEnabled
   ? 'glass-sources-' + createHash('sha256').update(JSON.stringify(repairs)).digest('hex').slice(0, 16)
   : 'live-glass-catalog';

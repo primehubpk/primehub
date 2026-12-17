@@ -87,6 +87,11 @@ export function HomeProductEditProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let active = true;
     const checkSession = () => {
+      // Only devices that have signed in to Admin carry this hint; skip the
+      // server call for ordinary shoppers (saves a function call per visit).
+      let hinted = false;
+      try { hinted = window.localStorage.getItem('primehub-admin-session-hint-v1') === '1'; } catch {}
+      if (!hinted) { if (active) setEnabled(false); return; }
       fetch('/api/admin/session', { credentials: 'same-origin', cache: 'no-store' })
         .then(response => response.ok ? response.json() : null)
         .then(result => { if (active) setEnabled(result?.authenticated === true); })

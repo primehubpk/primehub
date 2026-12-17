@@ -4,7 +4,8 @@ import { createHash } from 'node:crypto';
 import repairs from '@/scripts/mega-image-restoration-20261119.json';
 import { normalizeImageUrl } from '@/lib/imageUrl';
 
-export const megaImagePreviewCacheKey = process.env.VERCEL_ENV === 'preview'
+const megaPreviewEnabled = process.env.PH_IMAGE_REPAIR_PREVIEW === 'true';
+export const megaImagePreviewCacheKey = megaPreviewEnabled
   ? glassImagePreviewCacheKey + '-mega-originals-' + createHash('sha256').update(JSON.stringify(repairs)).digest('hex').slice(0, 16)
   : glassImagePreviewCacheKey;
 
@@ -12,7 +13,7 @@ type Repair = { productId: string; oldUrl: string; newUrl: string; width: number
 /** Preview a reviewed one-time data restoration without editing the live catalog. */
 export function applyMegaImageRestorationPreview<T extends { id?: unknown; [key: string]: any }>(product: T): T {
   product = applyGlassImageRestorationPreview(product);
-  if (process.env.VERCEL_ENV !== 'preview') return product;
+  if (!megaPreviewEnabled) return product;
   const repair = (repairs as Repair[]).find(item => item.productId === String(product.id));
   if (!repair) return product;
   const old = normalizeImageUrl(repair.oldUrl);

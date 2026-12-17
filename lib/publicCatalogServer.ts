@@ -1,6 +1,6 @@
 import 'server-only';
 import { BRIDAL_SOURCE_ID, BRIDAL_DRAFT_ID, previewBridalCatalog, splitBridalPreview } from '@/lib/bridalSplitPreview';
-const bridalSplitEnabled = process.env.VERCEL_ENV === 'preview';
+const bridalSplitEnabled = process.env.PH_BRIDAL_SPLIT_PREVIEW === 'true';
 const bridalSplitCacheKey = bridalSplitEnabled ? 'bridal-split-review-v1' : 'bridal-canonical';
 import { applyMegaImageRestorationPreview, megaImagePreviewCacheKey } from '@/lib/megaImageRestorationPreview';
 import { unstable_cache } from 'next/cache';

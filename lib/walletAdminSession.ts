@@ -44,6 +44,55 @@ async function derivePasswordHash(password: string, salt: Uint8Array, iterations
   return new Uint8Array(bits);
 }
 
+// Off Cloudflare Workers (e.g. Vercel) there is no D1 binding, so the admin
+// credential lives in Supabase (bcrypt via the service-role-only RPCs
+// verify_admin_password / set_admin_password).
+function onWorker(): boolean {
+  return process.env.PH_CLOUDFLARE_WORKER === 'true';
+}
+
+function supabaseAdminConfig() {
+  let url = String(process.env.SUPABASE_URL || '').trim();
+  while (url.endsWith('/')) url = url.slice(0, -1);
+  const key = String(process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
+  if (!url || key.length < 32) throw new Error('Admin credential storage is not configured.');
+  return { url, key };
+}
+
+async function supabaseAdminRpc(functionName: 'verify_admin_password' | 'set_admin_password', password: string) {
+  const { url, key } = supabaseAdminConfig();
+  const response = await fetch(`${url}/rest/v1/rpc/${functionName}`, {
+    method: 'POST',
+    cache: 'no-store',
+    signal: AbortSignal.timeout(5000),
+    headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ p_password: password }),
+  });
+  if (!response.ok) throw new Error(`Admin credential storage unavailable (${response.status}).`);
+  return response;
+}
+
+async function supabaseHasCredential(): Promise<boolean> {
+  const { url, key } = supabaseAdminConfig();
+  const response = await fetch(`${url}/rest/v1/admin_login_credentials?id=eq.primary&select=id&password_hash=not.is.null&limit=1`, {
+    cache: 'no-store',
+    signal: AbortSignal.timeout(5000),
+    headers: { apikey: key, Authorization: `Bearer ${key}` },
+  });
+  if (!response.ok) throw new Error(`Admin credential storage unavailable (${response.status}).`);
+  return ((await response.json()) as unknown[]).length > 0;
+}
+
+// Keep the Supabase copy in step with D1 so the same password works on Vercel.
+async function mirrorPasswordToSupabase(password: string) {
+  try {
+    const same = await (await supabaseAdminRpc('verify_admin_password', password)).json();
+    if (same !== true) await supabaseAdminRpc('set_admin_password', password);
+  } catch (error) {
+    console.warn('[admin] Supabase credential mirror skipped:', error instanceof Error ? error.message : error);
+  }
+}
+
 async function storedCredential() {
   const db = await adminDb();
   return db.prepare(
@@ -59,6 +108,10 @@ function matchesBootstrapPassword(password: string): boolean {
 
 export async function adminPasswordMatches(password: string): Promise<boolean> {
   if (!password || password.length > 72) return false;
+  if (!onWorker()) {
+    if (!(await supabaseHasCredential())) return matchesBootstrapPassword(password);
+    return (await (await supabaseAdminRpc('verify_admin_password', password)).json()) === true;
+  }
   const credential = await storedCredential();
   if (!credential) return matchesBootstrapPassword(password);
   const expected = decode(credential.password_hash);
@@ -66,15 +119,22 @@ export async function adminPasswordMatches(password: string): Promise<boolean> {
   if (expected.length !== PASSWORD_HASH_BYTES || salt.length < 16
     || credential.password_iterations < 100_000 || credential.password_iterations > 1_000_000) return false;
   const actual = await derivePasswordHash(password, salt, credential.password_iterations);
-  return actual.length === expected.length && timingSafeEqual(Buffer.from(actual), Buffer.from(expected));
+  const ok = actual.length === expected.length && timingSafeEqual(Buffer.from(actual), Buffer.from(expected));
+  if (ok) await mirrorPasswordToSupabase(password);
+  return ok;
 }
 
 export async function setAdminPassword(password: string) {
   if (password.length < 12 || password.length > 72) {
     throw new Error('New admin password must contain 12–72 characters.');
   }
+  if (!onWorker()) {
+    await supabaseAdminRpc('set_admin_password', password);
+    return;
+  }
   const salt = randomBytes(16);
   const hash = await derivePasswordHash(password, salt);
+  await mirrorPasswordToSupabase(password);
   const db = await adminDb();
   await db.prepare(
     'INSERT INTO admin_credentials (id, password_hash, password_salt, password_iterations, updated_at) VALUES (1, ?, ?, ?, CURRENT_TIMESTAMP) ON CONFLICT(id) DO UPDATE SET password_hash = excluded.password_hash, password_salt = excluded.password_salt, password_iterations = excluded.password_iterations, updated_at = CURRENT_TIMESTAMP',
