@@ -52,6 +52,7 @@ const VIDEO_MS = 12000;
 const MAX_FRAMES = 3;
 /** Player tag that plays the newest products, newest first, through to the end. */
 const NEW_TAG = 'New Arrivals';
+const MUSIC_KEY = 'ph-player-music';
 /** Real sizes a compact catalogue product offers (packs and wrong hand-size labels are left out). */
 function productSizeList(product: Product): string[] {
   const record = product as unknown as { title?: unknown; name?: unknown; category?: unknown; availableSizes?: unknown };
@@ -244,7 +245,7 @@ export default function ShoppablePlayer({ products, categories }: Props) {
   const [musicOpen, setMusicOpen] = useState(false);
   const [musicMode, setMusicMode] = useState<MusicMode>('off');
   const [trackIndex, setTrackIndex] = useState(0);
-  const [volume, setVolume] = useState(0.6);
+  const [volume, setVolume] = useState(0.25);
   const [musicNote, setMusicNote] = useState('');
 
   // Admin-only tools (shown only when an admin session is active on this browser).
@@ -959,6 +960,39 @@ export default function ShoppablePlayer({ products, categories }: Props) {
     };
   }, [tracksVersion]);
 
+  // Sound starts by itself (low volume) once the admin has added naats/songs, unless this visitor
+  // switched it off before. Naats come first; the visitor can turn the volume up in the Music panel.
+  const musicChosen = useRef(false);
+  useEffect(() => {
+    if (musicChosen.current || !tracks.length) return;
+    musicChosen.current = true;
+    let saved = '';
+    try { saved = window.localStorage.getItem(MUSIC_KEY) || ''; } catch { /* private mode */ }
+    if (saved === 'off') return;
+    const preferred = saved === 'song' || saved === 'naat' ? saved : '';
+    const mode: MusicMode = preferred && tracks.some((track) => track.kind === preferred)
+      ? preferred as MusicMode
+      : tracks.some((track) => track.kind === 'naat') ? 'naat' : 'song';
+    const list = tracks.filter((track) => track.kind === mode);
+    setTrackIndex(list.length ? Math.floor(Math.random() * list.length) : 0);
+    setMusicMode(mode);
+  }, [tracks]);
+  // Browsers only allow sound after the first tap; retry then, without any extra button press.
+  const [needsTap, setNeedsTap] = useState(false);
+  useEffect(() => {
+    if (!needsTap) return;
+    const unlock = () => {
+      setNeedsTap(false);
+      const audio = audioRef.current;
+      if (audio && audio.src && musicRunningRef.current) void audio.play().catch(() => undefined);
+    };
+    const events = ['pointerdown', 'touchstart', 'keydown'] as const;
+    events.forEach((name) => window.addEventListener(name, unlock, { once: true, capture: true }));
+    return () => events.forEach((name) => window.removeEventListener(name, unlock, { capture: true }));
+  }, [needsTap]);
+  const musicRunningRef = useRef(false);
+  useEffect(() => { musicRunningRef.current = musicRunning; }, [musicRunning]);
+
   const modeTracks = useMemo(
     () => (musicMode === 'off' ? [] : tracks.filter((track) => track.kind === musicMode)),
     [tracks, musicMode],
@@ -980,13 +1014,15 @@ export default function ShoppablePlayer({ products, categories }: Props) {
       audio.src = currentTrack.url;
     }
     if (musicRunning) {
-      audio.play().then(() => { audioErrors.current = 0; setMusicNote(''); }).catch(() => setMusicNote('Awaaz chalane ke liye music button dobara dabayein.'));
+      audio.play().then(() => { audioErrors.current = 0; setMusicNote(''); setNeedsTap(false); }).catch(() => setNeedsTap(true));
     } else {
       audio.pause();
     }
   }, [currentTrack, musicRunning, volume]);
 
   function chooseMusic(mode: MusicMode) {
+    musicChosen.current = true;
+    try { window.localStorage.setItem(MUSIC_KEY, mode); } catch { /* private mode */ }
     setMusicMode(mode);
     setMusicNote('');
     const list = mode === 'off' ? [] : tracks.filter((track) => track.kind === mode);
@@ -1061,7 +1097,9 @@ export default function ShoppablePlayer({ products, categories }: Props) {
             {/* Category tags live in their own strip above the photo so they never cover it. */}
             <div className="ph-player__tagbar">
               <div className="ph-player__tagscroll" role="group" aria-label="Categories">
-                <button type="button" className="ph-player__tag" aria-pressed={tag === 'all'} onClick={() => selectTag('all')}>All</button>
+                <button type="button" className="ph-player__seeall ph-player__seeall--first" aria-expanded={tagsOpen} aria-pressed={tag === 'all'} onClick={() => setTagsOpen((value) => !value)}>
+                  {tagsOpen ? 'Close' : 'See all'} <ChevronDown size={14} />
+                </button>
                 {tags.map((item) => (
                   <button key={item.id} type="button" className="ph-player__tag" aria-pressed={tag === item.label} onClick={() => selectTag(item.label)}>
                     {item.label}
@@ -1073,9 +1111,6 @@ export default function ShoppablePlayer({ products, categories }: Props) {
                   <Link2 size={15} />
                 </button>
               ) : null}
-              <button type="button" className="ph-player__seeall" aria-expanded={tagsOpen} onClick={() => setTagsOpen((value) => !value)}>
-                {tagsOpen ? 'Close' : 'See all'} <ChevronDown size={14} />
-              </button>
             </div>
             {tagsOpen ? (
               <div className="ph-player__tagpanel" role="dialog" aria-label="Saari categories">
@@ -1153,12 +1188,10 @@ export default function ShoppablePlayer({ products, categories }: Props) {
             <div className="ph-player__rail">
               <button type="button" className="ph-player__btn" onClick={goPrev} aria-label="Pichla product"><ChevronLeft size={22} /></button>
               <button type="button" className="ph-player__btn" onClick={goNext} aria-label="Agla product"><ChevronRight size={22} /></button>
-              {tracks.length || musicOn ? (
               <button type="button" className={`ph-player__btn${musicOn ? ' is-on' : ''}`} onClick={() => setMusicOpen((value) => !value)} aria-label="Music" aria-expanded={musicOpen}>
                 <Music2 size={22} />
-                <span>{musicMode === 'off' ? 'Music' : musicMode === 'naat' ? 'Naat' : 'Song'}</span>
+                <span>{musicMode === 'off' ? 'Sound' : musicMode === 'naat' ? 'Naat' : 'Song'}</span>
               </button>
-              ) : null}
               <button type="button" className="ph-player__btn" onClick={() => setUserPaused((value) => !value)} aria-label={userPaused ? 'Play' : 'Pause'}>
                 {userPaused ? <Play size={22} fill="currentColor" /> : <Pause size={22} fill="currentColor" />}
               </button>
@@ -1216,7 +1249,8 @@ export default function ShoppablePlayer({ products, categories }: Props) {
                   <button type="button" aria-pressed={musicMode === 'song'} onClick={() => chooseMusic('song')}>Songs</button>
                   <button type="button" aria-pressed={musicMode === 'naat'} onClick={() => chooseMusic('naat')}>Naats</button>
                 </div>
-                {musicMode !== 'off' && !modeTracks.length ? (
+                {!tracks.length ? <p className="ph-player__note">Naats aur songs jald add honge.</p> : null}
+                {tracks.length > 0 && musicMode !== 'off' && !modeTracks.length ? (
                   <p className="ph-player__note">{musicMode === 'naat' ? (naatCount ? '' : 'Abhi koi naat add nahi hui.') : (songCount ? '' : 'Abhi koi song add nahi hua.')}</p>
                 ) : null}
                 {currentTrack ? (

@@ -318,3 +318,6 @@
 /* Phones without element fullscreen (iPhone): use the visible screen height, not the toolbar-hidden one. */
 .ph-player__stage.is-pseudo-fs{height:100dvh}
 @supports not (height:100dvh){.ph-player__stage.is-pseudo-fs{height:100%}}
+
+/* Dec 17: "See all" opens the full list and sits first in the tag row; categories follow it. */
+.ph-player__seeall--first{margin-right:2px;position:sticky;left:0;z-index:1}
