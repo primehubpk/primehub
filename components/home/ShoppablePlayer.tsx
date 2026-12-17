@@ -621,7 +621,9 @@ export default function ShoppablePlayer({ products, categories }: Props) {
     if (!img || !frameNode || !img.naturalWidth || !img.naturalHeight || !frameNode.clientHeight) return;
     const imageRatio = img.naturalWidth / img.naturalHeight;
     const frameRatio = frameNode.clientWidth / frameNode.clientHeight;
-    setFitCover(1 - Math.min(imageRatio / frameRatio, frameRatio / imageRatio) <= 0.12);
+    // Never crop: even a "small" cover crop cut the edges of bangles photos. Always show the whole photo.
+    void imageRatio; void frameRatio;
+    setFitCover(false);
   }, []);
   useEffect(() => { measureFit(); }, [measureFit, fullscreen, frame, product?.id]);
   useEffect(() => {
@@ -946,13 +948,11 @@ export default function ShoppablePlayer({ products, categories }: Props) {
     const by = valid ? Math.min(Math.max(raw[1], 0), 1) : 0;
     const [x, y, w, h] = valid ? [bx, by, Math.min(raw[2], 1 - bx), Math.min(raw[3], 1 - by)] : [0, 0, 1, 1];
     const { w: fw, h: fh } = frameSize;
-    // Rule: the product box is ALWAYS fully visible. We only zoom into empty background around it, and never
-    // further than "frame filled". Photos without a measured box (e.g. new uploads) show whole (contain).
     // The blurred copy of the same photo fills any band that is left. The stored photo is never changed.
-    const contain = Math.min(fw / natural.w, fh / natural.h);
-    const cover = Math.max(fw / natural.w, fh / natural.h);
-    const fitBox = Math.min(fw / (w * natural.w), fh / (h * natural.h));
-    const scale = Math.max(contain, Math.min(fitBox, cover));
+    // Owner rule (Dec 17): the WHOLE stored photo is always visible, exactly as uploaded — no zoom, no crop.
+    // `contain` is the biggest size at which every edge of the photo still fits inside the frame.
+    void w; void h;
+    const scale = Math.min(fw / natural.w, fh / natural.h);
     const width = natural.w * scale, height = natural.h * scale;
     // Centre on the product; when the photo is larger than the frame keep it from showing gaps.
     const clamp = (value: number, frameSide: number, size: number) => (size >= frameSide ? Math.min(0, Math.max(frameSide - size, value)) : (frameSide - size) / 2);

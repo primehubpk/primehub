@@ -166,7 +166,7 @@ export default function DayDealPage({ initialProducts = [] }: { initialProducts?
 
       <section className="mt-5 overflow-hidden rounded-[30px] border border-black/5 bg-white shadow-sm">
         <div className="grid lg:grid-cols-[1.05fr_.95fr]">
-          <div className="relative aspect-square bg-[#F4F4F1] lg:aspect-auto lg:min-h-[560px]">{image ? <img src={image} alt={title} className="h-full w-full object-cover" /> : <div className="flex h-full min-h-[360px] items-center justify-center text-xs font-bold text-black/25">No product image</div>}<div className="absolute left-4 top-4 flex flex-wrap gap-2"><span className={`rounded-full border px-3 py-1.5 text-[9px] font-black ${statusStyles(status)}`}>{statusLabel(status, day)}</span>{discount > 0 && <span className="rounded-full bg-[#E1352B] px-3 py-1.5 text-[9px] font-black text-white">-{discount}% OFF</span>}</div></div>
+          <div className="relative aspect-square bg-[#F4F4F1] lg:aspect-auto lg:min-h-[560px]">{image ? <img src={image} alt={title} className="h-full w-full object-contain" /> : <div className="flex h-full min-h-[360px] items-center justify-center text-xs font-bold text-black/25">No product image</div>}<div className="absolute left-4 top-4 flex flex-wrap gap-2"><span className={`rounded-full border px-3 py-1.5 text-[9px] font-black ${statusStyles(status)}`}>{statusLabel(status, day)}</span>{discount > 0 && <span className="rounded-full bg-[#E1352B] px-3 py-1.5 text-[9px] font-black text-white">-{discount}% OFF</span>}</div></div>
 
           <div className="p-6 md:p-10">
             <p className="text-[9px] font-black uppercase tracking-[0.22em] text-[#E1352B]">Purchase Offer</p>

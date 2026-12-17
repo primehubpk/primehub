@@ -5,8 +5,9 @@ import { getPublicProductSnapshot } from '@/lib/publicCatalogServer';
 
 // Direct visits use this cached server snapshot. In-app opens paint from the
 // catalog already on screen and do not request the product again.
-// Admin changes invalidate the data tags; six hours is the fallback only.
-export const revalidate = 21600;
+// Admin changes invalidate the data tags immediately; this is only the fallback.
+// 24h (was 6h) cuts crawler-driven re-renders of 700+ products by 4x on Vercel Hobby CPU.
+export const revalidate = 86400;
 
 // Generate only visited URLs, then serve subsequent visits from the route cache.
 export function generateStaticParams() {

@@ -79,7 +79,7 @@
 
 .shop-deal-products { display: none; gap: 7px; align-self: stretch; }
 .shop-deal-products a { position: relative; width: 110px; min-height: 72px; overflow: hidden; border-radius: 10px; background: #eadfce; }
-.shop-deal-products img { object-fit: cover; transition: transform 220ms ease; }
+.shop-deal-products img { object-fit: contain; transition: transform 220ms ease; }
 .shop-deal-products a:hover img { transform: scale(1.04); }
 
 .shop-deal-link {

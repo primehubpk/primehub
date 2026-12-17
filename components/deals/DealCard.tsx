@@ -52,7 +52,7 @@ export default function DealCard({ deal, label, status, product, adding }: DealC
       <Link href={productHref} className="block">
         <div className="relative aspect-square bg-[#F4F4F1]">
           {image ? (
-            <img src={image} alt={title} className="h-full w-full object-cover" />
+            <img src={image} alt={title} className="h-full w-full object-contain" />
           ) : (
             <div className="flex h-full items-center justify-center text-xs font-bold text-black/25">
               No product image
