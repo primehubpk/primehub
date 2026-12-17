@@ -684,10 +684,13 @@ export default function ShoppablePlayer({ products, categories }: Props) {
 
   // New product: a single size is chosen for the customer; several sizes must be picked by hand.
   const onlySize = sizeOptions.length === 1 ? sizeOptions[0] : '';
+  // A size tag (e.g. "Size 2.8 ...") is playing: that size is already chosen for every design shown.
+  const tagSizeKey = sizeKeyByLabel.get(tag) || '';
+  const tagSize = tagSizeKey ? sizeOptions.find((size) => shortCardSize(size) === tagSizeKey) || '' : '';
   useEffect(() => {
-    setSelectedSize(onlySize);
+    setSelectedSize(tagSize || onlySize);
     setSizeNudge(false);
-  }, [product?.id, onlySize]);
+  }, [product?.id, onlySize, tagSize]);
 
   // Measure whether the photo can fill the frame with only a small crop; otherwise show it whole.
   const measureFit = useCallback(() => {
