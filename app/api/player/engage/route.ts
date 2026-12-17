@@ -49,7 +49,7 @@ export async function GET(request: Request) {
       body.isAdmin = await isAdmin(request);
     }
     return NextResponse.json(body, {
-      headers: { 'Cache-Control': wantList ? 'no-store' : 'public, s-maxage=30, stale-while-revalidate=120' },
+      headers: { 'Cache-Control': wantList ? 'no-store' : 'public, s-maxage=600, stale-while-revalidate=3600' },
     });
   } catch (error) {
     console.warn('Player engagement read failed', error instanceof Error ? error.message : 'unknown');

@@ -26,6 +26,7 @@ import {
 } from 'lucide-react';
 import { normalizeProductVariants, useCartStore, type VariantModalProduct } from '@/lib/cartStore';
 import { productMatchesCategory } from '@/lib/categoryUtils';
+import { orderNewArrivals } from '@/lib/newArrivalsOrder';
 import { cardSizeDescription, getCardSizeOptions, shortCardSize } from '@/lib/cardSizeLabels';
 import { getMegaDealAvailableSizes } from '@/lib/glassOffers';
 import { getVerifiedDealProduct } from '@/lib/verifiedDealProduct';
@@ -49,6 +50,9 @@ const PlayerAdminManager = dynamic(() => import('@/components/admin/PlayerAdminM
 const FRAME_MS = 3200;
 const VIDEO_MS = 12000;
 const MAX_FRAMES = 3;
+/** Player tag that plays the newest products, newest first, through to the end. */
+const NEW_TAG = 'New Arrivals';
+const NEW_ARRIVALS_LIMIT = 60;
 const DEVICE_KEY = 'ph-player-device';
 const LIKED_KEY = 'ph-player-liked';
 const NAME_KEY = 'ph-player-name';
@@ -229,6 +233,7 @@ export default function ShoppablePlayer({ products, categories }: Props) {
   const [isAdmin, setIsAdmin] = useState(false);
   const [replyTo, setReplyTo] = useState<{ id: string; name: string } | null>(null);
   const [startId, setStartId] = useState('');
+  const lastShownRef = useRef('');
 
   const [tracks, setTracks] = useState<Track[]>([]);
   const [musicOpen, setMusicOpen] = useState(false);
@@ -277,6 +282,21 @@ export default function ShoppablePlayer({ products, categories }: Props) {
   const [frameSize, setFrameSize] = useState({ w: 0, h: 0 });
   const [natural, setNatural] = useState({ src: '', w: 0, h: 0 });
   const frameObserver = useRef<ResizeObserver | null>(null);
+  // The photo frame takes the photo's own shape, so the whole photo fills it: no cut and no empty band.
+  const [frameRatio, setFrameRatio] = useState(0.8);
+  const [wideScreen, setWideScreen] = useState(false);
+  useEffect(() => {
+    const query = window.matchMedia('(min-width: 900px)');
+    const update = () => setWideScreen(query.matches);
+    update();
+    query.addEventListener?.('change', update);
+    return () => query.removeEventListener?.('change', update);
+  }, []);
+  useEffect(() => {
+    if (!natural.w || !natural.h) return;
+    const [low, high] = wideScreen ? [0.85, 1.5] : [0.66, 1.5];
+    setFrameRatio(Math.min(high, Math.max(low, natural.w / natural.h)));
+  }, [natural.w, natural.h, wideScreen]);
   // Callback ref: measures the photo frame as soon as it exists and whenever it resizes.
   const frameRef = useCallback((node: HTMLDivElement | null) => {
     frameObserver.current?.disconnect();
@@ -317,8 +337,14 @@ export default function ShoppablePlayer({ products, categories }: Props) {
     [products],
   );
 
+  const newArrivals = useMemo(
+    () => orderNewArrivals(playable as Parameters<typeof orderNewArrivals>[0]).slice(0, NEW_ARRIVALS_LIMIT) as unknown as Product[],
+    [playable],
+  );
+
   const tags = useMemo(() => {
-    return categories
+    const newTag = newArrivals.length ? [{ id: 'new-arrivals', label: NEW_TAG, count: newArrivals.length }] : [];
+    return newTag.concat(categories
       .filter((category) => category && category.active !== false)
       .slice()
       .sort((a, b) => Number(a.sortOrder ?? 0) - Number(b.sortOrder ?? 0))
@@ -342,20 +368,35 @@ export default function ShoppablePlayer({ products, categories }: Props) {
           counts.set(name, (counts.get(name) || 0) + 1);
         }
         return Array.from(counts, ([label, count]) => ({ id: `cat:${label}`, label, count })).filter((item) => item.count >= 3);
-      })());
-  }, [categories, playable]);
+      })()));
+  }, [categories, playable, newArrivals]);
 
   const filtered = useMemo(
-    () => (tag === 'all' ? playable : playable.filter((product) => productMatchesCategory(tag, product, categories))),
-    [tag, playable, categories],
+    () => (tag === 'all' ? playable
+      : tag === NEW_TAG ? newArrivals
+      : playable.filter((product) => productMatchesCategory(tag, product, categories))),
+    [tag, playable, categories, newArrivals],
   );
   const idsKey = useMemo(() => filtered.map((product) => product.id).join('|'), [filtered]);
   const byId = useMemo(() => new Map(playable.map((product) => [product.id, product])), [playable]);
 
   const order = useMemo(() => {
     if (seed == null) return [] as string[];
-    const ids = spreadCategories(shuffledWithSeed(filtered, seed)).map((product) => product.id);
+    // New Arrivals play newest-first to the end; everything else is shuffled.
+    const base = tag === NEW_TAG ? filtered : spreadCategories(shuffledWithSeed(filtered, seed));
+    // Never show the same photo twice in one run: a product whose main photo was already shown
+    // (duplicate listing / same photo reused) is skipped.
+    const seenPhotos = new Set<string>();
+    const ids: string[] = [];
+    for (const item of base) {
+      const photos = imageCandidatesOf(item).map(photoPathKey).filter(Boolean);
+      if (!photos.length || seenPhotos.has(photos[0])) continue;
+      photos.forEach((key) => seenPhotos.add(key));
+      ids.push(item.id);
+    }
     if (startId && ids.includes(startId)) return [startId, ...ids.filter((id) => id !== startId)];
+    // After a reshuffle, do not start the new round with the product that was just on screen.
+    if (ids.length > 1 && ids[0] === lastShownRef.current) ids.push(ids.shift() as string);
     return ids;
     // idsKey represents the filtered list identity so background refreshes do not reshuffle.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -365,6 +406,7 @@ export default function ShoppablePlayer({ products, categories }: Props) {
   const index = length ? ((pos % length) + length) % length : 0;
   const product = length ? byId.get(order[index]) : undefined;
   const nextProduct = length > 1 ? byId.get(order[(index + 1) % length]) : undefined;
+  useEffect(() => { if (product?.id) lastShownRef.current = product.id; }, [product?.id]);
 
   useEffect(() => {
     setSeed(Math.floor(Math.random() * 2 ** 31));
@@ -759,16 +801,19 @@ export default function ShoppablePlayer({ products, categories }: Props) {
     if (!product || engageOff || counts[product.id]) return;
     const id = product.id;
     const controller = new AbortController();
-    fetch(`/api/player/engage?productId=${encodeURIComponent(id)}`, { signal: controller.signal })
-      .then((response) => (response.ok ? response.json() : null))
-      .then((data) => {
-        if (!data) return;
-        if (data.unavailable) { setEngageOff(true); return; }
-        setEngageOn(true);
-        setCounts((current) => ({ ...current, [id]: { likes: Number(data.likes) || 0, comments: Number(data.comments) || 0 } }));
-      })
-      .catch(() => undefined);
-    return () => controller.abort();
+    // Ask only for products that stay on screen (not every quick swipe) to save server calls.
+    const timer = window.setTimeout(() => {
+      fetch(`/api/player/engage?productId=${encodeURIComponent(id)}`, { signal: controller.signal })
+        .then((response) => (response.ok ? response.json() : null))
+        .then((data) => {
+          if (!data) return;
+          if (data.unavailable) { setEngageOff(true); return; }
+          setEngageOn(true);
+          setCounts((current) => ({ ...current, [id]: { likes: Number(data.likes) || 0, comments: Number(data.comments) || 0 } }));
+        })
+        .catch(() => undefined);
+    }, 1500);
+    return () => { window.clearTimeout(timer); controller.abort(); };
   }, [product, counts, engageOff]);
 
   function applyLike(id: string, on: boolean) {
@@ -1013,7 +1058,7 @@ export default function ShoppablePlayer({ products, categories }: Props) {
               </div>
             ) : null}
 
-            <div ref={frameRef} className="ph-player__frame">
+            <div ref={frameRef} className="ph-player__frame" style={fullscreen ? undefined : { aspectRatio: String(frameRatio) }}>
             <div className="ph-player__media" aria-hidden={false}>
               {video ? (
                 <video

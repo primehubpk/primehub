@@ -57,7 +57,9 @@ type Props = {
 };
 
 const RECOVERY_DELAYS_MS = [0];
-const BACKGROUND_REFRESH_INTERVAL_MS = 5 * 60_000;
+// 15 min (was 5): fewer catalog downloads per open tab on the Vercel Hobby plan.
+const BACKGROUND_REFRESH_INTERVAL_MS = 15 * 60_000;
+const VISIBLE_REFRESH_MIN_GAP_MS = 5 * 60_000;
 
 export default function HomePageClient({
   visitSeed,
@@ -199,8 +201,12 @@ export default function HomePageClient({
       if (!homeIsOpen() || document.visibilityState !== 'visible') return;
       void refreshCatalog();
     }, BACKGROUND_REFRESH_INTERVAL_MS);
+    let lastVisibleRefresh = Date.now();
     const refreshWhenVisible = () => {
       if (!homeIsOpen() || document.visibilityState !== 'visible') return;
+      // Switching tabs back and forth must not re-download the catalog every time.
+      if (Date.now() - lastVisibleRefresh < VISIBLE_REFRESH_MIN_GAP_MS) return;
+      lastVisibleRefresh = Date.now();
       void refreshCatalog(needsFullCatalog);
     };
     const refreshAfterAdminWrite = () => {
