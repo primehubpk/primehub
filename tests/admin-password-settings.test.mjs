@@ -19,7 +19,16 @@ function loadAdminSession() {
           return {
             async first() { return credential ? { ...credential } : null; },
             async run() {
-              if (sql.startsWith('INSERT INTO admin_credentials')) {
+              if (sql.startsWith('INSERT OR IGNORE INTO admin_credentials')) {
+                if (!credential) {
+                  credential = {
+                    id: 1,
+                    password_hash: values[0],
+                    password_salt: values[1],
+                    password_iterations: values[2],
+                  };
+                }
+              } else if (sql.startsWith('INSERT INTO admin_credentials')) {
                 credential = {
                   id: 1,
                   password_hash: values[0],
@@ -52,13 +61,22 @@ function loadAdminSession() {
   return { session: module.exports, env, getCredential: () => credential };
 }
 
-test('Admin bootstrap password works without Supabase and is replaced by the D1 password', async () => {
-  const { session, getCredential } = loadAdminSession();
+test('first successful bootstrap login persists the same password in D1', async () => {
+  const { session, env, getCredential } = loadAdminSession();
+  assert.equal(getCredential(), null);
+  assert.equal(await session.adminPasswordMatches('test-only-bootstrap-credential'), true);
+  const credential = getCredential();
+  assert.ok(credential);
+  assert.equal(credential.password_iterations, 310000);
+  assert.notEqual(credential.password_hash, 'test-only-bootstrap-credential');
+  assert.notEqual(credential.password_salt, '');
+
+  // The Worker bootstrap secret is no longer needed after the one-time migration.
+  env.ADMIN_BOOTSTRAP_PASSWORD = '';
   assert.equal(await session.adminPasswordMatches('test-only-bootstrap-credential'), true);
   assert.equal(await session.adminPasswordMatches('not-correct'), false);
   assert.equal(await session.adminPasswordMatches(''), false);
   await session.setAdminPassword('new-independent-very-strong-password');
-  assert.ok(getCredential());
   assert.equal(await session.adminPasswordMatches('new-independent-very-strong-password'), true);
   assert.equal(await session.adminPasswordMatches('test-only-bootstrap-credential'), false);
   await assert.rejects(() => session.setAdminPassword('short'), /12–72/);
