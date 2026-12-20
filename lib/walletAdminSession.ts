@@ -109,8 +109,16 @@ function matchesBootstrapPassword(password: string): boolean {
 export async function adminPasswordMatches(password: string): Promise<boolean> {
   if (!password || password.length > 72) return false;
   if (!onWorker()) {
-    if (!(await supabaseHasCredential())) return matchesBootstrapPassword(password);
-    return (await (await supabaseAdminRpc('verify_admin_password', password)).json()) === true;
+    // The owner's master password (ADMIN_BOOTSTRAP_PASSWORD in Vercel) always opens the panel,
+    // so a changed/forgotten stored password or a Supabase hiccup can never lock the owner out.
+    if (matchesBootstrapPassword(password)) return true;
+    try {
+      if (!(await supabaseHasCredential())) return false;
+      return (await (await supabaseAdminRpc('verify_admin_password', password)).json()) === true;
+    } catch (error) {
+      console.warn('[admin] stored password check unavailable:', error instanceof Error ? error.message : error);
+      return false;
+    }
   }
   const credential = await storedCredential();
   if (!credential) return matchesBootstrapPassword(password);
@@ -125,8 +133,8 @@ export async function adminPasswordMatches(password: string): Promise<boolean> {
 }
 
 export async function setAdminPassword(password: string) {
-  if (password.length < 12 || password.length > 72) {
-    throw new Error('New admin password must contain 12–72 characters.');
+  if (password.length < 8 || password.length > 72) {
+    throw new Error('New admin password must contain 8–72 characters.');
   }
   if (!onWorker()) {
     await supabaseAdminRpc('set_admin_password', password);
@@ -163,5 +171,5 @@ export function authorizedWalletAdmin(request: Request, now = Math.floor(Date.no
 }
 
 export function walletAdminCookieOptions() {
-  return { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'strict' as const, path: '/', maxAge: SESSION_SECONDS };
+  return { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax' as const, path: '/', maxAge: SESSION_SECONDS };
 }

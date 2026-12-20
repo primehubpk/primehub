@@ -20,8 +20,8 @@ export async function POST(request: Request) {
     const body = await request.json();
     const currentPassword = typeof body?.currentPassword === 'string' ? body.currentPassword : '';
     const newPassword = typeof body?.newPassword === 'string' ? body.newPassword : '';
-    if (newPassword.length < 12 || newPassword.length > 72 || currentPassword === newPassword) {
-      return NextResponse.json({ error: 'Choose a different new password with at least 12 characters.' }, { status: 400, headers: noStore });
+    if (newPassword.length < 8 || newPassword.length > 72 || currentPassword === newPassword) {
+      return NextResponse.json({ error: 'Choose a different new password with at least 8 characters.' }, { status: 400, headers: noStore });
     }
     if (!(await adminPasswordMatches(currentPassword))) {
       return NextResponse.json({ error: 'Current Admin Panel password is incorrect.' }, { status: 401, headers: noStore });

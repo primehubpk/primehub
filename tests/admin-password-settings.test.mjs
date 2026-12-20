@@ -61,7 +61,7 @@ test('Admin bootstrap password works without Supabase and is replaced by the D1 
   assert.ok(getCredential());
   assert.equal(await session.adminPasswordMatches('new-independent-very-strong-password'), true);
   assert.equal(await session.adminPasswordMatches('test-only-bootstrap-credential'), false);
-  await assert.rejects(() => session.setAdminPassword('short'), /12–72/);
+  await assert.rejects(() => session.setAdminPassword('short'), /8–72/);
   const source = fs.readFileSync('lib/walletAdminSession.ts', 'utf8');
   assert.ok(!source.includes('SUPABASE_URL'));
   assert.ok(!source.includes('SUPABASE_SERVICE_ROLE_KEY'));

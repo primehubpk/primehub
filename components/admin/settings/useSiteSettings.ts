@@ -128,7 +128,7 @@ export default function useSiteSettings() {
 
   async function changeAdminPassword(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (newPassword.length < 12) { setToast('New Admin Panel password must be at least 12 characters.'); return; }
+    if (newPassword.length < 8) { setToast('New Admin Panel password must be at least 8 characters.'); return; }
     if (currentPassword === newPassword) { setToast('Choose a different password.'); return; }
     setChangingPassword(true);
     try {
