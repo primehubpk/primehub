@@ -48,7 +48,7 @@ async function storedCredential() {
   const db = await adminDb();
   return db.prepare(
     'SELECT password_hash, password_salt, password_iterations FROM admin_credentials WHERE id = 1 LIMIT 1',
-  ).first<{ password_hash: string; password_salt: string; password_iterations: number }>();
+  ).first<AdminCredentialRow>();
 }
 
 function matchesBootstrapPassword(password: string): boolean {
@@ -57,16 +57,40 @@ function matchesBootstrapPassword(password: string): boolean {
   return timingSafeEqual(Buffer.from(configured), Buffer.from(password));
 }
 
-export async function adminPasswordMatches(password: string): Promise<boolean> {
-  if (!password || password.length > 72) return false;
-  const credential = await storedCredential();
-  if (!credential) return matchesBootstrapPassword(password);
+async function matchesStoredCredential(password: string, credential: AdminCredentialRow | null): Promise<boolean> {
+  if (!credential) return false;
   const expected = decode(credential.password_hash);
   const salt = decode(credential.password_salt);
   if (expected.length !== PASSWORD_HASH_BYTES || salt.length < 16
     || credential.password_iterations < 100_000 || credential.password_iterations > 1_000_000) return false;
   const actual = await derivePasswordHash(password, salt, credential.password_iterations);
   return actual.length === expected.length && timingSafeEqual(Buffer.from(actual), Buffer.from(expected));
+}
+
+/**
+ * One-time, race-safe migration of the configured bootstrap password into D1.
+ * INSERT OR IGNORE ensures a concurrent login cannot overwrite a credential
+ * that another request has already established. D1 stores only a salted PBKDF2 hash.
+ */
+async function persistBootstrapPassword(password: string): Promise<boolean> {
+  if (!password || password.length > 72) return false;
+  const salt = randomBytes(16);
+  const hash = await derivePasswordHash(password, salt);
+  const db = await adminDb();
+  await db.prepare(
+    'INSERT OR IGNORE INTO admin_credentials (id, password_hash, password_salt, password_iterations, updated_at) VALUES (1, ?, ?, ?, CURRENT_TIMESTAMP)',
+  ).bind(encode(hash), encode(salt), PASSWORD_ITERATIONS).run();
+  // Read back the winning row so concurrent requests cannot overwrite credentials.
+  return matchesStoredCredential(password, await storedCredential());
+}
+
+export async function adminPasswordMatches(password: string): Promise<boolean> {
+  if (!password || password.length > 72) return false;
+  const credential = await storedCredential();
+  if (credential) return matchesStoredCredential(password, credential);
+  // Keep the existing password, but require it to be durably stored before login succeeds.
+  if (!matchesBootstrapPassword(password)) return false;
+  return persistBootstrapPassword(password);
 }
 
 export async function setAdminPassword(password: string) {
