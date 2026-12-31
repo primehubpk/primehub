@@ -1,24 +1,10 @@
 import type { MetadataRoute } from 'next';
+import { SITE_URL } from '@/lib/site';
 
 export default function robots(): MetadataRoute.Robots {
-  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://primehubmall.com').replace(/\/$/, '');
-
   return {
-    rules: {
-      userAgent: '*',
-      allow: '/',
-      disallow: [
-        '/admin',
-        '/checkout',
-        '/orders',
-        '/account',
-        '/login',
-        '/cart',
-        '/reseller/dashboard',
-        '/reseller/wallet',
-      ],
-    },
-    sitemap: `${siteUrl}/sitemap.xml`,
-    host: siteUrl,
+    rules: { userAgent: '*', allow: ['/', '/api/tiktok/catalog/', '/api/meta/catalog/'], disallow: ['/admin', '/cart', '/api/'] },
+    sitemap: `${SITE_URL}/sitemap.xml`,
+    host: SITE_URL,
   };
 }

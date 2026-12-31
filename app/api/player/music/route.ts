@@ -1,19 +1,13 @@
 import { NextResponse } from 'next/server';
-import { listPlayerTracks } from '@/lib/playerStore';
+import { getTracks } from '@/lib/music';
 
 export const runtime = 'nodejs';
 
 export async function GET() {
   try {
-    const tracks = (await listPlayerTracks(true))
-      .filter((track) => typeof track.url === 'string' && track.url)
-      .map((track) => ({ id: track.id, title: String(track.title || 'Track').slice(0, 80), kind: track.kind, url: track.url }));
-    return NextResponse.json(
-      { tracks },
-      { headers: { 'Cache-Control': 'public, s-maxage=120, stale-while-revalidate=600' } },
-    );
-  } catch (error) {
-    console.warn('Player music read failed', error instanceof Error ? error.message : 'unknown');
+    const tracks = (await getTracks()).map(({ id, title, url }) => ({ id, title, url }));
+    return NextResponse.json({ tracks }, { headers: { 'Cache-Control': 'public, s-maxage=600, stale-while-revalidate=86400' } });
+  } catch {
     return NextResponse.json({ tracks: [] }, { headers: { 'Cache-Control': 'no-store' } });
   }
 }

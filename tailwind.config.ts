@@ -1,29 +1,25 @@
 import type { Config } from 'tailwindcss';
 
-const config: Config = {
-  content: [
-    './app/**/*.{js,ts,jsx,tsx,mdx}',
-    './components/**/*.{js,ts,jsx,tsx,mdx}',
-    './lib/**/*.{js,ts,jsx,tsx,mdx}',
-  ],
+export default {
+  content: ['./app/**/*.{ts,tsx}', './components/**/*.{ts,tsx}'],
   theme: {
     extend: {
       colors: {
-        'ph-ink': '#14140F',
-        'ph-paper': '#F4F4F1',
-        'ph-red': '#E1352B',
-        'ph-gold': '#FFB020',
-        'ph-jade': '#0F6A5F',
-        'ph-jade-dark': '#0B4F47',
+        plum: { DEFAULT: '#2B0F2E', deep: '#1D0920', soft: '#45214A' },
+        rani: { DEFAULT: '#D3145A', dark: '#A90E46', wash: '#FCE9F1' },
+        leaf: { DEFAULT: '#0B6B53', wash: '#E3F3EE' },
+        gold: '#E0AE4F',
+        ink: '#25131F',
+        muted: '#6F5B69',
+        line: '#E9DDE6',
+        page: '#FCF9FB',
       },
       fontFamily: {
-        display: ['var(--font-display)'],
-        sans: ['var(--font-body)'],
-        mono: ['var(--font-mono)'],
+        sans: ['Figtree Variable', 'system-ui', 'sans-serif'],
+        display: ['Marcellus', 'Georgia', 'serif'],
+        urdu: ['var(--font-urdu)', 'serif'],
       },
+      maxWidth: { store: '1280px' },
     },
   },
-  plugins: [],
-};
-
-export default config;
+} satisfies Config;

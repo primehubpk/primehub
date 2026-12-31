@@ -1,93 +1,43 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { getAdminDb } from '@/lib/firebaseAdmin';
+import { NextResponse } from 'next/server';
+import { read } from '@/lib/db';
+import { pakMobile } from '@/lib/text';
 
 export const runtime = 'nodejs';
-export const dynamic = 'force-dynamic';
 
-function supabaseConfig() {
-  const url = String(process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || '').replace(/\/+$/, '');
-  const key = String(
-    process.env.SUPABASE_SERVICE_ROLE_KEY ||
-    process.env.SUPABASE_SECRET_KEY ||
-    process.env.SUPABASE_SERVICE_KEY ||
-    '',
-  ).trim();
-  if (!url || !key) throw new Error('Supabase order tracking is not configured.');
-  return { url, key };
-}
+type Row = {
+  id: string;
+  items: Array<{ productId?: string; title?: string; quantity?: number; image?: string; variant?: { size?: string; color?: string } | null }> | null;
+  total: number;
+  status: string;
+  created_at: string;
+};
 
-async function readSupabaseOrders(phone: string) {
-  const { url, key } = supabaseConfig();
-  const params = new URLSearchParams();
-  params.set('select', '*');
-  params.set('customer->>phone', `eq.${phone}`);
-  params.set('order', 'created_at.desc');
-  params.set('limit', '50');
+export type TrackedOrder = { id: string; status: string; total: number; date: string; items: Array<{ id: string; title: string; qty: number; photo: string; size: string }> };
 
-  const response = await fetch(`${url}/rest/v1/orders?${params.toString()}`, {
-    headers: { apikey: key, Authorization: `Bearer ${key}` },
-    cache: 'no-store',
-    signal: AbortSignal.timeout(5000),
-  });
-  if (!response.ok) throw new Error(`Supabase order tracking failed ${response.status}`);
-
-  const rows = await response.json() as any[];
-  return (Array.isArray(rows) ? rows : []).map((row) => {
-    const payload = row?.payload && typeof row.payload === 'object' ? row.payload : {};
-    return {
-      ...payload,
-      id: row.id,
-      customer: row.customer ?? payload.customer,
-      items: row.items ?? payload.items,
-      rawSubtotal: row.raw_subtotal ?? payload.rawSubtotal,
-      subtotal: row.subtotal ?? payload.subtotal,
-      deliveryCharge: row.delivery_charge ?? payload.deliveryCharge,
-      total: row.total ?? payload.total,
-      currency: row.currency ?? payload.currency,
-      status: row.status ?? payload.status,
-      source: row.source ?? payload.source,
-      fulfillment: row.fulfillment ?? payload.fulfillment,
-      createdAt: row.created_at ?? payload.createdAt,
-      updatedAt: row.updated_at ?? payload.updatedAt,
-    };
-  });
-}
-
-async function readFirebaseOrders(phone: string) {
-  const snap = await getAdminDb()
-    .collection('orders')
-    .where('customer.phone', '==', phone)
-    .limit(50)
-    .get();
-
-  return snap.docs.map((docSnap) => ({
-    id: docSnap.id,
-    ...docSnap.data(),
-  }));
-}
-
-export async function GET(request: NextRequest) {
+/** Tells how far an order is. Name and address are never sent: anyone can type a phone number. */
+export async function POST(request: Request) {
+  const body = await request.json().catch(() => ({}));
+  const phone = pakMobile(body.phone);
+  if (!phone) return NextResponse.json({ error: 'Mobile number poora likhein, jaise 0300 1234567.' }, { status: 400 });
   try {
-    const { searchParams } = new URL(request.url);
-    const phone = String(searchParams.get('phone') || searchParams.get('q') || '').trim();
-
-    if (!phone) {
-      return NextResponse.json({ orders: [] }, { status: 200 });
-    }
-
-    try {
-      const orders = await readSupabaseOrders(phone);
-      return NextResponse.json({ orders, source: 'supabase' }, { status: 200 });
-    } catch (primaryError) {
-      console.warn(
-        'Supabase order tracking failed; Firebase recovery allowed.',
-        primaryError instanceof Error ? primaryError.message : 'unknown',
-      );
-      const orders = await readFirebaseOrders(phone);
-      return NextResponse.json({ orders, source: 'firebase-fallback' }, { status: 200 });
-    }
+    // Older orders kept the number the way it was typed.
+    const forms = [phone, `92${phone.slice(1)}`, `+92${phone.slice(1)}`, `${phone.slice(0, 4)}-${phone.slice(4)}`, `${phone.slice(0, 4)} ${phone.slice(4)}`];
+    const rows = await read<Row>('orders', {
+      select: 'id,items,total,status,created_at',
+      'customer->>phone': `in.(${forms.map((form) => `"${form}"`).join(',')})`,
+      order: 'created_at.desc',
+      limit: '20',
+    }, { service: true });
+    const orders = rows.map((row): TrackedOrder => ({
+      id: row.id,
+      status: row.status,
+      total: Number(row.total),
+      date: row.created_at,
+      items: (row.items ?? []).map((item) => ({ id: item.productId ?? '', title: item.title ?? '', qty: item.quantity ?? 1, photo: item.image ?? '', size: item.variant?.size ?? '' })),
+    }));
+    return NextResponse.json({ orders }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (error) {
-    console.error('Error tracking order:', error);
-    return NextResponse.json({ orders: [], error: 'Failed to track order' }, { status: 500 });
+    console.error('[track]', error instanceof Error ? error.message : 'unknown');
+    return NextResponse.json({ error: 'Abhi order nahi khul raha. Thori der mein dobara dekhein.' }, { status: 503 });
   }
 }

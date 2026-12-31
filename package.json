@@ -1,5 +1,5 @@
 {
-  "name": "phdeals",
+  "name": "primehubmall",
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -7,18 +7,13 @@
     "build": "next build --webpack",
     "start": "next start",
     "lint": "eslint .",
-    "migrate:phase3": "node scripts/migrate-firestore-to-supabase.mjs",
-    "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
-    "cf-build": "opennextjs-cloudflare build",
-    "cf-cache-populate": "node scripts/cloudflare/populate-r2-cache.cjs",
-    "cf-typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts"
+    "types": "tsc --noEmit",
+    "test": "node --test tests/*.test.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "3.1135.0",
-    "@fontsource-variable/inter": "^5.3.0",
-    "@fontsource-variable/space-grotesk": "^5.3.0",
-    "@fontsource/space-mono": "^5.3.0",
-    "firebase": "13.5.0",
+    "@fontsource-variable/figtree": "^6.0.1",
+    "@fontsource/marcellus": "^6.0.0",
     "firebase-admin": "14.4.0",
     "lucide-react": "0.408.0",
     "next": "16.5.1",
@@ -28,7 +23,6 @@
     "zustand": "5.0.15"
   },
   "devDependencies": {
-    "@opennextjs/cloudflare": "1.20.20",
     "@types/node": "^22.15.17",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
@@ -37,13 +31,11 @@
     "eslint-config-next": "16.5.1",
     "postcss": "8.5.28",
     "tailwindcss": "3.4.7",
-    "typescript": "^5.9.3",
-    "wrangler": "4.173.1"
+    "typescript": "^5.9.3"
   },
   "overrides": {
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
-    "undici": "6.29.1",
     "@grpc/grpc-js": "1.13.6"
   },
   "engines": {

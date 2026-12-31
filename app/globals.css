@@ -1,132 +1,77 @@
-/* app/globals.css */
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 :root {
-  --ph-ink: #14140f;
-  --ph-paper: #f4f4f1;
-  --ph-red: #e1352b;
-  --ph-gold: #ffb020;
-  --ph-jade: #0f6a5f;
-  --ph-jade-dark: #0b4f47;
-  --font-display: 'Space Grotesk Variable', system-ui, sans-serif;
-  --font-body: 'Inter Variable', system-ui, sans-serif;
-  --font-mono: 'Space Mono', ui-monospace, monospace;
+  --nav-h: 62px;
+  --safe-b: env(safe-area-inset-bottom, 0px);
 }
 
-body {
-  background-color: var(--ph-paper);
-  color: var(--ph-ink);
+@layer base {
+  html { -webkit-text-size-adjust: 100%; scroll-padding-top: 80px; }
+  body { @apply bg-page font-sans text-ink antialiased; overflow-x: clip; }
+  h1, h2, h3 { text-wrap: balance; }
+  button, a, input, select, textarea, label { -webkit-tap-highlight-color: transparent; }
+  :focus-visible { outline: 3px solid #D3145A; outline-offset: 2px; }
+  .on-plum :focus-visible { outline-color: #F7C6DA; }
+  ::selection { background: #F7C6DA; color: #25131F; }
 }
 
-@keyframes phMarquee {
-  from { transform: translateX(0); }
-  to { transform: translateX(-50%); }
-}
-.animate-marquee { animation: phMarquee 22s linear infinite; }
-
-@keyframes phPulseGlow {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(225, 53, 43, 0.45); }
-  50% { box-shadow: 0 0 0 6px rgba(225, 53, 43, 0); }
-}
-.animate-pulse-glow { animation: phPulseGlow 2s ease-in-out infinite; }
-
-@keyframes phLiveDealBorder {
-  0%, 100% {
-    box-shadow: 0 0 0 1px rgba(255, 176, 32, 0.38), 0 10px 28px rgba(225, 53, 43, 0.18), 0 0 22px rgba(255, 209, 102, 0.16);
-  }
-  50% {
-    box-shadow: 0 0 0 2px rgba(255, 209, 102, 0.95), 0 0 34px rgba(255, 176, 32, 0.55), 0 14px 38px rgba(15, 106, 95, 0.22);
-  }
+@layer components {
+  .wrap { @apply mx-auto w-full max-w-store px-4 md:px-8; }
+  .heading { @apply font-display text-[1.65rem] leading-tight md:text-[2.25rem]; }
+  .btn { @apply inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl px-5 text-[1rem] font-bold transition-[background-color,transform] duration-150 active:scale-[.98] disabled:pointer-events-none disabled:opacity-50; }
+  .btn-rani { @apply btn bg-rani text-white hover:bg-rani-dark; }
+  .btn-plum { @apply btn bg-plum text-white hover:bg-plum-soft; }
+  .btn-line { @apply btn border border-ink/20 bg-white text-ink hover:border-ink/50; }
+  .field { @apply block min-h-[50px] w-full rounded-xl border border-ink/20 bg-white px-4 text-[1rem] text-ink placeholder:text-muted/70 focus:border-rani focus:outline-none focus:ring-2 focus:ring-rani/25; }
+  .field[aria-invalid='true'] { @apply border-rani bg-rani-wash; }
+  .chip { @apply inline-flex min-h-[44px] items-center justify-center whitespace-nowrap rounded-full border px-4 text-[.95rem] font-semibold transition-colors; }
+  .no-bar { scrollbar-width: none; }
+  .no-bar::-webkit-scrollbar { display: none; }
 }
 
-@keyframes phLootPulse {
-  0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(225, 53, 43, 0.2); }
-  50% { transform: scale(1.025); box-shadow: 0 0 0 7px rgba(225, 53, 43, 0); }
+/*
+ * Photo wall. Every photo keeps its own shape, so nothing is cropped and there are no blank
+ * bands. One row unit is 1/40 of the column width; a card says how many units its photo needs
+ * (--ph) and each screen size says how many the words need (--tx).
+ */
+.wall-box { container-type: inline-size; }
+.wall {
+  --cols: 2; --gap: 12px; --tx: 25;
+  --unit: calc((100cqw - (var(--cols) - 1) * var(--gap)) / var(--cols) / 40);
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  grid-auto-rows: var(--unit);
+  grid-auto-flow: row dense;
+  column-gap: var(--gap);
 }
+.wall > li { grid-row-end: span calc(var(--ph) + var(--tx)); }
+@media (max-width: 339px) { .wall { --tx: 31; } }
+@media (min-width: 400px) { .wall { --tx: 23; } }
+@media (min-width: 480px) { .wall { --tx: 20; } }
+@media (min-width: 600px) { .wall { --cols: 3; --tx: 24; --gap: 16px; } }
+@media (min-width: 760px) { .wall { --tx: 19; } }
+@media (min-width: 960px) { .wall { --cols: 4; --tx: 21; --gap: 20px; } }
+@media (min-width: 1160px) { .wall { --tx: 18; } }
 
-@keyframes phCtaGlow {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 176, 32, 0.2), 0 8px 24px rgba(225, 53, 43, 0.22); }
-  50% { box-shadow: 0 0 0 8px rgba(255, 176, 32, 0), 0 0 34px rgba(255, 176, 32, 0.7), 0 12px 30px rgba(225, 53, 43, 0.35); }
-}
+/* The largest whole photo that fits a box of any shape. */
+.fit { container-type: size; display: grid; place-items: center; }
+.fit > * { width: min(100cqw, 100cqh * var(--ratio)) !important; }
 
-@keyframes phCtaShine {
-  0% { transform: translateX(-140%) skewX(-18deg); opacity: 0; }
-  15% { opacity: 0.75; }
-  45%, 100% { transform: translateX(180%) skewX(-18deg); opacity: 0; }
-}
+/* The turning stand on the home page. */
+.stand { touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; }
+.stand:active { cursor: grabbing; }
+.stand-item { position: absolute; left: 50%; top: 50%; will-change: transform; }
+.stand-item img { display: block; width: 100%; height: 100%; object-fit: contain; pointer-events: none; -webkit-user-drag: none; }
 
-/* The canvas now owns the real particle burst; keep the older CSS particle layer off. */
-.live-deal-celebration {
-  animation: phLiveDealBorder 2.1s ease-in-out infinite;
-  isolation: isolate;
-}
-main > div > div > section:has(> div > [class*="bg-gradient-to-r"]) .live-deal-celebration::after {
-  content: none !important;
-  animation: none !important;
-  background: none !important;
-}
-
-/* On mobile, the live deal banner is rendered before the product grid. */
-@media (max-width: 767px) {
-  .live-deal-celebration {
-    display: none !important;
-  }
-}
-
-.live-deal-cta-glow {
-  animation: phCtaGlow 1.25s ease-in-out infinite;
-  position: relative;
-  overflow: hidden;
-  isolation: isolate;
-}
-.live-deal-cta-glow::after {
-  content: "";
-  position: absolute;
-  inset: -20% auto -20% -30%;
-  width: 24%;
-  pointer-events: none;
-  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.58), transparent);
-  animation: phCtaShine 2.2s ease-in-out infinite;
-}
-
-/* Override the previous pseudo-label implementation now that the CTA text is real JSX. */
-main > div > div > section:has(> div > [class*="bg-gradient-to-r"]) .live-deal-cta {
-  font-size: 12px !important;
-}
-main > div > div > section:has(> div > [class*="bg-gradient-to-r"]) .live-deal-cta::before {
-  content: none !important;
-}
-
-/* Dynamic stock bar uses the inline percentage calculated from Firestore stock. */
-
-.scrollbar-hide::-webkit-scrollbar { display: none; }
-.scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
-
-@keyframes phSoftPulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.6; }
-}
-.animate-soft-pulse { animation: phSoftPulse 1.8s ease-in-out infinite; }
+.sheet { animation: sheet-in .28s cubic-bezier(.2, .8, .2, 1); }
+.shade { animation: shade-in .2s ease-out; }
+.pop { animation: pop .45s cubic-bezier(.2, 1.6, .4, 1); }
+@keyframes sheet-in { from { transform: translateY(40%); opacity: 0; } }
+@keyframes shade-in { from { opacity: 0; } }
+@keyframes pop { 40% { transform: scale(1.35); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .live-deal-celebration,
-  .live-deal-cta-glow,
-  .live-deal-cta-glow::after,
-  .animate-pulse-glow {
-    animation: none !important;
-  }
-}
-
-/* Salaar: use the selected professional human businessman portrait. */
-span[aria-hidden="true"][class*="bg-gradient-to-b"][class*="from-[#f7dfc9]"][class*="to-[#d7a576]"] {
-  background-image: url('/salaar-human-avatar.jpg') !important;
-  background-position: center;
-  background-repeat: no-repeat;
-  background-size: cover;
-}
-span[aria-hidden="true"][class*="bg-gradient-to-b"][class*="from-[#f7dfc9]"][class*="to-[#d7a576]"] > span:first-child {
-  display: none;
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }

@@ -1,8 +1,5 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "env": {
-    "PRIMEHUB_DATA_READ_MODE": "supabase-only"
-  },
   "git": {
     "deploymentEnabled": true
   },

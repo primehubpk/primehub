@@ -1,0 +1,42 @@
+/**
+ * Stored size labels were typed by hand over the years ("2.6 regular Sawa2",
+ * "12 number — 5–8 year baby"). Customers get one short chip and one plain hint.
+ */
+export type SizeInfo = { short: string; hint: string; order: number };
+
+const KNOWN: Record<string, { hint: string; order: number }> = {
+  '2.2': { hint: 'Chota haath, 10 se 13 saal', order: 4 },
+  '2.4': { hint: 'Patla haath, ponay 2', order: 5 },
+  '2.6': { hint: 'Aam size, sawa 2', order: 6 },
+  '2.8': { hint: 'Bhara haath, dhai', order: 7 },
+  '8': { hint: 'Bachi 1 se 3 saal', order: 1 },
+  '10': { hint: 'Bachi 3 se 5 saal', order: 2 },
+  '12': { hint: 'Bachi 5 se 8 saal', order: 3 },
+};
+
+export const LADIES_SIZES = ['2.2', '2.4', '2.6', '2.8'];
+export const KIDS_SIZES = ['8', '10', '12'];
+export const ALL_SIZES = [...KIDS_SIZES, ...LADIES_SIZES];
+
+export function sizeInfo(label: string): SizeInfo {
+  const text = label.trim();
+  if (!text) return { short: '', hint: '', order: 0 };
+  const ladies = /^2\.([2468])(?!\d)/.exec(text);
+  if (ladies) return known(`2.${ladies[1]}`);
+  if (/^mix size/i.test(text)) return { short: 'Mix 8-10-12', hint: 'Teeno bachi size ek box mein', order: 20 };
+  const kids = /^(8|10|12)\s*(?:number|no\b|$)/i.exec(text);
+  if (kids) return known(kids[1]);
+  if (/^one pair/i.test(text)) return { short: '1 jori', hint: 'Khulne wala ya aam size', order: 21 };
+  if (/openable|adjustable/i.test(text)) return { short: 'Free size', hint: 'Khul jata hai, har haath par', order: 22 };
+  const pieces = /(\d+)\s*pieces/i.exec(text);
+  if (pieces) return { short: `${pieces[1]} pieces`, hint: '', order: 23 };
+  return { short: text.length > 16 ? `${text.slice(0, 15)}…` : text, hint: text.length > 16 ? text : '', order: 30 };
+}
+
+function known(short: string): SizeInfo {
+  return { short, ...KNOWN[short] };
+}
+
+export function sizeOrder(short: string) {
+  return KNOWN[short]?.order ?? 30;
+}

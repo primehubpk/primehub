@@ -1,0 +1,41 @@
+'use client';
+
+import { create } from 'zustand';
+import { useCart } from './cart';
+import { noteFor } from './options';
+import { track } from './track';
+import type { Card, Option } from './types';
+
+type Added = { card: Card; option: Option | null; note: string; at: number };
+
+type UiState = {
+  picking: Card | null;
+  added: Added | null;
+  photoSearch: boolean;
+  pick: (card: Card | null) => void;
+  setPhotoSearch: (open: boolean) => void;
+  hideAdded: () => void;
+};
+
+export const useUi = create<UiState>()((set) => ({
+  picking: null,
+  added: null,
+  photoSearch: false,
+  pick: (picking) => set({ picking }),
+  setPhotoSearch: (photoSearch) => set({ photoSearch }),
+  hideAdded: () => set({ added: null }),
+}));
+
+/** The one way anything enters the cart. */
+export function addToCart(card: Card, option: Option | null, qty = 1) {
+  const note = noteFor(card.options, option);
+  useCart.getState().add(card, option, note, qty);
+  useUi.setState({ picking: null, added: { card, option, note, at: Date.now() } });
+  track('AddToCart', [{ id: card.id, title: card.title, category: card.category, price: option?.price ?? card.price, qty }]);
+}
+
+/** Adds at once when there is only one option, otherwise asks for the size. */
+export function quickAdd(card: Card) {
+  if (card.options.length > 1) useUi.getState().pick(card);
+  else addToCart(card, card.options[0] ?? null);
+}

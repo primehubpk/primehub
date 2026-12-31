@@ -1,0 +1,40 @@
+import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
+import Browse from '@/components/store/Browse';
+import { inCategory } from '@/lib/catalog';
+import { mainCategories, shortName } from '@/lib/pick';
+import { getStore } from '@/lib/store';
+
+type Props = { params: Promise<{ slug: string }> };
+
+export const revalidate = 3600;
+export const generateStaticParams = () => [];
+
+async function load(params: Props['params']) {
+  const slug = decodeURIComponent((await params).slug).toLowerCase();
+  const { cards, categories } = await getStore();
+  return { category: categories.find((item) => item.slug === slug), categories, cards: cards.filter((card) => inCategory(card, slug)) };
+}
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { category, cards } = await load(params);
+  if (!category) return {};
+  return {
+    title: category.title,
+    description: `${category.title}: ${cards.length} designs, photo aur size ke saath. Poore Pakistan mein cash on delivery.`,
+    alternates: { canonical: `/category/${category.slug}` },
+    ...(cards[0] ? { openGraph: { images: [cards[0].photo] } } : {}),
+  };
+}
+
+export default async function CategoryPage({ params }: Props) {
+  const { category, categories, cards } = await load(params);
+  if (!category) notFound();
+  const others = mainCategories(categories).filter((item) => item.slug !== category.slug);
+  return (
+    <>
+      <h1 className="wrap heading mt-6 md:mt-10">{category.title}</h1>
+      <Browse first={cards.slice(0, 24)} total={cards.length} category={category.slug} tabs={others.map((item) => ({ slug: item.slug, label: shortName(item) }))} />
+    </>
+  );
+}

@@ -1,0 +1,43 @@
+/** Old campaign words that must not reach a customer of this store. */
+const RETIRED = /\b(wholesale|resale|resell(?:er|ing)?|bogo|buy\s*1\s*get\s*1|buy one get one|free (?:pack|dozen|dabba))\b/i;
+
+export function cleanTitle(value: unknown) {
+  return String(value ?? '')
+    .replace(/\bwholesale\b/gi, '')
+    .replace(/\s*-\s*Jewellery Collection\s*$/i, '')
+    .replace(/\s+/g, ' ')
+    .replace(/\s+([,.—-])\s*$/, '')
+    .trim();
+}
+
+/** Drops whole sentences that still talk about retired offers or bulk buying. */
+export function cleanDescription(value: unknown) {
+  return String(value ?? '')
+    .split(/\n+/)
+    .map((line) => (line.match(/[^.!?]+(?:[.!?](?=\s|$)|[.!?]+|$)/g) ?? [])
+      .filter((sentence) => !RETIRED.test(sentence))
+      .join('')
+      .replace(/\s+/g, ' ')
+      .trim())
+    .filter(Boolean)
+    .join('\n');
+}
+
+export function slugify(value: string) {
+  return value.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+}
+
+export function rupees(value: number) {
+  return `Rs\u00a0${Math.round(value).toLocaleString('en-PK')}`;
+}
+
+/** 0300 1234567, +92 300..., 92300... all become 03001234567; '' when it is not a Pakistani mobile. */
+export function pakMobile(value: unknown) {
+  const digits = String(value ?? '').replace(/\D/g, '').replace(/^0092/, '92').replace(/^92(?=3)/, '0').replace(/^3/, '03');
+  return /^03\d{9}$/.test(digits) ? digits : '';
+}
+
+export function whatsappLink(number: string, message?: string) {
+  const digits = number.replace(/\D/g, '').replace(/^0/, '92');
+  return `https://wa.me/${digits}${message ? `?text=${encodeURIComponent(message)}` : ''}`;
+}

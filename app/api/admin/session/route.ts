@@ -1,40 +1,30 @@
 import { NextResponse } from 'next/server';
-import { authorizedWalletAdmin, issueWalletAdminSession, WALLET_ADMIN_COOKIE, walletAdminCookieOptions } from '@/lib/walletAdminSession';
-import { POSTING_SESSION_COOKIE, postingSessionCookieOptions } from '@/lib/integrations/tiktokPostingSession';
+import { isAdmin, newSession, passwordMatches, sameOrigin, sessionCookie } from '@/lib/adminSession';
 
 export const runtime = 'nodejs';
-export const dynamic = 'force-dynamic';
 
-const ADMIN_COOKIE = 'primehub_admin_auth';
+const reply = (body: object, status = 200) => NextResponse.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
 
 export async function GET(request: Request) {
-  const authenticated = authorizedWalletAdmin(request);
-  const response = NextResponse.json({ authenticated });
-  // Renew only a verified signed session, keeping this device remembered while used.
-  // No password/token is exposed to JavaScript and no database read is added.
-  if (authenticated) {
-    response.cookies.set(WALLET_ADMIN_COOKIE, issueWalletAdminSession(), walletAdminCookieOptions());
-    response.cookies.set(ADMIN_COOKIE, 'true', { ...walletAdminCookieOptions(), sameSite: 'lax' });
+  return reply({ signedIn: isAdmin(request) });
+}
+
+export async function POST(request: Request) {
+  if (!sameOrigin(request)) return reply({ error: 'Login admin safhe se karein.' }, 403);
+  const body = await request.json().catch(() => null);
+  if (!(await passwordMatches(typeof body?.password === 'string' ? body.password : ''))) {
+    // Slows down anyone who is guessing.
+    await new Promise((resolve) => setTimeout(resolve, 900));
+    return reply({ error: 'Password ghalat hai.' }, 401);
   }
-  response.headers.set('Cache-Control', 'no-store');
+  const response = reply({ ok: true });
+  response.cookies.set(sessionCookie(newSession()));
   return response;
 }
 
 export async function DELETE(request: Request) {
-  if (request.headers.get('origin') !== new URL(request.url).origin) {
-    return NextResponse.json({ authenticated: false }, { status: 403 });
-  }
-
-  const response = NextResponse.json({ authenticated: false });
-  response.cookies.set(ADMIN_COOKIE, '', {
-    httpOnly: true,
-    sameSite: 'lax',
-    secure: process.env.NODE_ENV === 'production',
-    path: '/',
-    maxAge: 0,
-  });
-  response.cookies.set(WALLET_ADMIN_COOKIE, '', { ...walletAdminCookieOptions(), maxAge: 0 });
-  response.cookies.set(POSTING_SESSION_COOKIE, '', { ...postingSessionCookieOptions(), maxAge: 0 });
-  response.headers.set('Cache-Control', 'no-store');
+  if (!sameOrigin(request)) return reply({ error: 'Logout admin safhe se karein.' }, 403);
+  const response = reply({ ok: true });
+  response.cookies.set(sessionCookie(''));
   return response;
 }

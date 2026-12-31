@@ -1,81 +1,48 @@
-// Allow the owner's actual LAN addresses for the private local preview only.
-const { networkInterfaces } = require('node:os');
-const path = require('node:path');
-const localDevOrigins = ['localhost', '127.0.0.1', ...Object.values(networkInterfaces()).flat()
-  .filter((entry) => entry && !entry.internal && entry.family === 'IPv4'
-    && /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(entry.address))
-  .map((entry) => entry.address)];
+/** Old addresses that are still in Google, ads, the Android app and customers' chats. */
+const moved = [
+  ['/new-arrivals', '/shop'],
+  ['/category', '/shop'],
+  ['/checkout', '/cart'],
+  ['/orders', '/track'],
+  ['/weekly-deals', '/deals'],
+  ['/deals/:rest+', '/deals'],
+  ['/sale-mela', '/deals'],
+  ['/shop/sale-mela', '/deals'],
+  ['/primehubmall/:rest*', '/deals'],
+  ['/account', '/track'],
+  ['/login', '/'],
+  ['/rewards', '/'],
+  ['/reseller/:rest*', '/'],
+  ['/vendor', '/'],
+  ['/download-images', '/shop'],
+  ['/wholesale-video-hub', '/'],
+  ['/category/wholesale', '/shop'],
+];
 
 /** @type {import('next').NextConfig} */
-const nextConfig = {
-  allowedDevOrigins: localDevOrigins,
+module.exports = {
   reactStrictMode: true,
-  compress: true,
-  // Keep static-generation Supabase reads sequential on the Cloudflare build host.
+  poweredByHeader: false,
+  // One worker keeps the build gentle on the database.
   experimental: { cpus: 1 },
-  transpilePackages: ['firebase-admin', 'jwks-rsa', 'jose'],
-  webpack(config, { isServer }) {
-    // Client components are server-rendered once by Next. The Firebase Web
-    // Firestore Node adapter uses protobuf codegen that Workers cannot run, so
-    // use the inert SSR facade in Worker server bundles only. Browser chunks
-    // continue to use the real Firebase SDK.
-    const cloudflareWorkerBuild = process.env.PH_CLOUDFLARE_WORKER === 'true'
-      || process.env.PH_CLOUDFLARE_WORKER_PREVIEW === 'true';
-    if (isServer && cloudflareWorkerBuild) {
-      config.resolve.alias = {
-        ...(config.resolve.alias || {}),
-        'firebase-admin/firestore$': path.resolve(
-          __dirname,
-          'cloudflare-preview/firebase-admin-firestore-shim.mjs',
-        ),
-        'firebase/firestore$': path.resolve(
-          __dirname,
-          'cloudflare-preview/firebase-firestore-ssr-shim.mjs',
-        ),
-      };
-    }
-    return config;
+  async redirects() {
+    // Temporary redirects: phones never remember them, so any page can come back later.
+    return moved.map(([source, destination]) => ({ source, destination, permanent: false }));
   },
-  images: {
-        // R2 already serves webp. Vercel Image Optimization returns 402
-        // OPTIMIZED_IMAGE_REQUEST_PAYMENT_REQUIRED on this plan, which blanks catalog cards.
-        unoptimized: true,
-        qualities: [72, 75, 78],
-        formats: ['image/avif', 'image/webp'],
-        remotePatterns: [
-          { protocol: 'https', hostname: 'i.ibb.co', pathname: '/**' },
-          { protocol: 'https', hostname: 'ibb.co', pathname: '/**' },
-          {
-            protocol: 'https',
-            hostname: 'images.primehubmall.com',
-            pathname: '/**',
-          },
-          {
-            protocol: 'https',
-            hostname: 'pub-157b90419bf04016bdea666e4cbce181.r2.dev',
-            pathname: '/**',
-          },
-        ],
-    },
   async headers() {
     return [
       {
-        source: '/icons/:path*',
-        headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }],
-      },
-      {
-        source: '/sw.js',
-        headers: [{ key: 'Cache-Control', value: 'no-cache, no-store, must-revalidate' }],
-      },
-      {
-        source: '/.well-known/assetlinks.json',
+        source: '/:path*',
         headers: [
-          { key: 'Content-Type', value: 'application/json' },
-          { key: 'Cache-Control', value: 'public, max-age=3600' },
+          { key: 'X-Content-Type-Options', value: 'nosniff' },
+          { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+          { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
         ],
       },
+      { source: '/icons/:path*', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] },
+      { source: '/visual-search/:path(lib|model)/:rest*', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] },
+      { source: '/sw.js', headers: [{ key: 'Cache-Control', value: 'no-cache, no-store, must-revalidate' }] },
+      { source: '/.well-known/assetlinks.json', headers: [{ key: 'Content-Type', value: 'application/json' }] },
     ];
   },
 };
-
-module.exports = nextConfig;

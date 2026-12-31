@@ -4,22 +4,15 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: 'PrimeHubMall',
     short_name: 'PrimeHubMall',
-    description: 'PrimeHubMall retail and wholesale shopping in Pakistan.',
+    description: 'Choorian aur jewellery, poore Pakistan mein cash on delivery.',
+    lang: 'ur-Latn',
     start_url: '/',
     display: 'standalone',
-    background_color: '#ffffff',
-    theme_color: '#14140F',
+    background_color: '#2B0F2E',
+    theme_color: '#2B0F2E',
     icons: [
-      {
-        src: '/icons/icon-192.png',
-        sizes: '192x192',
-        type: 'image/png',
-      },
-      {
-        src: '/icons/icon-512.png',
-        sizes: '512x512',
-        type: 'image/png',
-      },
+      { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
+      { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' },
     ],
   };
 }
