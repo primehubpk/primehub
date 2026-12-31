@@ -288,9 +288,7 @@ export default function HomePageClient({
           <div id="discover-deals-section">
             {selectedMaxPrice !== null && (
               <div className="home-filter-status">
-                <span>
-`Products under Rs. ${selectedMaxPrice}`
-                </span>
+                <span>{`Products under Rs. ${selectedMaxPrice}`}</span>
                 <button
                   className="home-add"
                   onClick={() => {
