@@ -10,18 +10,11 @@ import CategoriesManager from '@/components/admin/CategoriesManager';
 import GlassDealShowcaseSettings from '@/components/admin/settings/GlassDealShowcaseSettings';
 import SkillsManager from '@/components/admin/SkillsManager';
 import OrdersManager from '@/components/admin/OrdersManager';
-import VendorRequests from '@/components/admin/VendorRequests';
 import SiteSettingsManager from '@/components/admin/SiteSettingsManager';
 import PremiumRewardsManager from '@/components/admin/PremiumRewardsManager';
 import RewardsTermsManager from '@/components/admin/RewardsTermsManager';
 import CheckoutVoucherManager from '@/components/admin/CheckoutVoucherManager';
-import PrimeFamilyReferralManager from '@/components/admin/PrimeFamilyReferralManager';
-import ResellerWhatsAppRequests from '@/components/admin/ResellerWhatsAppRequests';
 import WhatsAppCoexistenceSetup from '@/components/admin/WhatsAppCoexistenceSetup';
-import WholesaleVideoManager from '@/components/admin/WholesaleVideoManager';
-import SalarControlPanel from '@/components/admin/SalarControlPanel';
-import TikTokEventsManager from '@/components/admin/TikTokEventsManager';
-import TikTokPostingManager from '@/components/admin/TikTokPostingManager';
 import PlayerAdminManager from '@/components/admin/PlayerAdminManager';
 
 type SectionDefinition = {
@@ -66,13 +59,7 @@ const SECTIONS: Record<string, SectionDefinition> = {
     title: 'Rewards',
     eyebrow: 'Rewards',
     description: 'Manage the shared premium spin wheel, reward settings and reward terms.',
-    content: <><PremiumRewardsManager /><RewardsTermsManager /><CheckoutVoucherManager /><PrimeFamilyReferralManager /></>,
-  },
-  'video-hub': {
-    title: 'Video Hub',
-    eyebrow: 'Content',
-    description: 'Manage wholesale video packages.',
-    content: <WholesaleVideoManager />,
+    content: <><PremiumRewardsManager /><RewardsTermsManager /><CheckoutVoucherManager /></>,
   },
   player: {
     title: 'Home Player',
@@ -86,35 +73,11 @@ const SECTIONS: Record<string, SectionDefinition> = {
     description: 'Review and manage customer orders.',
     content: <OrdersManager />,
   },
-  'reseller-whatsapp': {
-    title: 'Reseller WhatsApp',
-    eyebrow: 'Reseller',
-    description: 'Review reseller WhatsApp order requests.',
-    content: <ResellerWhatsAppRequests />,
-  },
   'whatsapp-bot': {
     title: 'WhatsApp Bot',
     eyebrow: 'WhatsApp',
     description: 'Manage WhatsApp bot setup and coexistence.',
     content: <WhatsAppCoexistenceSetup />,
-  },
-  salar: {
-    title: 'Salar',
-    eyebrow: 'AI Salesman',
-    description: 'Manage Salar instructions and refresh his cached PrimeHubMall catalogue.',
-    content: <SalarControlPanel />,
-  },
-  tiktok: {
-    title: 'TikTok',
-    eyebrow: 'Tracking',
-    description: 'Manage TikTok tracking and sandbox video posting from Admin.',
-    content: <><TikTokEventsManager /><TikTokPostingManager /></>,
-  },
-  suppliers: {
-    title: 'Suppliers',
-    eyebrow: 'Supply',
-    description: 'Review supplier submissions and requests.',
-    content: <VendorRequests />,
   },
   settings: {
     title: 'Settings',
