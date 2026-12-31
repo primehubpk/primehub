@@ -7,7 +7,7 @@ import Urdu from '@/components/Urdu';
 import { lineKey, pieces, subtotal, useCart, useCartReady, type SavedLine } from '@/lib/cart';
 import { CITIES } from '@/lib/cities';
 import { deliveryFor } from '@/lib/delivery';
-import { pakMobile, rupees, whatsappLink } from '@/lib/text';
+import { pakMobile, rupees, things, whatsappLink } from '@/lib/text';
 import { track } from '@/lib/track';
 import AddOns from './AddOns';
 import BangleMeter from './BangleMeter';
@@ -183,7 +183,7 @@ function Order({ lines, onDone }: { lines: SavedLine[]; onDone: (order: Done) =>
         </div>
 
         <dl className="mt-6 space-y-2 border-t border-line pt-4 tabular-nums">
-          <Row name={`${count} cheezein`} value={rupees(sum)} />
+          <Row name={things(count)} value={rupees(sum)} />
           <Row name="Delivery" value={charge ? rupees(charge) : 'Free'} />
           <div className="flex justify-between border-t border-line pt-3 text-xl font-extrabold"><dt>Total</dt><dd>{rupees(total)}</dd></div>
         </dl>

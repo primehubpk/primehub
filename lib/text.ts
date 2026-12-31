@@ -27,6 +27,9 @@ export function slugify(value: string) {
   return value.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 }
 
+/** 1 cheez, 2 cheezein. */
+export const things = (count: number) => `${count} ${count === 1 ? 'cheez' : 'cheezein'}`;
+
 export function rupees(value: number) {
   return `Rs\u00a0${Math.round(value).toLocaleString('en-PK')}`;
 }

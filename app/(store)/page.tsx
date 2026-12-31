@@ -15,7 +15,7 @@ import { mainCategories, standGroups } from '@/lib/pick';
 import { ALL_SIZES } from '@/lib/sizes';
 import { getSkills } from '@/lib/skills';
 import { getStore } from '@/lib/store';
-import { rupees } from '@/lib/text';
+import { rupees, things } from '@/lib/text';
 import type { Card, Category } from '@/lib/types';
 
 export const revalidate = 3600;
@@ -90,7 +90,7 @@ export default async function HomePage() {
             <li key={amount}>
               <Link href={`/shop?max=${amount}`} className="flex h-full flex-col items-center rounded-2xl border border-line bg-white px-2 py-5 text-center transition-colors hover:border-rani md:py-8">
                 <span className="font-display text-xl tabular-nums md:text-3xl">{rupees(amount)}</span>
-                <span className="mt-1 text-sm text-muted">tak, {cards.filter((card) => card.price <= amount).length} cheezein</span>
+                <span className="mt-1 text-sm text-muted">tak, {things(cards.filter((card) => card.price <= amount).length)}</span>
               </Link>
             </li>
           ))}
@@ -131,7 +131,7 @@ function CategoryTile({ category, cards }: { category: Category; cards: Card[] }
       <Link href={`/category/${category.slug}`} className="group block">
         <span className="block overflow-hidden rounded-2xl"><Photo src={category.photo || cover?.photo || ''} alt="" ratio={1} className="transition-transform duration-500 group-hover:scale-[1.03]" /></span>
         <span className="mt-2.5 block font-display text-[1.15rem] leading-tight md:text-2xl">{category.title}</span>
-        <span className="text-sm text-muted">{category.count} cheezein</span>
+        <span className="text-sm text-muted">{things(category.count)}</span>
       </Link>
     </li>
   );

@@ -13,6 +13,7 @@ import { track } from '@/lib/track';
 import type { Card } from '@/lib/types';
 import { useUi } from '@/lib/ui';
 import { Wall } from './ProductCard';
+import { things } from '@/lib/text';
 
 const PAGE = 24;
 const SORTS = { naya: 'Naya pehle', sasta: 'Sasta pehle', mehnga: 'Mehnga pehle' } as const;
@@ -148,7 +149,7 @@ export default function Browse({ first, total, category, dealsOnly = false, tabs
           <Pick label="Budget" value={max ? String(max) : ''} onChange={(value) => setParam('max', value)} options={[['300', 'Rs 300 tak'], ['500', 'Rs 500 tak'], ['1000', 'Rs 1,000 tak'], ['2000', 'Rs 2,000 tak']]} />
           <Pick label="Tarteeb" value={sort === 'naya' ? '' : sort} onChange={(value) => setParam('sort', value)} options={(Object.keys(SORTS) as Sort[]).filter((key) => key !== 'naya').map((key) => [key, SORTS[key]])} />
           {filtered && <button type="button" onClick={clear} className="chip shrink-0 border-transparent px-2 text-rani">Saaf karein</button>}
-          <p aria-live="polite" className="ml-auto shrink-0 pl-2 text-sm text-muted">{waiting ? 'Dekh rahe hain...' : `${found} cheezein`}</p>
+          <p aria-live="polite" className="ml-auto shrink-0 pl-2 text-sm text-muted">{waiting ? 'Dekh rahe hain...' : things(found)}</p>
         </div>
       </div>
 

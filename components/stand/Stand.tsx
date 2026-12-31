@@ -64,7 +64,7 @@ function Ring({ group }: { group: StandGroup }) {
   const card = cards[front];
 
   /** Live numbers of the turning stand; kept outside React so a turn never re-renders. */
-  const motion = useRef({ yaw: 0, tilt: START_TILT, speed: 0, target: null as number | null, drag: false, idle: true, frame: 0 });
+  const motion = useRef({ yaw: 0, tilt: START_TILT, speed: 0, target: null as number | null, drag: false, idle: true, since: 0, frame: 0 });
   const wake = useRef<() => void>(() => undefined);
 
   useEffect(() => {
@@ -142,10 +142,12 @@ function Ring({ group }: { group: StandGroup }) {
           // Always come to rest with one photo in front.
           if (Math.abs(m.speed) <= 0.012) { m.target = Math.round((m.yaw + m.speed * 8) / step) * step; m.speed = 0; }
         } else if (m.idle && !calm) {
-          // Sways a little to show that it turns, without changing the photo in front.
-          m.yaw = Math.sin(time / 1500) * 0.09;
-          m.tilt = START_TILT + Math.sin(time / 2300) * 0.05;
-          moving = true;
+          // One short swing to show that it turns, then it rests with the photo in the middle.
+          if (!m.since) m.since = time;
+          const age = (time - m.since) / 1000;
+          moving = age < 5;
+          m.idle = moving;
+          m.yaw = moving ? Math.sin(age * 2.4) * 0.05 * Math.exp(-age / 1.4) : 0;
         }
       }
       paint();

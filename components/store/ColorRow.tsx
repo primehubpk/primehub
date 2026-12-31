@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { COLORS } from '@/lib/colors';
+import { things } from '@/lib/text';
 
 /** Colours shown as stacks of glass bangles; a tap opens everything in that colour. */
 export default function ColorRow({ counts }: { counts: Record<string, number> }) {
@@ -7,7 +8,7 @@ export default function ColorRow({ counts }: { counts: Record<string, number> })
     <ul className="mt-5 grid grid-cols-5 gap-x-1 gap-y-5 md:grid-cols-9">
       {COLORS.filter((color) => counts[color.key] > 0).map((color) => (
         <li key={color.key}>
-          <Link href={`/shop?rang=${color.key}`} className="group block text-center" aria-label={`${color.label}, ${counts[color.key]} cheezein`}>
+          <Link href={`/shop?rang=${color.key}`} className="group block text-center" aria-label={`${color.label}, ${things(counts[color.key])}`}>
             <svg viewBox="0 0 64 64" className="mx-auto w-[82%] max-w-[92px] transition-transform duration-300 group-hover:rotate-12" fill="none" aria-hidden="true">
               {[0, 1, 2].map((i) => {
                 const paint = color.paint === 'conic' ? ['#D3145A', '#E0AE4F', '#0B8A6A'][i] : color.paint;
