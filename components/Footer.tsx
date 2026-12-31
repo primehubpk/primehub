@@ -111,7 +111,6 @@ export default function Footer() {
 
               <div className="grid grid-cols-2 gap-2">
                 <Link href="/contact" className="flex min-h-[72px] items-start gap-2 rounded-2xl border border-white/10 bg-white/5 p-3 text-[9px] font-black text-white/70 transition hover:bg-white/10"><Globe2 className="mt-0.5 h-4 w-4 shrink-0 text-[#FFB020]" /><span>Nationwide Delivery<span className="mt-1 block font-normal leading-4 text-white/45">Secure delivery across Pakistan with customer support.</span></span></Link>
->
               </div>
             </div>
           </div>
