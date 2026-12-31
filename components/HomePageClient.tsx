@@ -7,10 +7,7 @@ import HomeCollections from "@/components/home/HomeCollections";
 import { HomeProductEditProvider } from "@/components/home/HomeProductEditProvider";
 import HomeCategoryDealsLazy from "@/components/home/HomeCategoryDealsLazy";
 import HomeGlassOfferRail from "@/components/home/HomeGlassOfferRail";
-import {
-  HomePrimeSkills,
-  HomeWholesaleVideos,
-} from "@/components/home/HomeCommerceRails";
+import { HomePrimeSkills } from "@/components/home/HomeCommerceRails";
 import "./home/home.css";
 import "./home/HomeFeatureRails.css";
 import "./home/HomeCommerceRails.css";
@@ -24,7 +21,6 @@ import SkillsShowcase, {
   type PageSettings as PrimeSkillsPageSettings,
   type SkillItem,
 } from "@/components/SkillsShowcase";
-import HomePrimeFamilyLazy from "@/components/home/HomePrimeFamilyLazy";
 import Footer from "@/components/Footer";
 import {
   cacheCatalogForNavigation,
@@ -43,6 +39,7 @@ import { CATALOG_REFRESH_EVENT } from "@/lib/catalogRefreshSignal";
 import { fetchPublicStorefront, invalidatePublicStorefront } from "@/lib/storefrontClient";
 import { HomeVisitProvider } from '@/lib/useVisitProductOrder';
 import { isDedicatedDealProduct } from "@/lib/glassOffers";
+import { isWholesaleProduct } from "@/lib/wholesale";
 
 type Props = {
   visitSeed: number | null;
@@ -71,13 +68,13 @@ export default function HomePageClient({
   initialSkillsPage,
 }: Props) {
   const [selectedMaxPrice, setSelectedMaxPrice] = useState<number | null>(null);
-  const [wholesaleSelected, setWholesaleSelected] = useState(false);
   const [products, setProducts] = useState<Product[]>(initialProducts);
   const [categories, setCategories] = useState<Category[]>(initialCategories);
   const [recoveringCatalog, setRecoveringCatalog] = useState(
     initialProducts.length === 0,
   );
-  const catalogUnavailable = products.length === 0;
+  const retailProducts = useMemo(() => products.filter((product) => !isWholesaleProduct(product)), [products]);
+  const catalogUnavailable = retailProducts.length === 0;
   const lastCatalogRefreshRef = useRef(initialProducts.length > 0 ? Date.now() : 0);
   const keptHome = useKeptHomeCover();
 
@@ -250,16 +247,10 @@ export default function HomePageClient({
 
   };
 
-  const regularProducts = useMemo(() => products.filter((product) => !isDedicatedDealProduct(product, initialSettings.glassDealShowcase)), [products, initialSettings.glassDealShowcase]);
+  const regularProducts = useMemo(() => retailProducts.filter((product) => !isDedicatedDealProduct(product, initialSettings.glassDealShowcase)), [retailProducts, initialSettings.glassDealShowcase]);
 
   const selectPrice = (amount: number | null) => {
     setSelectedMaxPrice(amount);
-    setWholesaleSelected(false);
-  };
-
-  const selectWholesale = () => {
-    setSelectedMaxPrice(null);
-    setWholesaleSelected((selected) => !selected);
   };
 
   return (
@@ -278,36 +269,32 @@ export default function HomePageClient({
         <Header categories={categories} />
         <main className="home-content">
           <h1 className="sr-only">
-            PrimeHubMall — Bangles, Jewellery &amp; Wholesale Deals
+            PrimeHubMall — Bangles, Jewellery &amp; Fashion
           </h1>
           <ShoppablePlayer products={regularProducts} categories={categories} />
-          <PhotoSearch products={products} />
+          <PhotoSearch products={retailProducts} />
           <PhotoSearchBanner />
           <HomeGuideVideo mode="intro" />
           <CategorySwiper initialCategories={categories} liveUpdates={false} />
-          <HomeGlassOfferRail products={products as SharedProduct[]} />
+          <HomeGlassOfferRail products={retailProducts as SharedProduct[]} />
           {/* Buy One Get One section retired on Dec 16; those items move to Mega Deals. */}
           <NewArrivalsRail
             homeLayout
             initialProducts={regularProducts}
             liveUpdates={false}
           />
-          <HomeWholesaleVideos />
           <HomePrimeSkills initialItems={initialSkills} />
           <HomeCategoryDealsLazy products={regularProducts} categories={categories} />
           <div id="discover-deals-section">
-            {(selectedMaxPrice !== null || wholesaleSelected) && (
+            {selectedMaxPrice !== null && (
               <div className="home-filter-status">
                 <span>
-                  {wholesaleSelected
-                    ? "Wholesale products"
-                    : `Products under Rs. ${selectedMaxPrice}`}
+`Products under Rs. ${selectedMaxPrice}`
                 </span>
                 <button
                   className="home-add"
                   onClick={() => {
                     setSelectedMaxPrice(null);
-                    setWholesaleSelected(false);
                   }}
                 >
                   Clear filter
@@ -352,17 +339,11 @@ export default function HomePageClient({
               </section>
             ) : null}
           </div>
-          <div id="home-prime-family" className="scroll-mt-20">
-            <div id="prime-family-dashboard" className="scroll-mt-20">
-              <HomePrimeFamilyLazy initialSettings={initialSettings as Record<string, unknown>} />
-            </div>
-          </div>
           <HomeCollections
             products={regularProducts}
             categories={categories}
             verticalHome
             onSelect={selectPrice}
-            onWholesaleSelect={selectWholesale}
           />
           <SkillsShowcase
             embedded
@@ -371,7 +352,7 @@ export default function HomePageClient({
           />
         </main>
         <YouTubeGuide />
-        <Footer onWholesaleSelect={selectWholesale} />
+        <Footer />
       </div>
       </div>
     </HomeProductEditProvider>
