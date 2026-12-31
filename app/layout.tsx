@@ -16,7 +16,6 @@ import MetaPixelTracker from '@/components/MetaPixelTracker';
 import NativePushIdentity from '@/components/NativePushIdentity';
 import GlobalVariantSelector from '@/components/GlobalVariantSelector';
 import AdminQuickAccess from '@/components/AdminQuickAccess';
-import SalarViewportShell from '@/components/salar/SalarViewportShell';
 import { SettingsProvider } from '@/lib/useSettings';
 import { TIKTOK_PIXEL_ID } from '@/lib/tiktokConfig';
 import { storefrontImageRecoveryScript } from '@/lib/storefrontImageRecovery';
@@ -26,12 +25,12 @@ const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL;
 const BRAND_NAME = 'PrimeHubMall';
 const BRAND_ALIASES = ['Prime Hub Mall', 'PrimeHub Mall', 'Prime Hub', 'PrimeHub Deals', 'Prime Hub Deals'];
 const SITE_DESCRIPTION =
-  'Shop bangles, jewellery, watches, retail and wholesale deals at PrimeHubMall Pakistan. Discover new arrivals, special offers and nationwide delivery.';
+  'Shop bangles, jewellery, watches and fashion at PrimeHubMall Pakistan. Discover new arrivals, special offers and nationwide delivery.';
 const SOCIAL_IMAGE = 'https://images.primehubmall.com/products/1766930358870-fbc575bb0ca3.webp';
 
 export const metadata: Metadata = {
   title: {
-    default: 'PrimeHubMall | Retail & Wholesale Shopping in Pakistan',
+    default: 'PrimeHubMall | Bangles, Jewellery & Fashion in Pakistan',
     template: '%s | PrimeHubMall',
   },
   description: SITE_DESCRIPTION,
@@ -48,12 +47,10 @@ export const metadata: Metadata = {
     'PrimeHub Mall Pakistan',
     'online shopping Pakistan',
     'retail shopping Pakistan',
-    'wholesale shopping Pakistan',
-    'bangles Pakistan',
+        'bangles Pakistan',
     'jewellery Pakistan',
     'watches Pakistan',
-    'wholesale deals',
-  ],
+      ],
   alternates: { canonical: '/' },
   verification: {
     other: {
