@@ -48,30 +48,14 @@ function WhatsAppIcon() {
   );
 }
 
-export default function Footer({ onWholesaleSelect }: { onWholesaleSelect?: () => void }) {
+export default function Footer() {
   const { contact } = useSettings();
   const whatsapp = normalizeWhatsApp(contact?.whatsappNumber || '');
   const whatsappHref = whatsapp ? `https://wa.me/${whatsapp}` : '/contact';
   const displayWhatsApp = contact?.whatsappNumber?.trim() || 'WhatsApp support available';
   const address = contact?.physicalAddress?.trim() || FALLBACK_ADDRESS;
 
-  const handleWholesaleClick = () => {
-    const wholesaleCard = Array.from(document.querySelectorAll('button')).find((button) =>
-      button.textContent?.toLowerCase().includes('wholesale deals'),
-    );
-    const wholesaleAlreadyActive = wholesaleCard?.className.includes('bg-[#14140F]');
 
-    if (onWholesaleSelect && !wholesaleAlreadyActive) {
-      onWholesaleSelect();
-    }
-
-    window.setTimeout(() => {
-      const productGrid = Array.from(document.querySelectorAll('section')).find((section) =>
-        section.querySelector('h2')?.textContent?.trim().includes('Discover deals'),
-      );
-      productGrid?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }, 0);
-  };
 
   return (
     <div className="mt-10 border-t border-white/10 bg-white">
@@ -97,7 +81,7 @@ export default function Footer({ onWholesaleSelect }: { onWholesaleSelect?: () =
             <div>
               <div className="text-3xl font-black tracking-[-0.06em]">PrimeHub<span className="text-[#E1352B]">Mall</span></div>
               <div className="mt-1 text-[7px] font-black tracking-[0.3em] text-[#FFB020]">PRIME HUB DEALS</div>
-              <p className="mt-3 max-w-xs text-[11px] leading-5 text-white/55">PrimeHubMall (Prime Hub) brings retail and wholesale deals on bangles, jewellery, watches and more, with nationwide delivery.</p>
+              <p className="mt-3 max-w-xs text-[11px] leading-5 text-white/55">PrimeHubMall (Prime Hub) brings bangles, jewellery, watches and more, with nationwide delivery.</p>
             </div>
 
             <div>
@@ -127,14 +111,7 @@ export default function Footer({ onWholesaleSelect }: { onWholesaleSelect?: () =
 
               <div className="grid grid-cols-2 gap-2">
                 <Link href="/contact" className="flex min-h-[72px] items-start gap-2 rounded-2xl border border-white/10 bg-white/5 p-3 text-[9px] font-black text-white/70 transition hover:bg-white/10"><Globe2 className="mt-0.5 h-4 w-4 shrink-0 text-[#FFB020]" /><span>Nationwide Delivery<span className="mt-1 block font-normal leading-4 text-white/45">Secure delivery across Pakistan with customer support.</span></span></Link>
-                <button type="button" onClick={handleWholesaleClick} className="flex min-h-[72px] items-start gap-2 rounded-2xl border border-yellow-600/30 bg-white/5 p-3 text-left backdrop-blur-md transition hover:bg-white/[0.08] hover:border-yellow-600/40">
-                  <ShoppingBag size={14} className="mt-0.5 shrink-0 text-yellow-600/80" />
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-[9px] font-black text-white">Wholesale Deals</span>
-                    <span className="mt-1 block text-[8px] font-normal leading-4 text-white/60">Bulk orders for businesses. Get special pricing on large quantities.</span>
-                  </span>
-                  <ArrowUpRight size={11} className="mt-0.5 shrink-0 text-white/40" />
-                </button>
+>
               </div>
             </div>
           </div>
