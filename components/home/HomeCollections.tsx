@@ -599,12 +599,11 @@ export default function HomeCollections({
   const saleSectionRef = useRef<HTMLElement>(null);
   const [category, setCategory] = useState("all");
   const [maxPrice, setMaxPrice] = useState("all");
-  const [wholesaleOnly, setWholesaleOnly] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
   // Filters start closed on the homepage (the "Shop By" button opens them) so products show first.
   const [inlineFiltersOpen, setInlineFiltersOpen] = useState(!verticalHome);
   const [onlyDeals, setOnlyDeals] = useState(false);
-  const clearAll = () => { setCategory("all"); setMaxPrice("all"); setWholesaleOnly(false); setOnlyDeals(false); };
+  const clearAll = () => { setCategory("all"); setMaxPrice("all"); setOnlyDeals(false); };
   const moveHomeSale = (direction: number, anchor?: string) => {
     const frame = anchor ? document.getElementById(anchor) : saleSectionRef.current;
     const rail = frame?.querySelector<HTMLElement>('.home-sale-products');
@@ -647,9 +646,9 @@ export default function HomeCollections({
         ] : []),
       ]
     : activeBuckets;
-  const visibleBuckets = verticalHome ? buckets.filter(bucket => wholesaleOnly ? isWholesalePriceBucket(bucket) : maxPrice !== "all" ? !isWholesalePriceBucket(bucket) && Number(bucket.amount) === Number(maxPrice) : true) : buckets;
-  const productCount = catalog.filter(product => wholesaleOnly ? isWholesaleProduct(product) : maxPrice === "all" || (!isWholesaleProduct(product) && matchesSaleMelaBucket(homePrice(product), Number(maxPrice)))).length;
-  const panelProps = { categories, category, setCategory, maxPrice, setMaxPrice, onlyDeals, setOnlyDeals, wholesaleOnly, setWholesaleOnly, clearAll, productCount };
+  const visibleBuckets = verticalHome ? buckets.filter(bucket => maxPrice !== "all" ? Number(bucket.amount) === Number(maxPrice) : true) : buckets;
+  const productCount = catalog.filter(product => maxPrice === "all" || matchesSaleMelaBucket(homePrice(product), Number(maxPrice))).length;
+  const panelProps = { categories, category, setCategory, maxPrice, setMaxPrice, onlyDeals, setOnlyDeals, clearAll, productCount };
   const kidsPacks = packs.filter(isKidsWholesaleProduct);
   const regularPacks = packs.filter((product) => !isKidsWholesaleProduct(product));
 
@@ -691,7 +690,7 @@ export default function HomeCollections({
                       : matchesPriceBucket(price, buckets, amount);
                   }),
                 );
-            if (verticalHome && bucketIndex !== 0 && (category !== "all" || maxPrice !== "all" || wholesaleOnly) && baseMatches.length === 0) return null;
+            if (verticalHome && bucketIndex !== 0 && (category !== "all" || maxPrice !== "all") && baseMatches.length === 0) return null;
             const matches = verticalHome
               // Include all products in each range: Rs. 1–98 were previously
               // dropped by the horizontal-only exact-price ordering helper.
