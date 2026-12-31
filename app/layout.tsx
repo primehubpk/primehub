@@ -72,7 +72,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'PrimeHubMall | Retail & Wholesale Shopping in Pakistan',
+    title: 'PrimeHubMall | Bangles, Jewellery & Fashion in Pakistan',
     description: SITE_DESCRIPTION,
     images: [SOCIAL_IMAGE],
   },
