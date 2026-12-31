@@ -4,11 +4,12 @@ import { useEffect, useMemo, useState } from 'react';
 import { onSnapshot } from 'firebase/firestore';
 import { Eye, EyeOff, ImagePlus, Loader2, PackageSearch, Pencil, Save, Search, Star, Trash2 } from 'lucide-react';
 import { productMatchesCategory } from '@/lib/categoryUtils';
-import { isWholesalePriceBucket, sortPriceBuckets } from '@/lib/priceBucketUtils';
+import { sortPriceBuckets } from '@/lib/priceBucketUtils';
 import type { PriceBucket } from '@/lib/types';
 import { isWholesaleProduct } from '@/lib/wholesale';
 import {
   adminCollection,
+  getAdminDocument,
   deleteAdminDocument,
   deleteAdminCategoryCascade,
   previewAdminCategoryDeletion,
@@ -20,6 +21,7 @@ import {
   type Product,
 } from './shared';
 import { imageOf, slugify } from './products/ProductTypes';
+import { DEFAULT_BUCKETS } from './settings/SiteSettingsTypes';
 
 type VariantDraft = {
   id: string;
@@ -358,7 +360,6 @@ export default function BulkProductEditor() {
   const [query, setQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('all');
   const [priceBucketFilter, setPriceBucketFilter] = useState('all');
-  const [wholesaleFilter, setWholesaleFilter] = useState<'all' | 'true' | 'false'>('all');
   const [changedDrafts, setChangedDrafts] = useState<Record<string, ProductDraft>>({});
   const [busy, setBusy] = useState(false);
   const [deletingId, setDeletingId] = useState('');
@@ -379,15 +380,20 @@ export default function BulkProductEditor() {
     error => setMessage(`Categories could not load: ${error.message}`),
   ), []);
 
-  useEffect(() => onSnapshot(
-    adminCollection('settings'),
-    snapshot => {
-      const settings = snapshot.docs.find(item => item.id === 'main')?.data();
-      const buckets = Array.isArray(settings?.priceBuckets) ? settings.priceBuckets as PriceBucket[] : [];
-      setPriceBuckets(sortPriceBuckets(buckets.filter(bucket => bucket.active !== false)));
-    },
-    error => setMessage(`Price buckets could not load: ${error.message}`),
-  ), []);
+  useEffect(() => {
+    let active = true;
+    void getAdminDocument('settings', 'main').then(snapshot => {
+      if (!active) return;
+      const settings = snapshot.data() || {};
+      const configured = Array.isArray(settings.priceBuckets) && settings.priceBuckets.length
+        ? settings.priceBuckets as PriceBucket[]
+        : DEFAULT_BUCKETS;
+      setPriceBuckets(sortPriceBuckets(configured.filter(bucket => bucket.active !== false)));
+    }).catch(error => {
+      if (active) setMessage(`Price buckets could not load: ${error instanceof Error ? error.message : 'Admin settings are unavailable.'}`);
+    });
+    return () => { active = false; };
+  }, []);
 
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase();
@@ -401,14 +407,14 @@ export default function BulkProductEditor() {
           || assignedBuckets.includes(priceBucketFilter)
           || Boolean(selectedBucket && isWholesalePriceBucket(selectedBucket) && isWholesaleProduct(product));
         const wholesale = isWholesaleProduct(product);
-        const matchesWholesale = wholesaleFilter === 'all' || wholesale === (wholesaleFilter === 'true');
-        return matchesSearch && matchesCategory && matchesBucket && matchesWholesale;
+        const matchesRetail = !isWholesaleProduct(product);
+        return matchesSearch && matchesCategory && matchesBucket && matchesRetail;
       })
       .sort((a, b) => {
         const byCreated = productCreatedTime(b) - productCreatedTime(a);
         return byCreated || String(b.id).localeCompare(String(a.id));
       });
-  }, [products, categories, priceBuckets, query, categoryFilter, priceBucketFilter, wholesaleFilter]);
+  }, [products, categories, priceBuckets, query, categoryFilter, priceBucketFilter]);
 
   const changedCount = Object.keys(changedDrafts).length;
 
@@ -548,7 +554,7 @@ export default function BulkProductEditor() {
     {message && <div role="status" className="mt-4 rounded-xl bg-white p-3 text-xs font-bold text-black/65 shadow-sm">{message}</div>}
 
     <div className="mt-5 rounded-3xl bg-white p-4 shadow-sm">
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-[1fr_210px_210px_170px]">
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-[1fr_210px_210px]">
         <label className="flex items-center gap-2 rounded-xl bg-[#F4F4F1] px-3"><Search size={15}/><input value={query} onChange={event => setQuery(event.target.value)} placeholder="Search product name" className="w-full bg-transparent py-3 text-sm outline-none"/></label>
         <select value={categoryFilter} onChange={event => setCategoryFilter(event.target.value)} className="rounded-xl bg-[#F4F4F1] px-3 py-3 text-sm font-bold"><option value="all">All categories</option>{categories.map(category => <option key={category.id} value={category.id}>{category.title}</option>)}</select>
         <select value={priceBucketFilter} onChange={event => setPriceBucketFilter(event.target.value)} className="rounded-xl bg-[#F4F4F1] px-3 py-3 text-sm font-bold"><option value="all">All price buckets</option>{priceBuckets.map(bucket => <option key={bucket.id} value={bucket.id}>{bucket.title}</option>)}</select>
@@ -951,11 +957,10 @@ function EditableProductRow({ product, draft, categories, priceBuckets, disabled
 
     <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-black/5 pt-3 text-[10px] font-bold">
       <label className="flex items-center gap-2"><input disabled={disabled} type="checkbox" checked={draft.published} onChange={event => onChange({ ...draft, published: event.target.checked })} className="accent-[#0F6A5F]"/>Published</label>
-      <label className="flex items-center gap-2"><input disabled={disabled} type="checkbox" checked={draft.isWholesale} onChange={event => { const enabled = event.target.checked; const wholesaleIds = new Set(priceBuckets.filter(isWholesalePriceBucket).map(bucket => bucket.id)); onChange({ ...draft, isWholesale: enabled, priceBucketIds: enabled ? Array.from(new Set([...draft.priceBucketIds, ...wholesaleIds])) : draft.priceBucketIds.filter(id => !wholesaleIds.has(id)) }); }} className="accent-[#E1352B]"/>Wholesale</label>
     </div>
 
     {rowMessage && <p className="mt-2 text-[9px] font-bold text-[#0F6A5F]">{rowMessage}</p>}
 
-    {priceBuckets.length > 0 && <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-black/5 pt-3"><span className="mr-1 text-[8px] font-black uppercase tracking-wider text-black/35">Price buckets</span>{priceBuckets.map(bucket => <label key={bucket.id} className={`flex cursor-pointer items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[9px] font-bold ${draft.priceBucketIds.includes(bucket.id) ? 'bg-[#0F6A5F] text-white' : 'bg-[#F4F4F1] text-black/55'}`}><input disabled={disabled} type="checkbox" checked={draft.priceBucketIds.includes(bucket.id)} onChange={event => { const enabled = event.target.checked; onChange({ ...draft, priceBucketIds: enabled ? Array.from(new Set([...draft.priceBucketIds, bucket.id])) : draft.priceBucketIds.filter(id => id !== bucket.id), ...(isWholesalePriceBucket(bucket) ? { isWholesale: enabled } : {}) }); }} className="h-3 w-3"/>{bucket.title}</label>)}</div>}
+    {priceBuckets.length > 0 && <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-black/5 pt-3"><span className="mr-1 text-[8px] font-black uppercase tracking-wider text-black/35">Price buckets</span>{priceBuckets.map(bucket => <label key={bucket.id} className={`flex cursor-pointer items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[9px] font-bold ${draft.priceBucketIds.includes(bucket.id) ? 'bg-[#0F6A5F] text-white' : 'bg-[#F4F4F1] text-black/55'}`}><input disabled={disabled} type="checkbox" checked={draft.priceBucketIds.includes(bucket.id)} onChange={event => { const enabled = event.target.checked; onChange({ ...draft, priceBucketIds: enabled ? Array.from(new Set([...draft.priceBucketIds, bucket.id])) : draft.priceBucketIds.filter(id => id !== bucket.id) }); }} className="h-3 w-3"/>{bucket.title}</label>)}</div>}
   </article>;
 }
