@@ -402,11 +402,7 @@ export default function BulkProductEditor() {
         const matchesSearch = !needle || `${product.title || ''} ${product.category || ''}`.toLowerCase().includes(needle);
         const matchesCategory = productMatchesCategory(categoryFilter, product, categories);
         const assignedBuckets = Array.isArray(product.priceBucketIds) ? product.priceBucketIds.map(String) : [];
-        const selectedBucket = priceBuckets.find(bucket => bucket.id === priceBucketFilter);
-        const matchesBucket = priceBucketFilter === 'all'
-          || assignedBuckets.includes(priceBucketFilter)
-          || Boolean(selectedBucket && isWholesalePriceBucket(selectedBucket) && isWholesaleProduct(product));
-        const wholesale = isWholesaleProduct(product);
+        const matchesBucket = priceBucketFilter === 'all' || assignedBuckets.includes(priceBucketFilter);
         const matchesRetail = !isWholesaleProduct(product);
         return matchesSearch && matchesCategory && matchesBucket && matchesRetail;
       })
