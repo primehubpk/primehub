@@ -3,15 +3,17 @@
  * 4 KB). Returns null when the phone has no WebGL; the stand then works without it.
  */
 const COLORS: Array<[number, number, number, number]> = [
-  // r, g, b, glitter
+  // r, g, b, how much it looks like cut gold
   [0.88, 0.68, 0.31, 1],
-  [0.83, 0.08, 0.36, 0.25],
+  [0.84, 0.08, 0.37, 0],
   [0.88, 0.68, 0.31, 1],
-  [0.05, 0.55, 0.42, 0.25],
+  [0.05, 0.56, 0.43, 0],
+  [0.88, 0.68, 0.31, 1],
+  [0.36, 0.26, 0.8, 0],
   [0.88, 0.68, 0.31, 1],
 ];
-const AROUND = 128;
-const TUBE = 14;
+const AROUND = 220;
+const TUBE = 22;
 
 const VERTEX = `
 attribute vec2 a;
@@ -31,26 +33,27 @@ void main() {
 }`;
 
 const FRAGMENT = `
-precision mediump float;
+precision highp float;
 uniform vec4 color;
 varying vec3 n, v; varying vec2 uv;
-float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5); }
 void main() {
-  vec3 N = normalize(n), V = normalize(v);
+  // Gold is cut in fine slanting lines; glass is plain. Both use smooth waves, so there are no hard blocks.
+  float wave = sin(uv.x * 90. + uv.y * 2.);
+  vec3 N = normalize(n + color.a * .22 * wave * normalize(cross(n, vec3(0., 1., .01))));
+  vec3 V = normalize(v);
   float face = max(dot(N, V), 0.);
-  float edge = pow(1. - face, 2.4);
-  vec3 H1 = normalize(V + normalize(vec3(-.5, .9, .6)));
-  vec3 H2 = normalize(V + normalize(vec3(.8, .3, .7)));
-  float shine = pow(max(dot(N, H1), 0.), 70.) + .55 * pow(max(dot(N, H2), 0.), 36.);
-  float band = smoothstep(.35, .8, N.y) * .28;
-  vec2 cell = floor(vec2(uv.x * 46., uv.y * 5.));
-  float spark = step(.86, hash(cell)) * pow(max(dot(N, H1), 0.), 6.) * color.a;
-  float cut = color.a * .16 * sin(uv.x * 92.);
-  vec3 c = color.rgb * (.34 + .62 * face + cut) + color.rgb * edge * .7 + vec3(1., .95, .9) * (shine + band * .6 + spark * 1.4);
+  float edge = pow(1. - face, 2.2);
+  vec3 H1 = normalize(V + normalize(vec3(-.45, .8, .75)));
+  vec3 H2 = normalize(V + normalize(vec3(.75, .25, .8)));
+  float shine = pow(max(dot(N, H1), 0.), mix(90., 34., color.a)) * mix(1., .75, color.a) + .45 * pow(max(dot(N, H2), 0.), 30.);
+  float soft = smoothstep(.1, 1., N.y) * .16;
+  vec3 c = color.rgb * (.3 + .66 * face) + color.rgb * edge * .55 + vec3(1., .95, .9) * (shine + soft);
   gl_FragColor = vec4(c, 1.);
 }`;
 
-export type Glass = { draw: (yaw: number, pitch: number) => void; resize: () => void; destroy: () => void };
+/** Everything is given in pixels of the stage, so the hoop always lines up with the photos. */
+export type Pose = { yaw: number; pitch: number; radius: number; centerY: number };
+export type Glass = { draw: (pose: Pose) => void; resize: () => void; destroy: () => void };
 
 export function createGlass(canvas: HTMLCanvasElement): Glass | null {
   const gl = canvas.getContext('webgl', { alpha: true, antialias: true, premultipliedAlpha: false, powerPreference: 'low-power' });
@@ -99,23 +102,20 @@ export function createGlass(canvas: HTMLCanvasElement): Glass | null {
     gl!.viewport(0, 0, canvas.width, canvas.height);
   }
 
-  function draw(yaw: number, pitch: number) {
-    if (!gl || gl.isContextLost()) return;
-    const aspect = canvas.width / Math.max(1, canvas.height);
-    // The stack always spans the same share of the width, on a phone and on a wide screen.
-    const ring = Math.min(aspect * 0.78, 1.12);
+  function draw({ yaw, pitch, radius, centerY }: Pose) {
+    if (!gl || gl.isContextLost() || !canvas.clientHeight) return;
+    const half = canvas.clientHeight / 2;
+    const ring = radius / half;
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    gl.uniform1f(spot.aspect, aspect);
+    gl.uniform1f(spot.aspect, canvas.width / canvas.height);
     gl.uniform1f(spot.pitch, pitch);
-    // Tipped over, the stack moves to the middle so it stays whole on the screen.
-    gl.uniform1f(spot.lift, -0.46 + 0.42 * Math.min(1, Math.abs(Math.sin(pitch - 0.2)) * 1.25));
-    COLORS.forEach(([r, g, b, glitter], i) => {
-      const thin = glitter === 1;
-      gl.uniform1f(spot.yaw, yaw * (i % 2 ? 1 : 0.92) + i);
-      gl.uniform1f(spot.ring, ring * (1 - (i % 2) * 0.012));
-      gl.uniform1f(spot.tube, thin ? 0.02 : 0.034);
-      gl.uniform1f(spot.y, -0.04 - i * 0.056);
-      gl.uniform4f(spot.color, r, g, b, glitter);
+    gl.uniform1f(spot.lift, 1 - centerY / half);
+    COLORS.forEach(([r, g, b, gold], i) => {
+      gl.uniform1f(spot.yaw, yaw * (i % 2 ? 1 : 0.9) + i);
+      gl.uniform1f(spot.ring, ring);
+      gl.uniform1f(spot.tube, ring * (gold ? 0.026 : 0.044));
+      gl.uniform1f(spot.y, ring * 0.078 * (i - (COLORS.length - 1) / 2));
+      gl.uniform4f(spot.color, r, g, b, gold);
       gl.drawElements(gl.TRIANGLES, index.length, gl.UNSIGNED_SHORT, 0);
     });
   }

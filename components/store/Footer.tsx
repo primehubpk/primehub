@@ -6,6 +6,7 @@ import Logo from './Logo';
 
 const HELP = [
   { href: '/track', label: 'Order track karein' },
+  { href: '/skills', label: 'Prime Skills' },
   { href: '/return-policy', label: 'Wapsi aur toot phoot' },
   { href: '/contact', label: 'Raabta' },
   { href: '/terms', label: 'Terms' },
@@ -14,7 +15,7 @@ const HELP = [
 
 export default function Footer({ settings, categories }: { settings: Settings; categories: Category[] }) {
   return (
-    <footer className="on-plum mt-16 bg-plum pb-[calc(var(--nav-h)+var(--safe-b)+1.5rem)] text-white md:pb-10">
+    <footer className="on-plum mt-16 bg-plum pb-[calc(var(--nav-h)+var(--safe-b)+2.25rem)] text-white md:pb-10">
       <div className="wrap grid gap-10 pt-12 md:grid-cols-[1.4fr_1fr_1fr]">
         <div>
           <Urdu word="khanak" label="Choorion ki khanak" className="h-16 text-gold" />

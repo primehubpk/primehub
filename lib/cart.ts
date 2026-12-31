@@ -19,27 +19,31 @@ type CartState = {
 
 export const useCart = create<CartState>()(persist((set) => ({
   lines: [],
-  add: (card, option, note, qty = 1) => set((state) => {
-    const line: SavedLine = {
-      id: card.id,
-      color: option?.color ?? '',
-      size: option?.size ?? '',
-      qty,
-      title: card.title,
-      price: option?.price ?? card.price,
-      photo: option?.photo || card.photo,
-      ratio: card.ratio,
-      short: option?.short ?? '',
-      note,
-    };
-    const key = lineKey(line);
-    const old = state.lines.find((item) => lineKey(item) === key);
-    return {
-      lines: old
-        ? state.lines.map((item) => (item === old ? { ...line, qty: Math.min(50, old.qty + qty) } : item))
-        : [...state.lines, line],
-    };
-  }),
+  add: (card, option, note, qty = 1) => {
+    // A very quick first tap must not write over a cart that is still being read.
+    if (!useCart.persist.hasHydrated()) void useCart.persist.rehydrate();
+    set((state) => {
+      const line: SavedLine = {
+        id: card.id,
+        color: option?.color ?? '',
+        size: option?.size ?? '',
+        qty,
+        title: card.title,
+        price: option?.price ?? card.price,
+        photo: option?.photo || card.photo,
+        ratio: card.ratio,
+        short: option?.short ?? '',
+        note,
+      };
+      const key = lineKey(line);
+      const old = state.lines.find((item) => lineKey(item) === key);
+      return {
+        lines: old
+          ? state.lines.map((item) => (item === old ? { ...line, qty: Math.min(50, old.qty + qty) } : item))
+          : [...state.lines, line],
+      };
+    });
+  },
   setQty: (key, qty) => set((state) => ({
     lines: qty < 1
       ? state.lines.filter((line) => lineKey(line) !== key)

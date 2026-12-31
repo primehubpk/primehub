@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Camera, Search, ShoppingBag } from 'lucide-react';
+import { Camera, Heart, Search, ShoppingBag } from 'lucide-react';
 import { pieces, useCart } from '@/lib/cart';
 import { useUi } from '@/lib/ui';
 import Logo from './Logo';
@@ -11,6 +11,7 @@ const LINKS = [
   { href: '/shop', label: 'Sab cheezein' },
   { href: '/deals', label: 'Mega Deals' },
   { href: '/dekhein', label: 'Dekhein' },
+  { href: '/skills', label: 'Prime Skills' },
   { href: '/track', label: 'Order track' },
 ];
 
@@ -29,8 +30,9 @@ export default function Header({ announcement }: { announcement: string }) {
             ))}
           </nav>
           <Link href="/shop?search=1" aria-label="Search karein" className="grid size-11 place-items-center rounded-full hover:bg-white/10"><Search size={22} aria-hidden="true" /></Link>
-          <button type="button" onClick={() => useUi.getState().setPhotoSearch(true)} aria-label="Photo se dhoondein" className="grid size-11 place-items-center rounded-full hover:bg-white/10"><Camera size={22} aria-hidden="true" /></button>
-          <Link href="/cart" aria-label={`Cart, ${count} cheezein`} className="relative hidden size-11 place-items-center rounded-full hover:bg-white/10 md:grid">
+          <button type="button" onClick={() => useUi.getState().setPhotoSearch(true)} aria-label="Photo se dhoondein" className="hidden size-11 place-items-center rounded-full hover:bg-white/10 md:grid"><Camera size={22} aria-hidden="true" /></button>
+          <Link href="/pasand" aria-label="Pasand" className="grid size-11 place-items-center rounded-full hover:bg-white/10"><Heart size={22} aria-hidden="true" /></Link>
+          <Link href="/cart" aria-label={`Cart, ${count} cheezein`} className="relative grid size-11 place-items-center rounded-full hover:bg-white/10">
             <ShoppingBag size={22} aria-hidden="true" />
             {count > 0 && <span key={count} className="pop absolute right-0 top-0 grid h-5 min-w-5 place-items-center rounded-full bg-rani px-1 text-xs font-bold">{count}</span>}
           </Link>

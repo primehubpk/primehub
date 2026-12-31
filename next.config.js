@@ -2,6 +2,7 @@
 const moved = [
   ['/new-arrivals', '/shop'],
   ['/category', '/shop'],
+  ['/skills/:id', '/skills'],
   ['/checkout', '/cart'],
   ['/orders', '/track'],
   ['/weekly-deals', '/deals'],
@@ -39,7 +40,7 @@ module.exports = {
           { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
         ],
       },
-      { source: '/icons/:path*', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] },
+      { source: '/:folder(icons|art)/:path*', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] },
       { source: '/visual-search/:path(lib|model)/:rest*', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] },
       { source: '/sw.js', headers: [{ key: 'Cache-Control', value: 'no-cache, no-store, must-revalidate' }] },
       { source: '/.well-known/assetlinks.json', headers: [{ key: 'Content-Type', value: 'application/json' }] },

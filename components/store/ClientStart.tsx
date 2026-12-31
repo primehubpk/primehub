@@ -3,6 +3,7 @@
 import { usePathname } from 'next/navigation';
 import { useEffect } from 'react';
 import { useCart } from '@/lib/cart';
+import { useMine } from '@/lib/mine';
 import { META_PIXEL_ID, TIKTOK_PIXEL_ID } from '@/lib/track';
 import { useUi } from '@/lib/ui';
 
@@ -12,6 +13,7 @@ export default function ClientStart() {
 
   useEffect(() => {
     void useCart.persist.rehydrate();
+    void useMine.persist.rehydrate();
     if (process.env.NODE_ENV === 'production' && 'serviceWorker' in navigator) {
       navigator.serviceWorker.register('/sw.js').catch(() => undefined);
     }

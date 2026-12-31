@@ -1,15 +1,18 @@
 'use client';
 
 import Link from 'next/link';
+import { Check, Ruler } from 'lucide-react';
 import { useState } from 'react';
-import { ALL_SIZES, sizeInfo } from '@/lib/sizes';
-
-/** Inner width of each bangle in millimetres. Sizes are inches and sixteenths: 2.6 is 2 6/16", kids 8 is 1 8/16". */
-const WIDTH_MM: Record<string, number> = { '8': 38.1, '10': 41.3, '12': 44.5, '2.2': 54, '2.4': 57.2, '2.6': 60.3, '2.8': 63.5 };
+import { useMine } from '@/lib/mine';
+import { ALL_SIZES, sizeInfo, WIDTH_MM } from '@/lib/sizes';
+import Measure from './Measure';
 
 /** Bangles drawn inside one another at their true proportions; a tap lights one up. */
 export default function SizeFinder({ counts }: { counts: Record<string, number> }) {
-  const [size, setSize] = useState('2.6');
+  const mine = useMine((state) => state.size);
+  const [picked, setSize] = useState('');
+  const [measuring, setMeasuring] = useState(false);
+  const size = picked || mine || '2.6';
   const info = sizeInfo(size);
   const scale = 100 / 72;
   return (
@@ -17,7 +20,8 @@ export default function SizeFinder({ counts }: { counts: Record<string, number> 
       <div className="grid items-center gap-6 md:grid-cols-2 md:gap-12">
         <div>
           <h2 id="size-heading" className="heading">Apna size pehchanein</h2>
-          <p className="mt-2 max-w-md text-muted">Ghar ki koi choori scale par rakhein aur andar ki chaurai naapein. Neeche wohi number chunein.</p>
+          <p className="mt-2 max-w-md text-muted">Ghar ki koi choori phone par rakhein, size khud nikal aayega. Phir har cheez par wohi size chuna hua milega.</p>
+          <button type="button" onClick={() => setMeasuring(true)} className="btn-rani mt-4"><Ruler size={20} aria-hidden="true" /> Phone par choori naapein</button>
           <div role="radiogroup" aria-label="Size" className="mt-5 grid grid-cols-4 gap-2 sm:max-w-md">
             {ALL_SIZES.map((item) => (
               <button key={item} type="button" role="radio" aria-checked={item === size} onClick={() => setSize(item)} className={`chip px-2 ${item === size ? 'border-rani bg-rani text-white' : 'border-ink/25 bg-white hover:border-ink'}`}>{item}</button>
@@ -38,10 +42,14 @@ export default function SizeFinder({ counts }: { counts: Record<string, number> 
           <div className="text-center sm:text-left md:text-center lg:text-left" aria-live="polite">
             <p className="font-display text-4xl">{size}</p>
             <p className="mt-1 text-lg">{info.hint}</p>
-            <Link href={`/shop?size=${size}`} className="btn-plum mt-4">{counts[size] ?? 0} cheezein dekhein</Link>
+            <div className="mt-4 flex flex-wrap justify-center gap-2 sm:justify-start md:justify-center lg:justify-start">
+              <Link href={`/shop?size=${size}`} className="btn-plum">{counts[size] ?? 0} cheezein dekhein</Link>
+              <button type="button" aria-pressed={mine === size} onClick={() => useMine.getState().setSize(mine === size ? '' : size)} className={`btn border ${mine === size ? 'border-leaf bg-leaf-wash text-leaf' : 'border-ink/20 bg-white'}`}>{mine === size ? <><Check size={18} aria-hidden="true" /> Mera size</> : 'Ye mera size hai'}</button>
+            </div>
           </div>
         </div>
       </div>
+      {measuring && <Measure onClose={() => setMeasuring(false)} onSize={setSize} />}
     </section>
   );
 }

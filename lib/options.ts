@@ -26,11 +26,13 @@ export function choices(options: Option[]): Choice[] {
 }
 
 /**
- * What is already chosen when a product opens: the only option, or the first design when each
- * design has just one size. With several sizes nothing is guessed, the customer picks.
+ * What is already chosen when a product opens: the only option, the first design when each design
+ * has just one size, or the size the customer saved as her own. Otherwise nothing is guessed.
  */
-export function firstOption(options: Option[]): Option | null {
+export function firstOption(options: Option[], mySize = ''): Option | null {
   if (options.length === 1) return options[0];
+  const mine = options.filter((option) => option.short === mySize && option.stock > 0);
+  if (mySize && mine.length === 1) return mine[0];
   return choices(options).every((choice) => choice.options.length === 1) ? options.find((option) => option.stock > 0) ?? null : null;
 }
 

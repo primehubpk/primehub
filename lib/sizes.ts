@@ -14,6 +14,9 @@ const KNOWN: Record<string, { hint: string; order: number }> = {
   '12': { hint: 'Bachi 5 se 8 saal', order: 3 },
 };
 
+/** Inner width of each bangle in millimetres. Sizes are inches and sixteenths: 2.6 is 2 6/16", kids 8 is 1 8/16". */
+export const WIDTH_MM: Record<string, number> = { '8': 38.1, '10': 41.3, '12': 44.5, '2.2': 54, '2.4': 57.2, '2.6': 60.3, '2.8': 63.5 };
+
 export const LADIES_SIZES = ['2.2', '2.4', '2.6', '2.8'];
 export const KIDS_SIZES = ['8', '10', '12'];
 export const ALL_SIZES = [...KIDS_SIZES, ...LADIES_SIZES];

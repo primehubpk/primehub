@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { ShoppingBag } from 'lucide-react';
 import type { Card } from '@/lib/types';
 import { quickAdd } from '@/lib/ui';
+import Heart from './Heart';
 import Photo from './Photo';
 import Price from './Price';
 
@@ -15,12 +16,13 @@ export const photoRows = (ratio: number) => Math.round(40 / ratio);
 export default function ProductCard({ card, eager = false }: { card: Card; eager?: boolean }) {
   const gone = card.stock < 1;
   return (
-    <article className="flex h-full flex-col">
+    <article className="relative flex h-full flex-col">
       <Link href={productPath(card.id)} prefetch={false} className="relative block overflow-hidden rounded-xl">
         <Photo src={card.photo} alt={card.title} ratio={card.ratio} eager={eager} />
         {card.deal && <span className="absolute left-0 top-3 rounded-r-full bg-rani py-1 pl-2.5 pr-3 text-xs font-bold text-white">Mega Deal</span>}
         {gone && <span className="absolute inset-x-0 bottom-0 bg-ink/80 py-1.5 text-center text-sm font-bold text-white">Khatam ho gayi</span>}
       </Link>
+      <Heart id={card.id} title={card.title} className="absolute right-0.5 top-0.5 text-ink [&>svg]:box-content [&>svg]:rounded-full [&>svg]:bg-white/90 [&>svg]:p-[7px]" />
       <div className="flex min-h-0 flex-1 items-start gap-2 pt-2">
         <div className="min-w-0 flex-1">
           <Price price={card.price} was={card.was} />

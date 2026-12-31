@@ -4,11 +4,12 @@ import Link from 'next/link';
 import { ChevronDown, ChevronUp, Music2, Share2, ShoppingBag, VolumeX } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { StandGroup } from '@/components/stand/Stand';
-import { firstOption } from '@/lib/options';
-import type { Card, Option } from '@/lib/types';
+import type { Card } from '@/lib/types';
 import { addToCart } from '@/lib/ui';
+import Heart from './Heart';
 import OptionPicker from './OptionPicker';
 import Photo from './Photo';
+import { useChosen } from './useChosen';
 import Price from './Price';
 import { productPath } from './ProductCard';
 
@@ -27,7 +28,7 @@ export default function Player({ groups }: { groups: StandGroup[] }) {
 
   if (!group) return <p className="wrap py-20 text-center text-muted">Abhi kuch dikhane ko nahi. Thori der mein aayein.</p>;
   return (
-    <section aria-label="Dekhein" className="on-plum relative flex h-[calc(100dvh-56px-var(--nav-h)-var(--safe-b))] flex-col bg-plum text-white md:h-[calc(100dvh-72px)]">
+    <section aria-label="Dekhein" className="on-plum relative flex h-[calc(100dvh-56px)] pb-[calc(var(--nav-h)+var(--safe-b)+10px)] flex-col bg-plum text-white md:h-[calc(100dvh-72px)] md:pb-0">
       <h1 className="sr-only">Dekhein aur chunein</h1>
       <div className="flex items-center gap-2 py-2 pr-2">
         <div role="tablist" aria-label="Kis qism ki" className="no-bar flex flex-1 gap-2 overflow-x-auto pl-4 md:justify-center">
@@ -49,7 +50,7 @@ export default function Player({ groups }: { groups: StandGroup[] }) {
 }
 
 function Slide({ card, eager }: { card: Card; eager: boolean }) {
-  const [option, setOption] = useState<Option | null>(() => firstOption(card.options));
+  const [option, setOption] = useChosen(card.options);
   const [missing, setMissing] = useState(false);
 
   const share = async () => {
@@ -71,6 +72,7 @@ function Slide({ card, eager }: { card: Card; eager: boolean }) {
             <h2 className="line-clamp-2 leading-snug text-white/90">{card.title}</h2>
             <div className="mt-1"><Price price={option?.price ?? card.price} was={card.was} size="lg" dark /></div>
           </div>
+          <Heart id={card.id} title={card.title} className="border border-white/30" />
           <button type="button" onClick={share} aria-label="Kisi ko bhejein" className="grid size-11 shrink-0 place-items-center rounded-full border border-white/30"><Share2 size={19} aria-hidden="true" /></button>
         </div>
         {card.options.length > 1 && <div className="mt-3"><OptionPicker options={card.options} value={option} missing={missing} dark onChange={(next) => { setOption(next); setMissing(false); }} /></div>}

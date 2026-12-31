@@ -3,11 +3,11 @@
 import Link from 'next/link';
 import { ShoppingBag } from 'lucide-react';
 import { useState } from 'react';
-import { firstOption } from '@/lib/options';
-import type { Card, Option } from '@/lib/types';
+import type { Card } from '@/lib/types';
 import { addToCart, useUi } from '@/lib/ui';
 import OptionPicker from './OptionPicker';
 import Photo from './Photo';
+import { useChosen } from './useChosen';
 import Price from './Price';
 import { productPath } from './ProductCard';
 import Sheet from './Sheet';
@@ -20,7 +20,7 @@ export default function AddSheet() {
 
 function Picker({ card }: { card: Card }) {
   const close = () => useUi.getState().pick(null);
-  const [option, setOption] = useState<Option | null>(() => firstOption(card.options));
+  const [option, setOption] = useChosen(card.options);
   const [missing, setMissing] = useState(false);
   return (
     <Sheet

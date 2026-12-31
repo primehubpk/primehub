@@ -9,6 +9,7 @@ import { CITIES } from '@/lib/cities';
 import { deliveryFor } from '@/lib/delivery';
 import { pakMobile, rupees, whatsappLink } from '@/lib/text';
 import { track } from '@/lib/track';
+import AddOns from './AddOns';
 import BangleMeter from './BangleMeter';
 import Photo from './Photo';
 import { productPath } from './ProductCard';
@@ -126,8 +127,8 @@ function Order({ lines, onDone }: { lines: SavedLine[]; onDone: (order: Done) =>
   const message = ['Assalam o Alaikum, ye order karna hai:', ...lines.map((line) => `${line.qty} x ${line.title}${line.note ? ` (${line.note})` : ''} ${rupees(line.price)}`), `Total ${rupees(total)}`].join('\n');
 
   return (
-    <form ref={form} onSubmit={submit} noValidate className="wrap grid gap-8 pb-28 pt-6 md:grid-cols-[1.1fr_1fr] md:gap-14 md:pb-0 md:pt-10">
-      <section aria-labelledby="cart">
+    <form ref={form} onSubmit={submit} noValidate className="wrap grid gap-8 pb-4 pt-6 md:grid-cols-[1.1fr_1fr] md:gap-14 md:pb-0 md:pt-10">
+      <section aria-labelledby="cart" className="min-w-0">
         <h1 id="cart" className="heading">Cart</h1>
         <div className="mt-4 rounded-2xl bg-white p-4 ring-1 ring-line">{pickup ? <p className="font-bold text-leaf">Dukaan se lene par delivery ka kharcha nahi.</p> : <BangleMeter pieces={count} rule={delivery} />}</div>
         <ul className="mt-2 divide-y divide-line">
@@ -154,9 +155,10 @@ function Order({ lines, onDone }: { lines: SavedLine[]; onDone: (order: Done) =>
           })}
         </ul>
         <Link href="/shop" className="btn-line mt-2 w-full md:w-auto">Aur cheezein dekhein</Link>
+        {!pickup && delivery.freeFrom > count && <AddOns lines={lines} left={delivery.freeFrom - count} />}
       </section>
 
-      <section aria-labelledby="form" className="md:sticky md:top-[96px] md:self-start">
+      <section aria-labelledby="form" className="min-w-0 md:sticky md:top-[96px] md:self-start">
         <h2 id="form" className="heading">Kahan bhejein?</h2>
         <div role="radiogroup" aria-label="Kaise lenge" className="mt-4 grid grid-cols-2 gap-2">
           {[[false, 'Ghar par'], [true, 'Dukaan se khud']].map(([value, label]) => (
@@ -187,7 +189,7 @@ function Order({ lines, onDone }: { lines: SavedLine[]; onDone: (order: Done) =>
         </dl>
         {rose && <p className="mt-2 text-sm text-muted">Kuch qeemat badal gayi thi, upar aaj ki qeemat hai.</p>}
         {problem && <p role="alert" className="mt-4 rounded-xl bg-rani-wash p-4 font-semibold text-rani-dark">{problem.message}</p>}
-        <div className="fixed inset-x-0 bottom-[calc(var(--nav-h)+var(--safe-b))] z-30 border-t border-line bg-white px-4 py-2.5 md:static md:mt-5 md:border-0 md:bg-transparent md:p-0">
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white px-4 pb-[calc(var(--safe-b)+.7rem)] pt-2.5 md:static md:mt-5 md:border-0 md:bg-transparent md:p-0">
           <button type="submit" disabled={sending || Boolean(problem?.line)} className="btn-rani w-full !min-h-[52px] text-[1.05rem]">{sending ? 'Order ja raha hai...' : <>Order karein <span className="tabular-nums">{rupees(total)}</span></>}</button>
         </div>
         <p className="mt-3 text-center text-sm text-muted">Abhi koi paisa nahi. Paise cheez milne par dein.</p>

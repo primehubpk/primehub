@@ -5,6 +5,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Camera, Search, X } from 'lucide-react';
 import { Suspense, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { inCategory } from '@/lib/catalog';
+import { COLORS, hasColor } from '@/lib/colors';
 import { loadCards } from '@/lib/catalogClient';
 import { searchCards } from '@/lib/search';
 import { ALL_SIZES, sizeInfo } from '@/lib/sizes';
@@ -34,6 +35,7 @@ export default function Browse({ first, total, category, dealsOnly = false, tabs
   const router = useRouter();
   const size = params.get('size') ?? '';
   const max = Number(params.get('max')) || 0;
+  const color = params.get('rang') ?? '';
   const sortParam = params.get('sort') ?? '';
   const sort: Sort = isSort(sortParam) ? sortParam : 'naya';
   const [query, setQuery] = useState('');
@@ -50,7 +52,7 @@ export default function Browse({ first, total, category, dealsOnly = false, tabs
   const [all, setAll] = useState<Card[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [shown, setShown] = useState(PAGE);
-  const filtered = Boolean(size || max || words || sort !== 'naya');
+  const filtered = Boolean(size || color || max || words || sort !== 'naya');
   const needAll = filtered || shown > PAGE;
 
   useEffect(() => {
@@ -78,13 +80,14 @@ export default function Browse({ first, total, category, dealsOnly = false, tabs
     if (!all) return first;
     let cards = all.filter((card) => (!category || inCategory(card, category)) && (!dealsOnly || card.deal));
     if (size) cards = cards.filter((card) => card.sizes.includes(size));
+    if (color) cards = cards.filter((card) => hasColor(card, color));
     if (max) cards = cards.filter((card) => card.price <= max);
     if (words) cards = searchCards(cards, words);
     if (sort === 'sasta') cards = [...cards].sort((a, b) => a.price - b.price);
     if (sort === 'mehnga') cards = [...cards].sort((a, b) => b.price - a.price);
     // What is sold out goes last, never first.
     return [...cards.filter((card) => card.stock > 0), ...cards.filter((card) => card.stock < 1)];
-  }, [all, first, category, dealsOnly, size, max, words, sort]);
+  }, [all, first, category, dealsOnly, size, color, max, words, sort]);
 
   const waiting = needAll && !all && !failed;
   const found = all ? list.length : total;
@@ -141,6 +144,7 @@ export default function Browse({ first, total, category, dealsOnly = false, tabs
       <div className="sticky top-14 z-20 mt-3 border-y border-line bg-page/95 md:top-[72px]">
         <div className="no-bar mx-auto flex max-w-store items-center gap-2 overflow-x-auto px-4 py-2 md:px-8">
           <Pick label="Size" value={size} onChange={(value) => setParam('size', value)} options={ALL_SIZES.map((item) => [item, `${item} (${sizeInfo(item).hint})`])} />
+          <Pick label="Rang" value={color} onChange={(value) => setParam('rang', value)} options={COLORS.map((item) => [item.key, item.label])} />
           <Pick label="Budget" value={max ? String(max) : ''} onChange={(value) => setParam('max', value)} options={[['300', 'Rs 300 tak'], ['500', 'Rs 500 tak'], ['1000', 'Rs 1,000 tak'], ['2000', 'Rs 2,000 tak']]} />
           <Pick label="Tarteeb" value={sort === 'naya' ? '' : sort} onChange={(value) => setParam('sort', value)} options={(Object.keys(SORTS) as Sort[]).filter((key) => key !== 'naya').map((key) => [key, SORTS[key]])} />
           {filtered && <button type="button" onClick={clear} className="chip shrink-0 border-transparent px-2 text-rani">Saaf karein</button>}

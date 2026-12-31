@@ -15,7 +15,7 @@ export const mainCategories = (categories: Category[]) =>
 const inStock = (card: Card) => card.stock > 0;
 const byDeal = (a: Card, b: Card) => Number(b.deal) - Number(a.deal);
 
-export function standGroups(cards: Card[], categories: Category[], size = 9, tabs = 7) {
+export function standGroups(cards: Card[], categories: Category[], size = 8, tabs = 7) {
   const live = cards.filter(inStock);
   const main = mainCategories(categories);
   const top = main.slice(0, tabs);

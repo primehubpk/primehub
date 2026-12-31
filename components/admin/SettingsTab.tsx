@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Track } from '@/lib/music';
 import type { Settings } from '@/lib/types';
 import { call, say } from './api';
+import SkillsList from './SkillsList';
 import { Label, Notice } from './ui';
 
 export default function SettingsTab() {
@@ -53,6 +54,7 @@ export default function SettingsTab() {
         <Notice text={error} bad />
         <button type="submit" disabled={busy} className="btn-rani w-full">{busy ? 'Save ho raha hai...' : 'Save karein'}</button>
       </form>
+      <SkillsList />
       <Music tracks={tracks} onChange={setTracks} />
       <Password />
       <button type="button" className="btn-line w-full" onClick={async () => { await call('session', 'DELETE').catch(() => undefined); window.location.reload(); }}>Logout</button>

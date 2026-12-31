@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { SeenRow } from '@/components/store/CardRow';
 import { Wall } from '@/components/store/ProductCard';
 import ProductView from '@/components/store/ProductView';
 import Reviews from '@/components/store/Reviews';
@@ -74,6 +75,7 @@ export default async function ProductPage({ params }: Props) {
           <div className="mt-5"><Wall cards={near} /></div>
         </section>
       )}
+      <SeenRow except={product.id} />
     </>
   );
 }

@@ -2,13 +2,18 @@ import Link from 'next/link';
 import { Camera } from 'lucide-react';
 import Stand from '@/components/stand/Stand';
 import BangleMeter from '@/components/store/BangleMeter';
+import { SeenRow } from '@/components/store/CardRow';
+import ColorRow from '@/components/store/ColorRow';
 import OpenPhotoSearch from '@/components/store/OpenPhotoSearch';
 import Photo from '@/components/store/Photo';
 import ProductCard, { Wall } from '@/components/store/ProductCard';
 import SizeFinder from '@/components/store/SizeFinder';
+import SkillCard from '@/components/store/SkillCard';
 import { inCategory } from '@/lib/catalog';
+import { COLORS, hasColor } from '@/lib/colors';
 import { mainCategories, standGroups } from '@/lib/pick';
 import { ALL_SIZES } from '@/lib/sizes';
+import { getSkills } from '@/lib/skills';
 import { getStore } from '@/lib/store';
 import { rupees } from '@/lib/text';
 import type { Card, Category } from '@/lib/types';
@@ -18,16 +23,18 @@ export const revalidate = 3600;
 const BUDGETS = [300, 500, 1000];
 
 export default async function HomePage() {
-  const { cards, categories, settings } = await getStore();
+  const [{ cards, categories, settings }, skills] = await Promise.all([getStore(), getSkills()]);
   const main = mainCategories(categories).slice(0, 8);
   const deals = cards.filter((card) => card.deal && card.stock > 0).sort((a, b) => (b.was - b.price) / b.was - (a.was - a.price) / a.was).slice(0, 12);
   const fresh = cards.filter((card) => card.stock > 0).slice(0, 12);
   const sizeCounts = Object.fromEntries(ALL_SIZES.map((size) => [size, cards.filter((card) => card.sizes.includes(size)).length]));
 
+  const colorCounts = Object.fromEntries(COLORS.map((color) => [color.key, cards.filter((card) => hasColor(card, color.key)).length]));
+
   return (
     <>
       <h1 className="sr-only">PrimeHubMall: choorian aur jewellery, poore Pakistan mein cash on delivery</h1>
-      <Stand groups={standGroups(cards, categories)} />
+      {cards.length > 0 && <Stand groups={standGroups(cards, categories)} />}
 
       <section aria-label="Delivery" className="border-b border-line bg-white">
         <div className="wrap flex flex-col gap-3 py-4 md:flex-row md:items-center md:justify-between">
@@ -45,6 +52,11 @@ export default async function HomePage() {
         </section>
       )}
 
+      <section aria-labelledby="rang" className="wrap mt-14 md:mt-24">
+        <h2 id="rang" className="heading">Jore ke rang ki choori</h2>
+        <ColorRow counts={colorCounts} />
+      </section>
+
       {deals.length > 0 && (
         <section aria-labelledby="deals" className="on-plum mt-14 bg-plum py-10 text-white md:mt-24 md:py-16">
           <div className="wrap flex items-end justify-between gap-4">
@@ -52,7 +64,7 @@ export default async function HomePage() {
             <Link href="/deals" className="shrink-0 py-2 font-bold underline decoration-gold decoration-2 underline-offset-4">Sab deals</Link>
           </div>
           <ul className="no-bar mt-5 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 [scroll-padding:16px] md:gap-5 md:px-[max(2rem,calc((100vw-1280px)/2+2rem))]">
-            {deals.map((card) => <li key={card.id} className="deal-card w-[62vw] max-w-[250px] shrink-0 snap-start self-end rounded-2xl bg-white p-2.5 text-ink"><ProductCard card={card} /></li>)}
+            {deals.map((card) => <li key={card.id} className="deal-card w-[62vw] max-w-[250px] shrink-0 snap-start self-start rounded-2xl bg-white p-2.5 text-ink"><ProductCard card={card} /></li>)}
           </ul>
         </section>
       )}
@@ -68,6 +80,8 @@ export default async function HomePage() {
           <div className="mt-5"><Wall cards={fresh} /></div>
         </section>
       )}
+
+      <SeenRow />
 
       <section aria-labelledby="budget" className="wrap mt-14 md:mt-24">
         <h2 id="budget" className="heading">Budget ke hisaab se</h2>
@@ -92,6 +106,18 @@ export default async function HomePage() {
           <OpenPhotoSearch className="btn-rani shrink-0"><Camera size={20} aria-hidden="true" /> Photo se dhoondein</OpenPhotoSearch>
         </div>
       </section>
+
+      {skills.length > 0 && (
+        <section aria-labelledby="skills" className="mt-14 md:mt-24">
+          <div className="wrap flex items-end justify-between gap-4">
+            <h2 id="skills" className="heading">Prime Skills</h2>
+            <Link href="/skills" className="shrink-0 py-2 font-bold text-rani underline underline-offset-4">Sab dekhein</Link>
+          </div>
+          <ul className="no-bar mt-5 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-4 [scroll-padding:16px] md:gap-6 md:px-[max(2rem,calc((100vw-1280px)/2+2rem))]">
+            {skills.map((skill) => <li key={skill.id} className="w-[76vw] max-w-[340px] shrink-0 snap-start"><SkillCard skill={skill} whatsapp={settings.whatsapp} /></li>)}
+          </ul>
+        </section>
+      )}
     </>
   );
 }
