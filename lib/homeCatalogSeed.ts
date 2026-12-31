@@ -3,7 +3,6 @@ import { isDedicatedDealProduct, resolveGlassOffers, type GlassOfferSettings } f
 import { getEffectivePrice } from './dealPricing';
 import { matchesSaleMelaBucket } from './priceBucketUtils';
 import { productMatchesCategory } from './categoryUtils';
-import { isWholesaleProduct } from './wholesale';
 
 type TimestampLike = {
   toMillis?: () => number;
@@ -47,7 +46,6 @@ type HomeCatalogSettings = {
 
 const CATEGORY_INITIAL_COUNT = 4;
 const SALE_MELA_INITIAL_COUNT = 12;
-const WHOLESALE_INITIAL_COUNT = 12;
 const NEW_ARRIVALS_INITIAL_COUNT = 12;
 const HOME_SEED_FILL_COUNT = 160;
 
@@ -89,7 +87,7 @@ export function buildHomeCatalogSeed(
   settings: HomeCatalogSettings = {},
 ) {
   const all = Array.isArray(products)
-    ? products.filter((product) => product && typeof product === 'object' && String(product.id || '').trim())
+    ? products.filter((product) => product && typeof product === 'object' && String(product.id || '').trim() && product.isWholesale !== true && String(product.category || '').trim().toLowerCase() !== 'wholesale')
     : [];
   if (all.length <= HOME_SEED_FILL_COUNT) return all;
 
@@ -143,13 +141,6 @@ export function buildHomeCatalogSeed(
     ));
     addMany(matches.slice(0, SALE_MELA_INITIAL_COUNT));
   }
-
-  // Keep the first wholesale tranche available to the homepage's budget section.
-  addMany(newestFirst(all.filter((product) =>
-    product.published !== false &&
-    product.active !== false &&
-    isWholesaleProduct(product),
-  )).slice(0, WHOLESALE_INITIAL_COUNT));
 
   // Fill a small search/navigation buffer without duplicating selected products.
   for (const product of newestRegular) {
