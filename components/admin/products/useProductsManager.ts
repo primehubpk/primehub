@@ -416,6 +416,18 @@ export function useProductsManager() {
     if (confirm(`Delete ${product.title}?`)) await deleteAdminDocument('products', product.id);
   }
 
+  async function removeProducts(selected: Product[]) {
+    if (!selected.length) return;
+    if (!confirm(`Permanently delete ${selected.length} selected product(s)? This cannot be undone.`)) return;
+    setMessage('Deleting selected products...');
+    let deleted = 0;
+    for (const product of selected) {
+      try { await deleteAdminDocument('products', product.id); deleted += 1; }
+      catch (error) { setMessage(`Deleted ${deleted}; failed on ${product.title}: ${error instanceof Error ? error.message : 'delete failed'}`); return; }
+    }
+    setMessage(`Successfully deleted ${deleted} product(s).`);
+  }
+
   const bucketLabel = (id: string) => priceBuckets.find(bucket => bucket.id === id)?.title || id;
   const selectedDealLabel = deal.day === 'big' ? 'Big Deal' : deal.day ? DAYS.find(item => item.key === deal.day)?.label : 'No deal — regular product';
 
@@ -471,6 +483,7 @@ export function useProductsManager() {
     startEdit,
     save,
     removeProduct,
+    removeProducts,
     setMessage,
   };
 }
