@@ -13,7 +13,7 @@ function env(name: string) {
 
 const client = () => new S3Client({
   region: 'auto',
-  endpoint: process.env.R2_ENDPOINT || `https://${env('R2_ACCOUNT_ID')}.r2.cloudflarestorage.com`,
+  endpoint: process.env.R2_ENDPOINT || `https://${process.env.CLOUDFLARE_ACCOUNT_ID?.trim() || env('R2_ACCOUNT_ID')}.r2.cloudflarestorage.com`,
   forcePathStyle: Boolean(process.env.R2_ENDPOINT),
   credentials: { accessKeyId: env('R2_ACCESS_KEY_ID'), secretAccessKey: env('R2_SECRET_ACCESS_KEY') },
 });
