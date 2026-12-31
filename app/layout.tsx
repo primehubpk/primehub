@@ -58,7 +58,7 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'PrimeHubMall | Retail & Wholesale Shopping in Pakistan',
+    title: 'PrimeHubMall | Bangles, Jewellery & Fashion in Pakistan',
     description: SITE_DESCRIPTION,
     type: 'website',
     ...(SITE_URL ? { url: SITE_URL } : {}),
@@ -164,7 +164,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <FloatingCartShortcut />
           <AdminQuickAccess />
           <PWARegister />
-          <SalarViewportShell />
         </SettingsProvider>
       </body>
     </html>
