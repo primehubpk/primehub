@@ -54,10 +54,10 @@ export function ShopFilterPanel({
         <button
           type="button"
           onClick={() => {
-            setWholesaleOnly(false);
+
             setCategory('all');
           }}
-          className={category === 'all' && !wholesaleOnly ? 'is-selected' : ''}
+          className={category === 'all' ? 'is-selected' : ''}
         >
           <span className="shop-check" />
           <span>All products</span>
@@ -67,7 +67,7 @@ export function ShopFilterPanel({
           const value =
             slugifyCategory(label) ||
             slugifyCategory(item.slug || item.id || '');
-          const selected = category === value && !wholesaleOnly;
+          const selected = category === value;
           return (
             <button
               key={item.id || value}
@@ -88,13 +88,13 @@ export function ShopFilterPanel({
         <legend>Price range</legend>
         <div className="shop-price-options">
           {PRICE_OPTIONS.map(([value, label]) => {
-            const selected = maxPrice === value && !wholesaleOnly;
+            const selected = maxPrice === value;
             return (
               <button
                 key={value}
                 type="button"
                 onClick={() => {
-                  setWholesaleOnly(false);
+
                   setMaxPrice(value !== 'all' && selected ? 'all' : value);
                 }}
                 className={selected ? 'is-selected' : ''}
@@ -106,21 +106,7 @@ export function ShopFilterPanel({
         </div>
       </fieldset>
 
-      <fieldset className="shop-filter-group">
-        <legend>Deal type</legend>
-        <button
-          type="button"
-          onClick={() => {
-            setWholesaleOnly(!wholesaleOnly);
-            setMaxPrice('all');
-          }}
-          className={wholesaleOnly ? 'is-selected' : ''}
-        >
-          <span className="shop-check" />
-          <PackageCheck size={14} />
-          <span>Wholesale</span>
-        </button>
-      </fieldset>
+      
     </div>
   );
 }
