@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef, useState, type TouchEvent } from 'react';
-import { PackageCheck, SlidersHorizontal, X } from 'lucide-react';
+import { SlidersHorizontal, X } from 'lucide-react';
 import { slugifyCategory } from '@/lib/categoryUtils';
 import type { Category } from './ShopTypes';
 
@@ -13,8 +13,6 @@ type FilterPanelProps = {
   setMaxPrice: (value: string) => void;
   onlyDeals: boolean;
   setOnlyDeals: (value: boolean | ((current: boolean) => boolean)) => void;
-  wholesaleOnly: boolean;
-  setWholesaleOnly: (value: boolean) => void;
   clearAll: () => void;
   productCount: number;
 };
@@ -36,8 +34,6 @@ export function ShopFilterPanel({
   setCategory,
   maxPrice,
   setMaxPrice,
-  wholesaleOnly,
-  setWholesaleOnly,
   clearAll,
   productCount,
 }: FilterPanelProps) {
@@ -77,8 +73,7 @@ export function ShopFilterPanel({
               key={item.id || value}
               type="button"
               onClick={() => {
-                setWholesaleOnly(false);
-                setCategory(selected ? 'all' : value);
+                   setCategory(selected ? 'all' : value);
               }}
               className={selected ? 'is-selected' : ''}
             >
