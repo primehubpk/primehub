@@ -8,7 +8,7 @@ import AdminAuthGuard from '@/components/AdminAuthGuard';
 import AdminHeader, { type AdminTab } from '@/components/admin/AdminHeader';
 import DashboardStats from '@/components/admin/DashboardStats';
 import VisitorStats from '@/components/admin/VisitorStats';
-import { adminCollection, type Order, type Product, type VendorRequest } from '@/components/admin/shared';
+import { adminCollection, type Order, type Product } from '@/components/admin/shared';
 import { auth } from '@/lib/firebase';
 
 export default function AdminPage() {
@@ -19,12 +19,10 @@ function AdminPanel() {
   const router = useRouter();
   const [products, setProducts] = useState<Product[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
-  const [vendorRequests, setVendorRequests] = useState<VendorRequest[]>([]);
 
   useEffect(() => {
     let active = true;
     const stopProducts = onSnapshot(adminCollection('products'), (snapshot) => setProducts(snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }) as Product)));
-    const stopVendors = onSnapshot(adminCollection('vendor_submissions'), (snapshot) => setVendorRequests(snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }) as VendorRequest)));
 
     fetch('/api/admin/orders', { credentials: 'same-origin', cache: 'no-store' })
       .then(async (response) => {
@@ -42,7 +40,6 @@ function AdminPanel() {
     return () => {
       active = false;
       stopProducts();
-      stopVendors();
     };
   }, []);
 
@@ -56,11 +53,6 @@ function AdminPanel() {
 
   function openSection(tab: AdminTab) {
     if (tab === 'dashboard') return;
-    if (tab === 'wallet-credits') { router.push('/admin/resellers#credit-wallet'); return; }
-    if (tab === 'resellers' || tab === 'reseller-tasks' || tab === 'rewards') {
-      router.push('/admin/reseller-tasks');
-      return;
-    }
     router.push(`/admin/${tab}`);
   }
 
@@ -72,7 +64,7 @@ function AdminPanel() {
         onLogout={() => void logout()}
         stats={{ totalProducts: products.length, totalOrders: orders.length }}
       />
-      <DashboardStats products={products} orders={orders} vendorRequests={vendorRequests} />
+      <DashboardStats products={products} orders={orders} />
       <VisitorStats />
     </main>
   );
