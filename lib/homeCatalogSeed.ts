@@ -3,6 +3,7 @@ import { isDedicatedDealProduct, resolveGlassOffers, type GlassOfferSettings } f
 import { getEffectivePrice } from './dealPricing';
 import { matchesSaleMelaBucket } from './priceBucketUtils';
 import { productMatchesCategory } from './categoryUtils';
+import { isWholesaleProduct } from './wholesale';
 
 type TimestampLike = {
   toMillis?: () => number;
@@ -87,7 +88,7 @@ export function buildHomeCatalogSeed(
   settings: HomeCatalogSettings = {},
 ) {
   const all = Array.isArray(products)
-    ? products.filter((product) => product && typeof product === 'object' && String(product.id || '').trim() && product.isWholesale !== true && String(product.category || '').trim().toLowerCase() !== 'wholesale')
+    ? products.filter((product) => product && typeof product === 'object' && String(product.id || '').trim() && !isWholesaleProduct(product))
     : [];
   if (all.length <= HOME_SEED_FILL_COUNT) return all;
 
