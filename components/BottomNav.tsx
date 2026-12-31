@@ -3,17 +3,14 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { GraduationCap, Home, Package, ShoppingBag, Users } from 'lucide-react';
+import { GraduationCap, Home, Package, ShoppingBag } from 'lucide-react';
 import { isProductOverlayOpen, storefrontClickClaimed } from '@/lib/productOverlay';
 
 import { scrollHomeToTop } from '@/lib/homeKeep';
 
-const RESELLER_DASHBOARD = '/reseller/dashboard';
-
 const NAV_ITEMS = [
   { key: 'home', label: 'Home', href: '/', icon: Home },
   { key: 'shop', label: 'Shop', href: '/shop', icon: ShoppingBag },
-  { key: 'reseller', label: 'Prime Family', href: RESELLER_DASHBOARD, icon: Users },
   { key: 'skills', label: 'Prime Skills', href: '/skills', icon: GraduationCap },
   { key: 'orders', label: 'Orders', href: '/orders', icon: Package },
 ] as const;
@@ -40,9 +37,6 @@ function isSaleMelaRoute(pathname: string) {
 function isItemActive(pathname: string, item: NavItem) {
   if (item.key === 'home') return pathname === '/' || isSaleMelaRoute(pathname);
   if (item.key === 'shop') return isShopRoute(pathname);
-  if (item.key === 'reseller') {
-    return pathname === '/reseller' || pathname === item.href || pathname.startsWith('/reseller/');
-  }
   return pathname === item.href || pathname.startsWith(`${item.href}/`);
 }
 
@@ -69,7 +63,7 @@ export default function BottomNav() {
       aria-label="Bottom navigation"
       className="fixed inset-x-0 bottom-0 z-40 border-t border-[#C9BFB0] bg-[#FFFDF8]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl"
     >
-      <div className="mx-auto grid min-h-[72px] w-full max-w-[650px] grid-cols-5">
+      <div className="mx-auto grid min-h-[72px] w-full max-w-[650px] grid-cols-4">
         {NAV_ITEMS.map((item) => {
           const { key, label, icon: Icon } = item;
           const href = item.href;
@@ -111,17 +105,6 @@ export default function BottomNav() {
                   if (window.location.hash) window.history.replaceState(window.history.state, '', '/');
                   scrollHomeToTop();
                   return;
-                }
-
-                // Remember the originating storefront tab for the Prime Family
-                // header Back button. A fresh bottom-tab visit replaces any old path.
-                if (key === 'reseller' && pathname !== href && !pathname.startsWith('/reseller/')) {
-                  try {
-                    const from = pathname + window.location.search + window.location.hash;
-                    window.sessionStorage.setItem('ph-family-return-path', JSON.stringify({ path: from, at: Date.now() }));
-                  } catch {}
-                } else if (key !== 'reseller' && pathname.startsWith('/reseller')) {
-                  try { window.sessionStorage.removeItem('ph-family-return-path'); } catch {}
                 }
 
                 if (pathname !== href) setPendingHref(href);
