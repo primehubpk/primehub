@@ -1,5 +1,5 @@
-import AdminAuthGuard from '@/components/AdminAuthGuard';
+import { notFound } from 'next/navigation';
 
-export default function ResellersAdminLayout({ children }: { children: React.ReactNode }) {
-  return <AdminAuthGuard>{children}</AdminAuthGuard>;
+export default function ResellersAdminLayout(): never {
+  notFound();
 }
