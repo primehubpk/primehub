@@ -127,7 +127,7 @@ function Order({ lines, onDone }: { lines: SavedLine[]; onDone: (order: Done) =>
   const message = ['Assalam o Alaikum, ye order karna hai:', ...lines.map((line) => `${line.qty} x ${line.title}${line.note ? ` (${line.note})` : ''} ${rupees(line.price)}`), `Total ${rupees(total)}`].join('\n');
 
   return (
-    <form ref={form} onSubmit={submit} noValidate className="wrap grid gap-8 pb-4 pt-6 md:grid-cols-[1.1fr_1fr] md:gap-14 md:pb-0 md:pt-10">
+    <form ref={form} onSubmit={submit} noValidate className="wrap grid grid-cols-[minmax(0,1fr)] gap-8 pb-4 pt-6 md:grid-cols-[1.1fr_1fr] md:gap-14 md:pb-0 md:pt-10">
       <section aria-labelledby="cart" className="min-w-0">
         <h1 id="cart" className="heading">Cart</h1>
         <div className="mt-4 rounded-2xl bg-white p-4 ring-1 ring-line">{pickup ? <p className="font-bold text-leaf">Dukaan se lene par delivery ka kharcha nahi.</p> : <BangleMeter pieces={count} rule={delivery} />}</div>

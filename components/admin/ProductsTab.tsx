@@ -159,7 +159,7 @@ function WaitingPosts({ onDone }: { onDone: () => void }) {
   };
   return (
     <section aria-label="Taiyar posts" className="space-y-3 rounded-2xl bg-leaf-wash p-4">
-      <p className="font-bold">{posts.length} nayi posts taiyar hain</p>
+      <p className="font-bold">{posts.length} {posts.length > 1 ? 'nayi posts taiyar hain' : 'nayi post taiyar hai'}</p>
       <ul className="no-bar flex gap-3 overflow-x-auto">{posts.map((post) => <li key={post.id} className="w-24 shrink-0 text-sm"><Photo src={post.photo} alt={post.title} ratio={1} className="rounded-lg" /><span className="line-clamp-2">{post.title}</span><strong>{rupees(post.price)}</strong></li>)}</ul>
       <Notice text={error} bad />
       <button type="button" className="btn w-full bg-leaf text-white" disabled={Boolean(busy)} onClick={publish}>{busy || 'Site par lagayein'}</button>

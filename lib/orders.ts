@@ -4,8 +4,10 @@ import { freshProducts } from './store';
 import type { CartLine, Option, Product } from './types';
 
 export class OrderError extends Error {
-  constructor(message: string, readonly line?: { id: string; color: string; size: string }) {
+  readonly line?: { id: string; color: string; size: string };
+  constructor(message: string, line?: OrderError['line']) {
     super(message);
+    this.line = line;
   }
 }
 

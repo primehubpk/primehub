@@ -136,7 +136,7 @@ export default function Browse({ first, total, category, dealsOnly = false, tabs
         </div>
       )}
       {tabs.length > 0 && (
-        <nav aria-label="Categories" className="no-bar mt-3 flex gap-2 overflow-x-auto px-4 md:mx-auto md:max-w-store md:flex-wrap md:px-8">
+        <nav aria-label="Qism" className="no-bar mt-3 flex gap-2 overflow-x-auto px-4 md:mx-auto md:max-w-store md:flex-wrap md:px-8">
           {tabs.map((tab) => <Link key={tab.slug} href={`/category/${tab.slug}`} className="chip shrink-0 border-ink/20 bg-white hover:border-ink">{tab.label}</Link>)}
         </nav>
       )}
@@ -153,6 +153,7 @@ export default function Browse({ first, total, category, dealsOnly = false, tabs
       </div>
 
       <div className="wrap mt-4 min-h-[60vh] md:mt-6">
+        <h2 className="sr-only">Cheezein</h2>
         {failed && (
           <p role="alert" className="rounded-xl bg-rani-wash p-4">
             Internet ruk gaya, poori list nahi khuli. <button type="button" className="font-bold text-rani underline" onClick={() => { setFailed(false); setAll(null); setShown((count) => count); void loadCards().then(setAll).catch(() => setFailed(true)); }}>Dobara koshish karein</button>

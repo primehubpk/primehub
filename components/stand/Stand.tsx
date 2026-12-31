@@ -10,6 +10,7 @@ import { productPath } from '@/components/store/ProductCard';
 import { useChosen } from '@/components/store/useChosen';
 import type { Card } from '@/lib/types';
 import { addToCart } from '@/lib/ui';
+import Urdu from '@/components/Urdu';
 import { createGlass, type Glass } from './glass';
 
 export type StandGroup = { slug: string; label: string; cards: Card[] };
@@ -87,7 +88,9 @@ function Ring({ group }: { group: StandGroup }) {
     const paint = () => {
       // Drawn for a stage of 360 x 372; everything grows with the space there is.
       const unit = Math.min(width / 360, height / 372);
-      const reachX = Math.min(width / 2 - 34 * unit, 210 * unit);
+      // A wide screen has room for bigger photos on the sides.
+      const wide = 1 + 0.3 * Math.max(0, Math.min(1, width / (360 * unit) - 1.1) / 0.4);
+      const reachX = Math.min(width / 2 - 34 * unit * wide, 210 * unit);
       const tip = Math.sin(m.tilt) / Math.sin(START_TILT);
       const reachY = 112 * unit * tip;
       const centerY = height / 2 - 46 * unit * tip;
@@ -99,7 +102,7 @@ function Ring({ group }: { group: StandGroup }) {
         // The front photo gets half the hoop to itself, the others share the rest evenly.
         const angle = Math.sign(turned) * Math.PI * (0.36 * (1 - Math.exp(-12 * away)) + 0.64 * away);
         const big = Math.exp(-((away / 0.1) ** 2));
-        const size = (45 + 10 * (1 - away) + 163 * big) * unit;
+        const size = (45 * wide + 10 * (1 - away) + (208 - 45 * wide) * big) * unit;
         const ratio = Number(item.dataset.ratio) || 1;
         const fit = Math.min(1, 1.14 * Math.sqrt(ratio), 1.3 / Math.sqrt(ratio));
         const w = size * Math.sqrt(ratio) * fit;
@@ -246,7 +249,10 @@ function Ring({ group }: { group: StandGroup }) {
         ))}
         <p aria-hidden="true" className={`pointer-events-none absolute inset-x-0 top-[25%] z-[95] text-center text-sm font-semibold text-white/85 transition-opacity duration-500 ${touched ? 'opacity-0' : ''}`}>Ungli se ghumayein</p>
       </div>
-      <Details key={card.id} card={card} onNudge={nudge} position={`${front + 1} / ${count}`} />
+      <div>
+        <Urdu word="khanak" label="Choorion ki khanak" className="mb-6 hidden h-20 text-gold md:block" />
+        <Details key={card.id} card={card} onNudge={nudge} position={`${front + 1} / ${count}`} />
+      </div>
     </div>
   );
 }

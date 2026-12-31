@@ -13,7 +13,7 @@ export default async function SkillsPage() {
       <h1 className="heading">Prime Skills</h1>
       <p className="mt-1 text-lg text-muted">Quran ki class ho ya apni website, seedha WhatsApp par baat karein.</p>
       {skills.length
-        ? <ul className="mt-6 grid gap-x-6 gap-y-9 sm:grid-cols-2 lg:grid-cols-3">{skills.map((skill) => <li key={skill.id}><SkillCard skill={skill} whatsapp={settings.whatsapp} /></li>)}</ul>
+        ? <ul className="mt-6 grid gap-x-6 gap-y-9 sm:grid-cols-2 lg:grid-cols-3">{skills.map((skill) => <li key={skill.id}><SkillCard skill={skill} whatsapp={settings.whatsapp} heading="h2" /></li>)}</ul>
         : <p className="py-20 text-center text-muted">Abhi koi class ya service nahi lagi.</p>}
     </div>
   );

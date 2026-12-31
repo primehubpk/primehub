@@ -51,7 +51,10 @@ export default function DealsTab() {
             <li key={deal.productId} className="flex items-center gap-3 p-3">
               {product && <Photo src={product.photo} alt="" ratio={1} className="!w-14 shrink-0 rounded-lg" />}
               <div className="min-w-0 flex-1">
-                <p className="line-clamp-1 text-[.95rem]">{product?.title ?? 'Ye product ab nahi hai'}</p>
+                <div className="flex items-center gap-1">
+                  <p className="line-clamp-2 min-w-0 flex-1 text-[.95rem] leading-tight">{product?.title ?? 'Ye product ab nahi hai'}</p>
+                  <button type="button" aria-label="Deal hatayein" onClick={() => change(deals.filter((_, i) => i !== index))} className="grid size-11 shrink-0 place-items-center text-rani-dark"><Trash2 size={19} aria-hidden="true" /></button>
+                </div>
                 <div className="mt-1 flex gap-2">
                   {(['was', 'price'] as const).map((name) => (
                     <label key={name} className="flex items-center gap-1.5 text-sm text-muted">{name === 'was' ? 'Pehle' : 'Ab'}
@@ -60,7 +63,6 @@ export default function DealsTab() {
                   ))}
                 </div>
               </div>
-              <button type="button" aria-label="Deal hatayein" onClick={() => change(deals.filter((_, i) => i !== index))} className="grid size-11 shrink-0 place-items-center text-rani-dark"><Trash2 size={19} aria-hidden="true" /></button>
             </li>
           );
         })}

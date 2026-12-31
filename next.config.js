@@ -24,6 +24,8 @@ const moved = [
 module.exports = {
   reactStrictMode: true,
   poweredByHeader: false,
+  // The photos of prepared posts travel with the one route that puts them on the site.
+  outputFileTracingIncludes: { '/api/admin/posts': ['./public/posts/**/*'] },
   // One worker keeps the build gentle on the database.
   experimental: { cpus: 1 },
   async redirects() {

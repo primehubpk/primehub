@@ -29,17 +29,23 @@ function near(a: string, b: string) {
   return slips + (a.length - i) + (b.length - j) <= 1;
 }
 
+/** Roman Urdu has no fixed spelling: "chori", "choori" and "chooriyan" all mean the same. */
+function meanings(word: string) {
+  const key = word in SAME ? word : Object.keys(SAME).find((known) => word.length > 3 && known.length > 3 && near(word, known));
+  return [word, ...(key ? SAME[key] : [])];
+}
+
 export function searchCards(cards: Card[], query: string) {
   const words = query.toLowerCase().split(/[^a-z0-9.]+/).filter(Boolean);
   if (!words.length) return cards;
+  const wanted = words.map((word) => ({ word, options: meanings(word) }));
   const found: Array<{ card: Card; score: number }> = [];
   for (const card of cards) {
     const title = card.title.toLowerCase().split(/[^a-z0-9.]+/).filter(Boolean);
     const category = card.category.toLowerCase().split(/[^a-z0-9.]+/).filter(Boolean);
     let score = 0;
     let all = true;
-    for (const word of words) {
-      const options = [word, ...(SAME[word] ?? [])];
+    for (const { word, options } of wanted) {
       const inTitle = options.some((option) => title.some((part) => near(option, part)));
       const inCategory = options.some((option) => category.some((part) => near(option, part)));
       if (inTitle) score += 3;

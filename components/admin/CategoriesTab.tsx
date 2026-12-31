@@ -44,11 +44,11 @@ export default function CategoriesTab() {
         {categories?.map((category, index) => (
           <li key={category.title} className="flex items-center gap-1 py-1.5 pl-1 pr-2">
             <label className="grid size-11 shrink-0 cursor-pointer place-items-center"><input type="checkbox" aria-label={`${category.title} chunein`} checked={picked.has(category.title)} onChange={() => setPicked((before) => { const next = new Set(before); if (!next.delete(category.title)) next.add(category.title); return next; })} className="size-5 accent-rani" /></label>
-            <p className="min-w-0 flex-1 leading-tight"><strong className="block truncate">{category.title}</strong><span className="text-sm text-muted">{category.count} products{category.hidden && ', home par chupi'}</span></p>
-            <button type="button" aria-label={`${category.title} upar`} disabled={index === 0} onClick={() => move(index, -1)} className="grid size-10 place-items-center disabled:opacity-20"><ChevronUp size={20} aria-hidden="true" /></button>
-            <button type="button" aria-label={`${category.title} neeche`} disabled={index === categories.length - 1} onClick={() => move(index, 1)} className="grid size-10 place-items-center disabled:opacity-20"><ChevronDown size={20} aria-hidden="true" /></button>
-            {category.id && <button type="button" aria-label={`${category.title} badlein`} onClick={() => setEditing(category)} className="grid size-10 place-items-center"><Pencil size={18} aria-hidden="true" /></button>}
-            <button type="button" aria-label={`${category.title} delete karein`} onClick={() => setDeleting([category.title])} className="grid size-10 place-items-center text-rani-dark"><Trash2 size={18} aria-hidden="true" /></button>
+            <p className="min-w-0 flex-1 leading-tight"><strong className="block [overflow-wrap:anywhere]">{category.title}</strong><span className="text-sm text-muted">{category.count} products{category.hidden && ', home par chupi'}</span></p>
+            <button type="button" aria-label={`${category.title} upar`} disabled={index === 0} onClick={() => move(index, -1)} className="grid h-11 w-9 place-items-center disabled:opacity-20"><ChevronUp size={20} aria-hidden="true" /></button>
+            <button type="button" aria-label={`${category.title} neeche`} disabled={index === categories.length - 1} onClick={() => move(index, 1)} className="grid h-11 w-9 place-items-center disabled:opacity-20"><ChevronDown size={20} aria-hidden="true" /></button>
+            {category.id && <button type="button" aria-label={`${category.title} badlein`} onClick={() => setEditing(category)} className="grid h-11 w-9 place-items-center"><Pencil size={18} aria-hidden="true" /></button>}
+            <button type="button" aria-label={`${category.title} delete karein`} onClick={() => setDeleting([category.title])} className="grid h-11 w-9 place-items-center text-rani-dark"><Trash2 size={18} aria-hidden="true" /></button>
           </li>
         ))}
       </ul>

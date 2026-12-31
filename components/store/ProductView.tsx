@@ -61,7 +61,7 @@ export default function ProductView({ product, card }: { product: Product; card:
   const frame = Math.max(0.62, Math.min(1.5, product.photos[0]?.ratio ?? 1));
 
   return (
-    <div className="wrap grid gap-6 pt-2 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] md:gap-12 md:pt-4">
+    <div className="wrap grid grid-cols-[minmax(0,1fr)] gap-6 pt-2 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] md:gap-12 md:pt-4">
       <div className="md:sticky md:top-[96px] md:self-start">
         <ul
           ref={strip}
@@ -134,7 +134,7 @@ export default function ProductView({ product, card }: { product: Product; card:
         <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white px-4 pb-[calc(var(--safe-b)+.7rem)] pt-2.5 md:static md:z-auto md:col-start-2 md:-mt-2 md:border-0 md:bg-transparent md:p-0">
           <button type="button" onClick={add} className="btn-rani w-full !min-h-[52px] text-[1.05rem]">
             <ShoppingBag size={21} aria-hidden="true" /> Add to Cart
-            <span className="font-semibold tabular-nums opacity-90">Rs {((option?.price ?? product.price) * qty).toLocaleString('en-PK')}</span>
+            <span className="font-semibold tabular-nums">Rs {((option?.price ?? product.price) * qty).toLocaleString('en-PK')}</span>
           </button>
         </div>
       )}

@@ -1,9 +1,10 @@
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
 import posts from '@/posts/posts.json';
 import { admin } from '@/lib/adminRoute';
 import { read } from '@/lib/db';
 import { buildPayload, FormError, loadProducts, saveProducts, type ProductForm } from '@/lib/products';
 import { shrinkPhoto, store } from '@/lib/r2';
-import { SITE_URL } from '@/lib/site';
 
 export const runtime = 'nodejs';
 export const maxDuration = 60;
@@ -26,12 +27,10 @@ export const POST = admin(async (request) => {
   const { id } = await request.json();
   const post = all.find((item) => item.id === id);
   if (!post) throw new FormError('Ye post nahi mili.');
-  const host = process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : process.env.NODE_ENV === 'production' ? SITE_URL : new URL(request.url).origin;
   const photos = [];
   for (const name of post.photos) {
-    const file = await fetch(new URL(`/posts/${encodeURIComponent(name)}`, host), { signal: AbortSignal.timeout(15_000) });
-    if (!file.ok) throw new FormError(`Photo nahi mili: ${name}`);
-    const small = await shrinkPhoto(Buffer.from(await file.arrayBuffer()));
+    const file = await readFile(path.join(process.cwd(), 'public/posts', path.basename(name))).catch(() => { throw new FormError(`Photo nahi mili: ${name}`); });
+    const small = await shrinkPhoto(file);
     const saved = await store('products', name, 'webp', small.data, 'image/webp');
     photos.push({ url: saved.url, width: small.width, height: small.height });
   }
