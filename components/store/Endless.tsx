@@ -28,9 +28,9 @@ export default function Endless({ like, without, withoutCategory, onlyAll = fals
   const [shown, setShown] = useKept('more', PAGE);
   const place = useRef<HTMLDivElement>(null);
   const end = useRef<HTMLDivElement>(null);
-  const liked = useMine((state) => state.liked), seen = useMine((state) => state.seen), size = useMine((state) => state.size);
+  const seen = useMine((state) => state.seen), size = useMine((state) => state.size);
   // What she looks at while reading this page must not reshuffle the rows under her finger.
-  const [mine, setMine] = useKept('mine', { liked, seen, size });
+  const [mine, setMine] = useKept('mine', { seen, size });
   const settled = useRef(near);
 
   useEffect(() => {
@@ -39,7 +39,7 @@ export default function Endless({ like, without, withoutCategory, onlyAll = fals
       if (!entry.isIntersecting) return;
       watch.disconnect();
       const now = useMine.getState();
-      if (!settled.current) setMine({ liked: now.liked, seen: now.seen, size: now.size });
+      if (!settled.current) setMine({ seen: now.seen, size: now.size });
       setNear(true);
       loadCards().then(setCards).catch(() => undefined);
     }, { rootMargin: '900px' });

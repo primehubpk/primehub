@@ -2,28 +2,29 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { MessageCircle, MessageCircleQuestion, Minus, Plus, ShoppingBag } from 'lucide-react';
+import { MessageCircle, ShoppingBag } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { pieces, useCart } from '@/lib/cart';
 import { plainName } from '@/lib/details';
-import { noteFor } from '@/lib/options';
+import { askFor, noteFor, titleFor } from '@/lib/options';
 import { sizeSpan } from '@/lib/sizes';
 import { SITE_URL } from '@/lib/site';
 import { rupees, whatsappLink } from '@/lib/text';
 import { track } from '@/lib/track';
 import type { Card, Option, Product } from '@/lib/types';
 import { useKept } from '@/lib/back';
-import { addToCart, useUi } from '@/lib/ui';
+import { addToCart } from '@/lib/ui';
 import { useMine } from '@/lib/mine';
+import Ask from './Ask';
 import BangleMeter from './BangleMeter';
 import DetailRows from './DetailRows';
 import Gallery, { Thumbs, thumb } from './Gallery';
-import Heart from './Heart';
 import OptionPicker from './OptionPicker';
 import Photo from './Photo';
 import { useChosen } from './useChosen';
 import Price from './Price';
 import { productPath } from './ProductCard';
+import Stepper from './Stepper';
 import { useStoreInfo } from './StoreContext';
 
 type Props = {
@@ -97,15 +98,12 @@ export default function ProductView({ product, card, like, before, after }: Prop
 
       <div className="contents md:block">
         <div className="order-1">
-        <div className="flex items-start gap-2">
-          <h1 className="min-w-0 flex-1 font-display text-[1.75rem] leading-[1.1] md:text-[2.75rem]">{plainName(product.title)}</h1>
-          <Heart id={product.id} title={product.title} className="border border-ink/15 bg-white" />
-        </div>
+        <h1 className="font-display text-[1.75rem] leading-[1.1] md:text-[2.75rem]">{plainName(product.title)}</h1>
         {spec && <p className="mt-1.5 font-semibold text-muted">{spec}</p>}
         <div className="mt-2.5"><Price price={price} was={product.was} size="lg" /></div>
         </div>
         <div className="order-3 min-w-0">
-        <button type="button" onClick={() => useUi.setState({ asking: card })} className="btn-line w-full md:mt-3 !min-h-[44px] !text-[.95rem] md:w-auto"><MessageCircleQuestion size={19} aria-hidden="true" className="text-mor" /> Sawal poochein</button>
+        <Ask card={card} className="min-h-[44px] w-full rounded-full border border-ink/20 bg-white px-6 text-[.95rem] md:mt-3 md:w-auto" />
 
         {gone ? (
           <p className="mt-5 rounded-2xl bg-gulabi-wash p-4 font-semibold">Ye khatam ho gayi hai. WhatsApp par pooch lein, kab aayegi.</p>
@@ -113,18 +111,11 @@ export default function ProductView({ product, card, like, before, after }: Prop
           <>
             {(product.options.length > 1 || product.options[0]?.short) && (
               <div ref={picker} className="mt-5">
-                <h2 className="mb-2 font-bold">{!product.sizes.length ? 'Design chunein' : mustPick ? 'Size chunein' : 'Size'}</h2>
+                <h2 className="mb-2 font-bold">{titleFor(product.options)}</h2>
                 <OptionPicker options={product.options} value={option} missing={missing} onChange={choose} />
               </div>
             )}
-            <div className="mt-4 flex items-center gap-4">
-              <span className="font-bold" id="qty">Kitni?</span>
-              <div role="group" aria-labelledby="qty" className="flex items-center rounded-full border border-ink/20 bg-white">
-                <button type="button" aria-label="Kam karein" disabled={qty <= 1} onClick={() => setQty(qty - 1)} className="grid size-11 place-items-center disabled:opacity-30"><Minus size={18} aria-hidden="true" /></button>
-                <output className="w-8 text-center text-lg font-bold tabular-nums">{qty}</output>
-                <button type="button" aria-label="Zyada karein" disabled={qty >= most} onClick={() => setQty(qty + 1)} className="grid size-11 place-items-center disabled:opacity-30"><Plus size={18} aria-hidden="true" /></button>
-              </div>
-            </div>
+            <div className="mt-4"><Stepper qty={qty} most={most} onChange={setQty} /></div>
           </>
         )}
 
@@ -150,7 +141,7 @@ export default function ProductView({ product, card, like, before, after }: Prop
         <div className="fixed inset-x-0 bottom-0 z-30 flex gap-2 border-t border-line bg-page px-4 pb-[calc(var(--safe-b)+.7rem)] pt-2.5 md:static md:z-auto md:col-start-2 md:-mt-2 md:border-0 md:bg-transparent md:p-0">
           <a href={whatsappLink(whatsapp, message)} onClick={(event) => { if (!ready()) event.preventDefault(); }} target="_blank" rel="noopener noreferrer" aria-label="WhatsApp order karein" className="btn-line !min-h-[52px] shrink-0 !px-4"><MessageCircle size={22} aria-hidden="true" className="text-mor" /><span className="hidden sm:inline">WhatsApp order</span></a>
           <button type="button" onClick={add} className="btn-main !min-h-[52px] min-w-0 flex-1 !px-4 text-[1.05rem]">
-            <ShoppingBag size={21} aria-hidden="true" /> Add to Cart
+            {!option && askFor(product.options) ? askFor(product.options) : <><ShoppingBag size={21} aria-hidden="true" /> Add to Cart</>}
             <span className="font-semibold tabular-nums">{rupees(price * qty)}</span>
           </button>
         </div>

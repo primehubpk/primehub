@@ -6,7 +6,7 @@ import { useEffect, useRef } from 'react';
 import { useBackCloses } from '@/lib/back';
 
 /** Bottom sheet on phones, centred window on bigger screens. Always above the bottom bar and never wider than the screen. */
-export default function Sheet({ title, onClose, children, footer, wide = false, bare = false, onLink }: { title: string; onClose: () => void; children: React.ReactNode; footer?: React.ReactNode; wide?: boolean; /** Without the title line and the padding; almost the whole screen. */ bare?: boolean; /** Answers a tap on a link in here itself when it returns true. */ onLink?: (href: string) => boolean }) {
+export default function Sheet({ title, onClose, children, footer, wide = false, bare = false }: { title: string; onClose: () => void; children: React.ReactNode; footer?: React.ReactNode; wide?: boolean; /** Without the title line and the padding; almost the whole screen. */ bare?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null);
   const close = useRef(onClose);
   useEffect(() => { close.current = onClose; });
@@ -15,11 +15,11 @@ export default function Sheet({ title, onClose, children, footer, wide = false, 
   // A link in here takes the place of this card in the history, so back leads to the page under it.
   const follow = (event: React.MouseEvent) => {
     const link = (event.target as Element).closest<HTMLAnchorElement>('a[href^="/"]');
-    if (!link || event.defaultPrevented || event.metaKey || event.ctrlKey) return;
+    // A design opens its order box over this card.
+    if (!link || 'order' in link.dataset || event.defaultPrevented || event.metaKey || event.ctrlKey) return;
     event.preventDefault();
     event.stopPropagation();
     const href = link.getAttribute('href')!;
-    if (onLink?.(href)) return;
     leave();
     router.replace(href);
   };

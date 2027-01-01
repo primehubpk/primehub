@@ -32,7 +32,7 @@ export default function ClientStart() {
 
   useEffect(() => {
     // A new page closes any open sheet.
-    useUi.setState({ picking: null, details: null, asking: null, photoSearch: false, ...(path === '/shop' ? {} : { query: '' }) });
+    useUi.setState({ picked: [], details: null, asking: null, photoSearch: false, ...(path === '/shop' ? {} : { query: '' }) });
     window.fbq?.('trackSingle', META_PIXEL_ID, 'PageView');
   }, [path]);
 

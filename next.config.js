@@ -15,6 +15,7 @@ const moved = [
   ['/rewards', '/'],
   ['/reseller/:rest*', '/'],
   ['/vendor', '/'],
+  ['/pasand', '/shop'],
   ['/download-images', '/shop'],
   ['/wholesale-video-hub', '/'],
   ['/category/wholesale', '/shop'],

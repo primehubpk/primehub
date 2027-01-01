@@ -1,15 +1,17 @@
 'use client';
 
-import { MessageCircleQuestion } from 'lucide-react';
 import Link from 'next/link';
+import { useState } from 'react';
 import { plainName } from '@/lib/details';
+import { useMine } from '@/lib/mine';
+import { askFor } from '@/lib/options';
 import { productPath } from '@/lib/site';
 import { rupees } from '@/lib/text';
 import type { Card } from '@/lib/types';
-import { quickAdd, useUi } from '@/lib/ui';
+import { addToCart, openOrder } from '@/lib/ui';
+import Ask from './Ask';
 import DesignNo from './DesignNo';
 import Framed from './Framed';
-import Heart from './Heart';
 import Photo from './Photo';
 import Price from './Price';
 
@@ -19,25 +21,48 @@ export { productPath };
 export const photoRows = (ratio: number) => Math.round(40 / ratio);
 
 const tag = 'rounded-full px-[7px] py-1 text-[.7rem] font-bold leading-none';
+const chip = 'grid h-9 min-w-0 flex-1 place-items-center rounded-[11px] border text-[.82rem] font-bold tabular-nums transition-colors';
+
+/** The sizes a customer can tap on the card itself: only where there is more than one. */
+export const sizesOf = (card: Card) => (new Set(card.options.map((option) => option.short)).size > 1 ? card.sizes : []);
+/** The one line of words under the price: how many, or the only size there is. */
+const wordsOf = (card: Card) => card.facts.pack || (card.sizes.length === 1 ? (/^[\d.]+$/.test(card.sizes[0]) ? `Size ${card.sizes[0]}` : card.sizes[0]) : '');
 
 /**
- * Nothing lies on the photo: tags, heart and cart button all stand under it. In a row, `frame` gives
- * every photo the same box, so the row stays level; the photo inside is still whole.
+ * Nothing lies on the photo: everything stands under it. The photo and the name open the order box
+ * (the link stays for Google and for a new tab); a tapped size can go into the cart right here. In a
+ * row, `frame` gives every photo the same box, so the row stays level; the photo inside is still whole.
  */
 export default function ProductCard({ card, eager = false, frame, tags = true }: { card: Card; eager?: boolean; frame?: number; tags?: boolean }) {
-  const gone = card.stock < 1;
-  // "12 pieces" typed as a size says the same as the pack.
-  const sizes = card.facts.pack ? card.sizes.filter((size) => !/piece/i.test(size)) : card.sizes;
+  const mySize = useMine((state) => state.size);
+  const [picked, setPicked] = useState('');
+  const sizes = sizesOf(card);
+  const size = picked || (sizes.includes(mySize) ? mySize : '');
+  const fitting = card.options.filter((option) => option.short === size && option.stock > 0);
+  const words = wordsOf(card);
+  const ask = size ? '' : askFor(card.options);
+
+  const open = (event: React.MouseEvent) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey) return;
+    event.preventDefault();
+    openOrder(card, { size: size || undefined });
+  };
+  const add = () => {
+    if (!card.options.length || card.options.length === 1) addToCart(card, card.options[0] ?? null);
+    else if (size && fitting.length === 1) { addToCart(card, fitting[0]); setPicked(''); }
+    else openOrder(card, { size: size || undefined });
+  };
+  const link = { href: productPath(card.id), prefetch: false, onClick: open, 'data-order': '' };
   return (
     <article className={`relative flex flex-col text-center ${frame ? 'h-full' : ''}`}>
-      <Link href={productPath(card.id)} prefetch={false} className="group block overflow-hidden rounded-[20px]">
+      <Link {...link} className="group block overflow-hidden rounded-[20px]">
         {frame
           ? <Framed src={card.photo} alt={card.title} ratio={card.ratio} frame={frame} eager={eager} />
           : <Photo src={card.photo} alt={card.title} ratio={card.ratio} eager={eager} className="transition-transform duration-700 ease-out group-hover:scale-[1.02]" />}
       </Link>
       <DesignNo id={card.id} />
       <h3 className="mt-2.5 line-clamp-2 px-1 text-[.9rem] leading-[1.25] text-ink/85">
-        <Link href={productPath(card.id)} prefetch={false}>{plainName(card.title)}</Link>
+        <Link {...link}>{plainName(card.title)}</Link>
       </h3>
       <Price price={card.price} was={card.was} centred />
       {tags && hasTags(card) && (
@@ -46,19 +71,21 @@ export default function ProductCard({ card, eager = false, frame, tags = true }:
           {card.was > 0 && <span className={`${tag} bg-gulabi text-white`}>{rupees(card.was - card.price)} bachat</span>}
         </p>
       )}
-      {(card.facts.pack || sizes.length > 0) && (
-        <p className="mt-1.5 truncate text-xs font-semibold tabular-nums leading-[1.1] text-muted">
-          {card.facts.pack && <span className="text-ink">{card.facts.pack}</span>}{card.facts.pack && sizes.length > 0 && ' · '}{sizes.join('  ')}
-        </p>
-      )}
-      <div className="mx-auto mt-auto flex w-full max-w-[250px] items-center gap-0.5 pt-2">
-        {gone
-          ? <p className="grid min-h-[44px] flex-1 place-items-center rounded-full bg-line/70 text-sm font-bold text-muted">Khatam ho gayi</p>
+      {words && <p className="mt-1.5 truncate text-[.8rem] font-semibold leading-[1.1]">{words}</p>}
+      <div className="mt-auto pt-2">
+        {card.stock < 1
+          ? <p className="grid min-h-[44px] place-items-center rounded-full bg-line/70 text-sm font-bold text-muted">Khatam ho gayi</p>
           : (
-            <button type="button" onClick={() => quickAdd(card)} aria-label={`Add to Cart: ${card.title}`} className="min-h-[44px] flex-1 rounded-full border border-mor/40 bg-white whitespace-nowrap text-[.84rem] font-bold text-mor transition-colors min-[400px]:text-[.92rem] hover:bg-mor hover:text-white active:scale-[.98]">Add to Cart</button>
+            <>
+              {sizes.length > 0 && (
+                <div role="group" aria-label="Size" className="mb-2 flex gap-1">
+                  {sizes.map((item) => <button key={item} type="button" aria-label={`Size ${item}: ${card.title}`} aria-pressed={item === size} onClick={() => setPicked(item)} className={`${chip} ${item === size ? 'border-ink bg-ink text-white' : 'border-ink/20 bg-white hover:border-ink'}`}>{item}</button>)}
+                </div>
+              )}
+              <button type="button" onClick={add} aria-label={`${ask || 'Add to Cart'}: ${card.title}`} className={`min-h-[44px] w-full whitespace-nowrap rounded-full border text-[.92rem] font-bold transition-colors active:scale-[.98] ${size ? 'border-mor bg-mor text-white' : 'border-mor/40 bg-white text-mor hover:bg-mor hover:text-white'}`}>{ask || 'Add to Cart'}</button>
+            </>
           )}
-        <button type="button" onClick={() => useUi.setState({ asking: card })} aria-label={`Sawal poochein: ${card.title}`} className="grid h-11 w-9 shrink-0 place-items-center text-ink/75 hover:text-mor"><MessageCircleQuestion size={20} aria-hidden="true" /></button>
-        <Heart id={card.id} title={card.title} className="!h-11 !w-9 text-ink/75" />
+        <Ask card={card} className="min-h-[40px] w-full text-[.84rem] text-ink/80 hover:text-mor" />
       </div>
     </article>
   );
@@ -71,7 +98,7 @@ export function Wall({ cards, eagerCount = 0 }: { cards: Card[]; eagerCount?: nu
     <div className="wall-box">
       <ul className="wall">
         {cards.map((card, index) => (
-          <li key={card.id} className={hasTags(card) ? 'sale' : undefined} style={{ '--ph': photoRows(card.ratio) } as React.CSSProperties}>
+          <li key={card.id} className={[hasTags(card) && 'sale', wordsOf(card) && 'worded', sizesOf(card).length > 0 && 'sized'].filter(Boolean).join(' ') || undefined} style={{ '--ph': photoRows(card.ratio) } as React.CSSProperties}>
             <ProductCard card={card} eager={index < eagerCount} />
           </li>
         ))}

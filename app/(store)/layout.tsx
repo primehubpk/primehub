@@ -1,11 +1,11 @@
 import AddedBar from '@/components/store/AddedBar';
-import AddSheet from '@/components/store/AddSheet';
 import AskSheet from '@/components/store/AskSheet';
 import BottomNav from '@/components/store/BottomNav';
 import ClientStart from '@/components/store/ClientStart';
-import DesignCard from '@/components/store/DesignCard';
 import Footer from '@/components/store/Footer';
 import Header from '@/components/store/Header';
+import LargePhoto from '@/components/store/LargePhoto';
+import OrderBox from '@/components/store/OrderBox';
 import PhotoSearchHost from '@/components/store/PhotoSearchHost';
 import { StoreProvider } from '@/components/store/StoreContext';
 import { searchName } from '@/lib/details';
@@ -23,8 +23,8 @@ export default async function StoreLayout({ children }: { children: React.ReactN
       <main id="main">{children}</main>
       <Footer settings={settings} categories={categories.filter((category) => category.count > 0).sort((a, b) => b.count - a.count)} />
       <BottomNav />
-      <AddSheet />
-      <DesignCard />
+      <LargePhoto />
+      <OrderBox />
       <AskSheet />
       <AddedBar />
       <PhotoSearchHost />

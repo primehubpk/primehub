@@ -1,26 +1,24 @@
 'use client';
 
-import { ArrowUpRight, ChevronLeft, ChevronRight, MessageCircleQuestion, Share2 } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { isReturning, useKept } from '@/lib/back';
 import { inCategory } from '@/lib/catalog';
 import { cardsNow, loadCards } from '@/lib/catalogClient';
-import { plainName } from '@/lib/details';
 import { mixed } from '@/lib/pick';
-import { shareDesign } from '@/lib/share';
 import type { Card } from '@/lib/types';
 import { openDesign, useUi } from '@/lib/ui';
 import DesignNo from './DesignNo';
-import Heart from './Heart';
+import DetailTag from './DetailTag';
+import Framed from './Framed';
 import KindTags, { type Tag } from './KindTags';
-import Photo from './Photo';
-import Price from './Price';
 
-const round = 'grid size-10 place-items-center rounded-full bg-white/90 text-ink shadow-[0_3px_12px_-3px_rgba(30,10,5,.5)]';
+const round = 'absolute top-1/2 grid size-10 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-ink shadow-[0_3px_12px_-3px_rgba(30,10,5,.5)]';
 
 /**
  * The top of the home page: one design fills the screen. A finger walks through every design of the
- * shop, or of the kind chosen on the photo; a tap opens the design's card with everything to order it.
+ * shop, or of the kind chosen above it. Only the arrows and the black detail tag lie on the photo; a
+ * tap opens it large with its variants.
  */
 export default function HomeStage({ first, tags, total }: { first: Card[]; tags: Tag[]; total: number }) {
   const [tag, setTag] = useKept('kind', '');
@@ -36,7 +34,6 @@ export default function HomeStage({ first, tags, total }: { first: Card[]; tags:
     return [...first, ...mixed(live.filter((card) => !head.has(card.id)))];
   }, [all, first, tag]);
   const now = list[Math.min(at, list.length - 1)];
-  const count = all ? list.length : total;
 
   const load = () => { if (!all) void loadCards().then(setAll).catch(() => undefined); };
   const jump = (index: number, smooth = false) => {
@@ -72,40 +69,23 @@ export default function HomeStage({ first, tags, total }: { first: Card[]; tags:
   if (!now) return null;
 
   return (
-    <section aria-label="Design dekhein aur order karein" className="relative mx-2 mt-2.5 h-[calc(100svh-238px)] max-h-[680px] min-h-[400px] overflow-hidden rounded-[28px] bg-blush shadow-[0_18px_40px_-22px_rgba(80,35,20,.55)] md:mx-auto md:h-[620px] md:max-w-[1216px]">
-      <ul ref={strip} aria-label="Sab design" onScroll={onScroll} onPointerDown={load} className="no-bar flex h-full snap-x snap-mandatory overflow-x-auto overscroll-x-contain">
-        {list.map((card, index) => (
-          <li key={card.id} aria-hidden={index !== at} className="relative h-full w-full shrink-0 snap-center snap-always overflow-hidden">
-            {Math.abs(index - at) < 3 && (
-              <button type="button" onClick={() => show(card)} aria-label={`Kholein: ${card.title}`} tabIndex={index === at ? 0 : -1} className="absolute inset-0 block w-full cursor-pointer">
-                {/* eslint-disable-next-line @next/next/no-img-element -- the same ready-made file, only as a soft ground */}
-                <img src={card.photo} alt="" aria-hidden="true" decoding="async" draggable={false} className="absolute inset-0 size-full scale-125 object-cover opacity-60 blur-2xl" />
-                <span className="fit absolute inset-x-0 bottom-[70px] top-0 [grid-template-rows:5fr_auto_1fr] [&>*]:row-start-2"><Photo src={card.photo} alt={card.title} ratio={card.ratio} eager={index <= at + 1} className="!bg-transparent" /></span>
-              </button>
-            )}
-          </li>
-        ))}
-      </ul>
-
-      <div className="absolute left-2.5 right-0 top-2.5 flex"><KindTags tags={tags} value={tag} onChange={(slug) => void choose(slug)} small keep="home-kinds" /></div>
-      <DesignNo id={now.id} className="left-3 top-[62px]" />
-
-      <button type="button" onClick={() => step(-1)} aria-label="Pichla design" className={`${round} absolute left-2 top-[34%]`}><ChevronLeft size={23} aria-hidden="true" /></button>
-      <button type="button" onClick={() => step(1)} aria-label="Agla design" className={`${round} absolute right-2 top-[34%]`}><ChevronRight size={23} aria-hidden="true" /></button>
-      <div className="absolute bottom-[80px] right-2 flex flex-col gap-1.5">
-        <Heart id={now.id} title={now.title} className={`${round} !size-10`} />
-        <button type="button" onClick={() => useUi.setState({ asking: now })} aria-label="Sawal poochein" className={round}><MessageCircleQuestion size={20} aria-hidden="true" /></button>
-        <button type="button" onClick={() => void shareDesign(now)} aria-label="Dost ko bhejein" className={round}><Share2 size={18} aria-hidden="true" /></button>
+    <section aria-label="Design dekhein" className="mx-2 mt-2.5 md:mx-auto md:max-w-[1216px]">
+      <KindTags tags={tags} value={tag} total={total} onChange={(slug) => void choose(slug)} keep="home-kinds" className="-mr-2" />
+      <div className="relative mt-2 h-[calc(100svh-298px)] max-h-[680px] min-h-[340px] overflow-hidden rounded-[28px] bg-blush shadow-[0_18px_40px_-22px_rgba(80,35,20,.55)] md:h-[620px]">
+        <ul ref={strip} aria-label="Sab design" onScroll={onScroll} onPointerDown={load} className="no-bar flex h-full snap-x snap-mandatory overflow-x-auto overscroll-x-contain">
+          {list.map((card, index) => (
+            <li key={card.id} aria-hidden={index !== at} className="relative h-full w-full shrink-0 snap-center snap-always overflow-hidden">
+              {Math.abs(index - at) < 3 && (
+                <button type="button" onClick={() => show(card)} aria-label={`Kholein: ${card.title}`} tabIndex={index === at ? 0 : -1} className="absolute inset-0 block w-full cursor-pointer"><Framed src={card.photo} alt={card.title} ratio={card.ratio} fill eager={index <= at + 1} /></button>
+              )}
+            </li>
+          ))}
+        </ul>
+        <DesignNo id={now.id} className="bottom-3 left-3" />
+        <button type="button" onClick={() => step(-1)} aria-label="Pichla design" className={`${round} left-2`}><ChevronLeft size={23} aria-hidden="true" /></button>
+        <button type="button" onClick={() => step(1)} aria-label="Agla design" className={`${round} right-2`}><ChevronRight size={23} aria-hidden="true" /></button>
+        <DetailTag key={now.id} card={now} />
       </div>
-      <p className="absolute bottom-[80px] left-3 rounded-full bg-ink/70 px-3 py-1.5 text-xs font-bold tabular-nums leading-none text-white">{at + 1} / {count}</p>
-
-      <button type="button" onClick={() => show(now)} className="absolute inset-x-0 bottom-0 flex h-[70px] items-center gap-3 bg-white/95 pl-4 pr-2.5 text-left backdrop-blur md:pl-6 md:pr-4">
-        <span className="min-w-0 flex-1">
-          <span className="line-clamp-2 text-[.86rem] font-semibold leading-[1.15] md:text-base">{plainName(now.title)}</span>
-          <Price price={now.price} was={now.was} />
-        </span>
-        <span className="inline-flex h-12 shrink-0 items-center gap-1.5 rounded-full bg-night pl-4 pr-3.5 text-[.95rem] font-bold text-white">Order karein <ArrowUpRight size={18} className="text-genda" aria-hidden="true" /></span>
-      </button>
     </section>
   );
 }

@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Browse from '@/components/store/Browse';
-import CategoryTags from '@/components/store/CategoryTags';
-import { kindTags } from '@/lib/pick';
+import KindTags from '@/components/store/KindTags';
+import { kindTags, liveOf } from '@/lib/pick';
 import { getStore } from '@/lib/store';
 
 export const revalidate = 3600;
@@ -11,7 +11,7 @@ export default async function ShopPage() {
   const { cards, categories } = await getStore();
   return (
     <>
-      <CategoryTags tags={kindTags(cards, categories)} current="all" className="pt-3" />
+      <KindTags tags={kindTags(cards, categories)} total={liveOf(cards).length} value={''} keep="kinds" className="mx-auto max-w-store pl-3 pt-3 md:px-8" />
       <h1 className="wrap heading mt-3 md:mt-6">Sab cheezein</h1>
       <Browse first={cards.slice(0, 24)} total={cards.length} searchable />
     </>

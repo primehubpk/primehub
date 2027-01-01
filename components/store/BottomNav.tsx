@@ -29,7 +29,7 @@ export default function BottomNav() {
               <li key={href} className="relative">
                 <Link href={href} aria-current={active ? 'page' : undefined} className="flex h-full flex-col items-center justify-end pb-0.5 text-[.68rem] font-bold leading-none">
                   {/* The big one in the middle: pictures of every design. */}
-                  <span aria-hidden="true" className={`absolute -top-[28px] rounded-[23px] bg-white p-1 shadow-[0_10px_22px_-8px_rgba(10,40,38,.7)] ${active ? 'ring-2 ring-genda' : ''}`}><Mark className="size-[58px] rounded-[19px] text-[1.9rem]" /></span>
+                  <span aria-hidden="true" className={`absolute -top-[28px] rounded-[23px] bg-white p-1 shadow-[0_10px_22px_-8px_rgba(10,40,38,.7)] ${active ? 'ring-2 ring-genda' : ''}`}><Mark tile="bg-[radial-gradient(120%_120%_at_30%_10%,#1F4F4B,#0B201F)]" className="size-[58px] rounded-[19px] text-[1.9rem]" /></span>
                   {label}
                 </Link>
               </li>

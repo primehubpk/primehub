@@ -39,11 +39,13 @@
 /*
  * Photo wall. Every photo keeps its own shape, so nothing is cropped and there are no blank
  * bands. One row unit is 1/40 of the column width; a card says how many units its photo needs
- * (--ph) and each screen size says how many the words need (--tx).
+ * (--ph) and each screen size says how many the words (--tx), the offer tags (--save), the line of
+ * words (--word) and the sizes (--size) need.
  */
 .wall-box { container-type: inline-size; }
 .wall {
-  --cols: 2; --gap: 12px; --tx: 43; --save: 7;
+  --cols: 2; --gap: 12px;
+  --tx: 50; --save: 8; --word: 6; --size: 14;
   --unit: calc((100cqw - (var(--cols) - 1) * var(--gap)) / var(--cols) / 40);
   display: grid;
   grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
@@ -51,23 +53,27 @@
   grid-auto-flow: row dense;
   column-gap: var(--gap);
 }
-.wall > li { grid-row-end: span calc(var(--ph) + var(--tx)); }
-.wall > .sale { grid-row-end: span calc(var(--ph) + var(--tx) + var(--save)); }
-@media (max-width: 345px) { .wall { --tx: 49; --save: 9; } }
-@media (min-width: 385px) { .wall { --tx: 40; } }
-@media (min-width: 405px) { .wall { --tx: 37; } }
-@media (min-width: 480px) { .wall { --tx: 29; --save: 6; } }
-@media (min-width: 600px) { .wall { --cols: 3; --tx: 35; --save: 7; --gap: 16px; } }
-@media (min-width: 760px) { .wall { --tx: 29; --save: 6; } }
-@media (min-width: 860px) { .wall { --tx: 24; --save: 5; } }
-@media (min-width: 960px) { .wall { --cols: 4; --tx: 29; --save: 6; --gap: 20px; } }
-@media (min-width: 1160px) { .wall { --tx: 24; --save: 5; } }
-@media (min-width: 1280px) { .wall { --tx: 23; } }
+.wall > li { --a: 0; --b: 0; --c: 0; grid-row-end: span calc(var(--ph) + var(--tx) + var(--a) + var(--b) + var(--c)); }
+.wall > .sale { --a: var(--save); }
+.wall > .worded { --b: var(--word); }
+.wall > .sized { --c: var(--size); }
+@media (min-width: 345px) { .wall { --tx: 44; --save: 8; --word: 6; --size: 12; } }
+@media (min-width: 385px) { .wall { --tx: 39; --save: 7; --word: 5; --size: 11; } }
+@media (min-width: 405px) { .wall { --tx: 38; --save: 6; --word: 5; --size: 10; } }
+@media (min-width: 480px) { .wall { --tx: 30; --save: 5; --word: 4; --size: 9; } }
+@media (min-width: 600px) { .wall { --cols: 3; --gap: 16px; --tx: 36; --save: 7; --word: 5; --size: 11; } }
+@media (min-width: 760px) { .wall { --tx: 30; --save: 5; --word: 4; --size: 8; } }
+@media (min-width: 860px) { .wall { --tx: 25; --save: 5; --word: 4; --size: 8; } }
+@media (min-width: 960px) { .wall { --cols: 4; --gap: 20px; --tx: 30; --save: 6; --word: 4; --size: 9; } }
+@media (min-width: 1160px) { .wall { --tx: 24; --save: 5; --word: 4; --size: 7; } }
+@media (min-width: 1280px) { .wall { --tx: 23; --save: 4; --word: 3; --size: 7; } }
+/* In an order box the wall is never wider than a phone. */
+@media (min-width: 448px) { .order-wall .wall { --cols: 2; --gap: 12px; --tx: 32; --save: 6; --word: 4; --size: 9; } }
 
-/* Only pictures: no room for words, just the gap. */
-ul.wall.pics { --tx: 3; --gap: 8px; }
-.wall.pics > li { grid-row-end: span calc(var(--ph) + var(--tx)); }
-@media (min-width: 600px) { ul.wall.pics { --gap: 14px; --tx: 3; } }
+/* Only pictures: no room for words, just the gap, and the lines of small pictures of the variants. */
+ul.wall.pics { --gap: 8px; }
+.wall.pics > li { grid-row-end: span calc(var(--ph) + 3 + var(--small, 0) * 14); }
+@media (min-width: 600px) { ul.wall.pics { --gap: 14px; } }
 
 /* The largest whole photo that fits a box of any shape. */
 .fit { container-type: size; display: grid; place-items: center; }
@@ -86,18 +92,17 @@ ul.wall.pics { --tx: 3; --gap: 8px; }
 .name-in { animation: name-in .45s cubic-bezier(.2, .8, .2, 1); }
 @keyframes name-in { from { opacity: 0; } }
 
-/* What hangs on a carousel card swings when its card arrives. */
-.swing { transform-origin: 50% 0; animation: swing 2.6s cubic-bezier(.3, .6, .3, 1) both; }
-@keyframes swing { 0% { transform: rotate(9deg); } 22% { transform: rotate(-6deg); } 45% { transform: rotate(3.5deg); } 68% { transform: rotate(-1.8deg); } 88% { transform: rotate(.6deg); } 100% { transform: none; } }
-
-/* A step to the next design: it comes in along the rod, then swings out. */
-.from-right { animation: from-right .38s cubic-bezier(.2, .8, .2, 1), swing 2.2s .1s cubic-bezier(.3, .6, .3, 1) both; }
-.from-left { animation: from-left .38s cubic-bezier(.2, .8, .2, 1), swing 2.2s .1s cubic-bezier(.3, .6, .3, 1) both; }
-/* The large photo has no rod to swing on. */
+/* A step to the next large photo. */
 .in-right { animation: from-right .3s cubic-bezier(.2, .8, .2, 1); }
 .in-left { animation: from-left .3s cubic-bezier(.2, .8, .2, 1); }
 @keyframes from-right { from { translate: 60% 0; opacity: 0; } }
 @keyframes from-left { from { translate: -60% 0; opacity: 0; } }
+
+/* The black tag on a photo opens into its large card; the list of kinds drops down. */
+.tag-open { transform-origin: 88% 0; animation: tag-open .38s cubic-bezier(.2, .9, .25, 1.05); }
+@keyframes tag-open { from { transform: perspective(900px) rotateY(-48deg) rotate(5deg) scale(.45); opacity: 0; } }
+.list-in { transform-origin: 20% 0; animation: list-in .2s ease-out; }
+@keyframes list-in { from { transform: scaleY(.85); opacity: 0; } }
 
 .sheet { animation: sheet-in .28s cubic-bezier(.2, .8, .2, 1); }
 .drop { animation: drop-in .25s ease-out; }

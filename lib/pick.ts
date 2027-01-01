@@ -1,5 +1,4 @@
 import { inCategory } from './catalog';
-import type { RodItem } from './rod';
 import type { Card, Category } from './types';
 
 /** Shorter names for buttons; the full category name stays everywhere else. */
@@ -13,11 +12,14 @@ export const shortName = (category: Category) => SHORT[category.slug] ?? categor
 export const mainCategories = (categories: Category[]) =>
   categories.filter((category) => category.count > 0 && !category.hidden).sort((a, b) => b.count - a.count);
 
-/** Every kind as a tag: its short name, and the admin's picture of it or its first design's photo. */
-export const kindTags = (cards: Card[], categories: Category[]) => mainCategories(categories).map((item) => ({
-  slug: item.slug, label: shortName(item), count: item.count,
-  photo: item.photo || (cards.find((card) => card.stock > 0 && inCategory(card, item.slug))?.photo ?? ''),
-}));
+/** Every kind as a tag: its names, how many designs it has, and the admin's picture of it or its first design's photo. */
+export const kindTags = (cards: Card[], categories: Category[]) => mainCategories(categories).map((item) => {
+  const first = cards.find((card) => card.stock > 0 && inCategory(card, item.slug));
+  return {
+    slug: item.slug, label: shortName(item), title: item.title.charAt(0).toUpperCase() + item.title.slice(1), count: item.count,
+    photo: item.photo || (first?.photo ?? ''), ratio: item.photo ? 1 : first?.ratio ?? 1,
+  };
+});
 
 /** One good product of each kind in turn, deals first, so the first look shows the whole range. */
 export function bestMix(cards: Card[], categories: Category[], size: number) {
@@ -44,21 +46,6 @@ export function mixed(cards: Card[]) {
   return out;
 }
 
-/** What shows a kind at a glance: its cut-out bangles first, otherwise whole photos of its own products. */
-export type Cover = { category: Category; cutouts: string[]; photos: Card[]; from: number };
-
-export function coversOf(cards: Card[], categories: Category[], hanging: RodItem[]): Cover[] {
-  return mainCategories(categories).flatMap((category) => {
-    const own = cards.filter((card) => card.stock > 0 && inCategory(card, category.slug));
-    if (!own.length) return [];
-    const cutouts = hanging.flatMap(({ card, shape }) => (shape && inCategory(card, category.slug) ? [shape.art] : []));
-    const chosen = category.photo ? [{ ...own[0], id: category.id, photo: category.photo, ratio: 1 }] : [];
-    // Two different shapes of photo side by side look restless, so near-square ones go first.
-    const even = [...own].sort((a, b) => Math.abs(Math.log(a.ratio)) - Math.abs(Math.log(b.ratio)));
-    return [{ category, cutouts: category.photo ? [] : cutouts, photos: [...chosen, ...even].slice(0, 2), from: Math.min(...own.map((card) => card.price)) }];
-  });
-}
-
 const COMMON = new Set(['with', 'and', 'in', 'for', 'of', 'the', 'set', 'bangles', 'bangle', 'darjan', 'choorian', 'pieces', 'gold', 'tone', 'silver', 'multicolor', 'rainbow']);
 const wordsOf = (title: string) => new Set(title.toLowerCase().split(/[^a-z0-9]+/).filter((word) => word.length > 1));
 
@@ -79,13 +66,11 @@ export function similarTo(cards: Card[], to: Pick<Card, 'id' | 'title' | 'catego
     .map((item) => item.card);
 }
 
-/** What suits this customer: the kinds and sizes she looked at and liked, otherwise a good mix of everything. */
-export function forHer(cards: Card[], mine: { liked: string[]; seen: string[]; size: string }, size: number) {
+/** What suits this customer: the kinds and sizes she looked at, otherwise a good mix of everything. */
+export function forHer(cards: Card[], mine: { seen: string[]; size: string }, size: number) {
   const weight = new Map<string, number>();
-  const known = new Set([...mine.liked, ...mine.seen]);
-  for (const [ids, points] of [[mine.liked, 3], [mine.seen, 1]] as const) {
-    for (const id of ids) { const card = cards.find((item) => item.id === id); if (card) weight.set(card.category, (weight.get(card.category) ?? 0) + points); }
-  }
+  const known = new Set(mine.seen);
+  for (const id of mine.seen) { const card = cards.find((item) => item.id === id); if (card) weight.set(card.category, (weight.get(card.category) ?? 0) + 1); }
   const turn = new Map<string, number>();
   return cards
     .filter((card) => card.stock > 0 && !known.has(card.id))

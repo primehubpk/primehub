@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { isReturning, useKept } from '@/lib/back';
 import { inCategory } from '@/lib/catalog';
 import { cardsNow, loadCards } from '@/lib/catalogClient';
-import { mixed } from '@/lib/pick';
+import { mixed, similarTo } from '@/lib/pick';
 import type { Card } from '@/lib/types';
 import { openDesign } from '@/lib/ui';
 import DesignNo from './DesignNo';
@@ -17,7 +17,7 @@ type Track = { id: string; title: string; url: string };
 const PAGE = 30;
 
 /** PrimeHub: nothing but the pictures of every design. A tap opens one large, with its variants, price and cart. */
-export default function PhotosPage({ first, tags }: { first: Card[]; tags: Tag[] }) {
+export default function PhotosPage({ first, tags, total }: { first: Card[]; tags: Tag[]; total: number }) {
   const [tag, setTag] = useKept('kind', '');
   const [shown, setShown] = useKept('shown', PAGE);
   const [all, setAll] = useState<Card[] | null>(() => (isReturning() ? cardsNow() : null));
@@ -48,22 +48,22 @@ export default function PhotosPage({ first, tags }: { first: Card[]; tags: Tag[]
     setShown(PAGE);
     if (window.scrollY > 140) window.scrollTo({ top: 33, behavior: 'instant' });
   };
-  const open = (card: Card) => openDesign(card, list, undefined, 'photo');
+  const open = (card: Card, photo?: string) => openDesign(card, list, undefined, photo);
 
   return (
     <>
       <h1 className="sr-only">PrimeHub: sab design ki photos</h1>
-      <div className="sticky top-[60px] z-20 bg-page/95 py-2 backdrop-blur md:top-[72px]">
+      <div className="sticky top-[60px] z-20 bg-page py-2 md:top-[72px]">
         <div className="mx-auto flex max-w-store items-center gap-2 pl-2 md:px-8">
-          <KindTags tags={tags} value={tag} onChange={choose} keep="photo-kinds" />
+          <KindTags tags={tags} value={tag} total={total} onChange={choose} keep="photo-kinds" className="flex-1" />
           <MusicButton />
         </div>
       </div>
-      <Grid cards={tag ? list.slice(0, Math.min(shown, own)) : list.slice(0, shown)} onOpen={open} />
+      <Grid cards={tag ? list.slice(0, Math.min(shown, own)) : list.slice(0, shown)} all={all} onOpen={open} />
       {tag && shown > own && own > 0 && (
         <>
           <h2 className="wrap heading lined mb-5 mt-9">Baqi sab design</h2>
-          <Grid cards={list.slice(own, shown)} onOpen={open} />
+          <Grid cards={list.slice(own, shown)} all={all} onOpen={open} />
         </>
       )}
       {more && <div ref={end} className="py-8 text-center text-muted">Aur aa rahi hain...</div>}
@@ -71,19 +71,39 @@ export default function PhotosPage({ first, tags }: { first: Card[]; tags: Tag[]
   );
 }
 
-/** Two columns of pictures, each in its own shape and whole. */
-function Grid({ cards, onOpen }: { cards: Card[]; onOpen: (card: Card) => void }) {
+const ROW = 3;
+
+/**
+ * Two columns of pictures, each in its own shape and whole. Under a design with variants stand the
+ * pictures of those, and designs like it in what is left of the line, so there is no gap.
+ */
+function Grid({ cards, all, onOpen }: { cards: Card[]; all: Card[] | null; onOpen: (card: Card, photo?: string) => void }) {
+  const under = useMemo(() => new Map(cards.flatMap((card) => {
+    const more = card.photos?.filter((photo) => photo.url !== card.photo) ?? [];
+    if (!more.length) return [];
+    const room = Math.ceil(more.length / ROW) * ROW - more.length;
+    return [[card.id, { more, like: room && all ? similarTo(all, card, room) : [], rows: Math.ceil(more.length / ROW) }] as const];
+  })), [cards, all]);
   return (
     <div className="wall-box mx-2 md:mx-auto md:max-w-store md:px-8">
       <ul className="wall pics">
-        {cards.map((card, index) => (
-          <li key={card.id} style={{ '--ph': Math.round(40 / card.ratio) } as React.CSSProperties}>
-            <button type="button" onClick={() => onOpen(card)} aria-label={`Kholein: ${card.title}`} className="relative block w-full overflow-hidden rounded-[20px]">
-              <Photo src={card.photo} alt="" ratio={card.ratio} eager={index < 4} />
-              <DesignNo id={card.id} />
-            </button>
-          </li>
-        ))}
+        {cards.map((card, index) => {
+          const small = under.get(card.id);
+          return (
+            <li key={card.id} style={{ '--ph': Math.round(40 / card.ratio), '--small': small?.rows ?? 0 } as React.CSSProperties}>
+              <button type="button" onClick={() => onOpen(card)} aria-label={`Kholein: ${card.title}`} className="relative block w-full overflow-hidden rounded-[20px]">
+                <Photo src={card.photo} alt="" ratio={card.ratio} eager={index < 4} />
+                <DesignNo id={card.id} />
+              </button>
+              {small && (
+                <ul aria-label={`Variants: ${card.title}`} className="mt-1.5 grid grid-cols-3 gap-1.5">
+                  {small.more.map((photo, nth) => <li key={photo.url}><button type="button" onClick={() => onOpen(card, photo.url)} aria-label={`Variant ${nth + 2}: ${card.title}`} className="block w-full overflow-hidden rounded-[12px] ring-[1.5px] ring-genda"><Photo src={photo.url} alt="" ratio={1} /></button></li>)}
+                  {small.like.map((item) => <li key={item.id}><button type="button" onClick={() => onOpen(item)} aria-label={`Milta julta: ${item.title}`} className="block w-full overflow-hidden rounded-[12px]"><Photo src={item.photo} alt="" ratio={1} /></button></li>)}
+                </ul>
+              )}
+            </li>
+          );
+        })}
       </ul>
     </div>
   );

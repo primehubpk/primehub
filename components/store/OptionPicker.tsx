@@ -14,14 +14,18 @@ type Props = {
   /** Leaves the design photos out where the page already shows them. */
   compact?: boolean;
   centred?: boolean;
+  /** On the black card. */
+  dark?: boolean;
+  /** The design to begin with, by its photo. */
+  start?: string;
 };
 
 /** Design first (with its full photo), then size. Used on the rod, the sheet and the product page. */
-export default function OptionPicker({ options, value, onChange, missing = false, compact = false, centred = false }: Props) {
+export default function OptionPicker({ options, value, onChange, missing = false, compact = false, centred = false, dark = false, start }: Props) {
   const mySize = useMine((state) => state.size);
   const groups = choices(options);
   // A design with several sizes is only looked at until a size is tapped; the size is never guessed.
-  const [looking, setLooking] = useState<string | null>(null);
+  const [looking, setLooking] = useState<string | null>(() => (value ? null : options.find((option) => option.photo === start)?.color ?? null));
   const current = groups.find((group) => group.color === (looking ?? value?.color)) ?? groups[0];
   if (!current) return null;
   const sizes = current.options;
@@ -45,7 +49,7 @@ export default function OptionPicker({ options, value, onChange, missing = false
               role="radio"
               aria-checked={group === current}
               onClick={() => pickDesign(group)}
-              className={`${compact ? 'min-h-[44px] min-w-[60px] px-1.5' : 'w-[76px]'} shrink-0 overflow-hidden rounded-lg border-2 bg-white text-ink ${group === current ? 'border-mor' : 'border-line'}`}
+              className={`${compact ? 'min-h-[44px] min-w-[60px] px-1.5' : 'w-[76px]'} shrink-0 overflow-hidden rounded-lg border-2 bg-white text-ink ${group === current ? (dark ? 'border-genda !bg-genda' : 'border-mor') : 'border-line'}`}
             >
               {group.photo && !compact && <Photo src={group.photo} alt="" className="!aspect-square" />}
               <span className="block truncate px-1 py-1 text-xs font-semibold">{group.label}</span>
@@ -68,16 +72,16 @@ export default function OptionPicker({ options, value, onChange, missing = false
                 disabled={gone}
                 onClick={() => { setLooking(null); onChange(option); }}
                 className={`chip min-w-[52px] ${active
-                  ? 'border-mor bg-mor text-white'
+                  ? dark ? 'border-genda bg-genda text-ink' : 'border-mor bg-mor text-white'
                   : gone
-                    ? 'border-line text-muted line-through opacity-60'
+                    ? `border-line line-through opacity-60 ${dark ? 'text-white' : 'text-muted'}`
                     : `bg-white text-ink hover:border-ink ${missing ? 'border-gulabi' : 'border-ink/20'}`}`}
               >
                 {option.short}
               </button>
             );
           })}
-          <p aria-live="polite" className={`${compact && !missing ? 'sr-only' : 'min-w-[84px]'} ${centred ? 'basis-full text-center' : 'flex-1'} self-center text-sm leading-tight ${missing ? 'font-bold text-gulabi-dark' : 'text-muted'}`}>
+          <p aria-live="polite" className={`${compact && !missing ? 'sr-only' : 'min-w-[84px]'} ${centred ? 'basis-full text-center' : 'flex-1'} self-center text-sm leading-tight ${missing ? `font-bold ${dark ? 'text-genda' : 'text-gulabi-dark'}` : dark ? 'text-white/75' : 'text-muted'}`}>
             {missing ? 'Pehle size chunein' : chosen ? [chosen.short === mySize && 'Aap ka size', chosen.hint].filter(Boolean).join('. ') : ''}
           </p>
         </div>

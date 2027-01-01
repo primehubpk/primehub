@@ -14,6 +14,8 @@ const kept = new Map<string, unknown>();
 const open: Array<{ close: () => void; left: boolean }> = [];
 /** Steps back that closing a card made itself: nobody needs to answer those. */
 let quiet = 0;
+/** Cards that closed in this moment; the history steps over all of them at once. */
+let closing = 0;
 let returning = false;
 let restoring = false;
 let waiting = '';
@@ -110,7 +112,9 @@ export function useBackCloses(onClose: () => void) {
       const at = open.indexOf(entry);
       if (at < 0) return;
       open.splice(at, 1);
-      if (!entry.left) { quiet += 1; window.history.back(); }
+      if (entry.left) return;
+      closing += 1;
+      if (closing === 1) queueMicrotask(() => { const count = closing; closing = 0; quiet += 1; window.history.go(-count); });
     };
   }, []);
   return () => { if (me.current) me.current.left = true; };

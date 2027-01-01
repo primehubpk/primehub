@@ -36,6 +36,29 @@ export function firstOption(options: Option[], mySize = ''): Option | null {
   return choices(options).every((choice) => choice.options.length === 1) ? options.find((option) => option.stock > 0) ?? null : null;
 }
 
+/** What the button says while something still has to be chosen; empty when there is nothing to choose. */
+export function askFor(options: Option[]) {
+  if (options.length < 2) return '';
+  const sizes = new Set(options.map((option) => option.short).filter(Boolean));
+  return sizes.size > 1 ? 'Select size' : 'Select design';
+}
+
+/** The heading over the choices. */
+export function titleFor(options: Option[]) {
+  if (options.length < 2) return 'Size';
+  if (new Set(options.map((option) => option.short).filter(Boolean)).size < 2) return 'Design chunein';
+  return new Set(options.map((option) => option.color)).size > 1 ? 'Design aur size chunein' : 'Size chunein';
+}
+
+/** Where an order box begins: on the variant whose photo was tapped, and with the size that was tapped. */
+export function startOption(options: Option[], from: { photo?: string; size?: string }, mySize: string): Option | null {
+  const live = options.filter((option) => option.stock > 0);
+  const shown = live.filter((option) => option.photo === from.photo);
+  const near = shown.length && shown.length < live.length ? shown : live;
+  if (from.size) return near.find((option) => option.short === from.size) ?? live.find((option) => option.short === from.size) ?? null;
+  return near.length === 1 ? near[0] : near.find((option) => mySize && option.short === mySize) ?? firstOption(options, mySize);
+}
+
 export function noteFor(options: Option[], option: Option | null) {
   if (!option) return '';
   const label = choices(options).find((choice) => choice.color === option.color)?.label ?? '';

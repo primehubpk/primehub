@@ -17,7 +17,7 @@ export default function DetailRows({ card }: { card: Card }) {
   const rows: Array<[string, React.ReactNode]> = [
     ['Kitni hain', pack
       ? <><strong>{pack}</strong>{count && ` (${count})`}{dozens > 1 && <span className="block text-sm text-muted">Yani {rupees(card.price / dozens)} fi darjan</span>}</>
-      : isBangles(card.category) && <>Tadaad likhi nahi hai. <button type="button" onClick={() => useUi.setState({ asking: card })} className="font-bold text-mor underline underline-offset-4">Pooch lein</button></>],
+      : isBangles(card.category) && <>Tadaad likhi nahi hai. <button type="button" onClick={() => useUi.setState({ asking: card })} className="-my-2.5 inline-flex min-h-[44px] items-center font-bold text-mor underline underline-offset-4">Pooch lein</button></>],
     ['Box', box],
     ['Kis ki hai', material],
     ['Rang', colors],

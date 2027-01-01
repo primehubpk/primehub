@@ -2,9 +2,9 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import Browse from '@/components/store/Browse';
 import Endless from '@/components/store/Endless';
-import CategoryTags from '@/components/store/CategoryTags';
+import KindTags from '@/components/store/KindTags';
 import { inCategory } from '@/lib/catalog';
-import { kindTags } from '@/lib/pick';
+import { kindTags, liveOf } from '@/lib/pick';
 import { getStore } from '@/lib/store';
 
 type Props = { params: Promise<{ slug: string }> };
@@ -34,7 +34,7 @@ export default async function CategoryPage({ params }: Props) {
   if (!category) notFound();
   return (
     <>
-      <CategoryTags tags={kindTags(all, categories)} current={category.slug} className="pt-3" />
+      <KindTags tags={kindTags(all, categories)} total={liveOf(all).length} value={category.slug} keep="kinds" className="mx-auto max-w-store pl-3 pt-3 md:px-8" />
       <h1 className="wrap heading mt-3 md:mt-6">{category.title}</h1>
       <Browse first={cards.slice(0, 24)} total={cards.length} category={category.slug} />
       <Endless withoutCategory={category.slug} />
