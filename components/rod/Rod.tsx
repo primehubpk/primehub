@@ -376,6 +376,7 @@ function Stage({ items, turning }: { items: RodItem[]; turning: Props['items'] }
             </div>
           );
         })}
+        {flat && <span aria-hidden="true" className="absolute inset-x-1.5 top-4 h-2.5 rounded-full bg-gradient-to-b from-[#4a4442] to-[#17130f]" />}
         {still && (
           // eslint-disable-next-line @next/next/no-img-element -- ready-made small webp
           <img src={`/rod/${still}-front.webp`} alt={item.name} draggable={false} className="pointer-events-none absolute left-1/2 top-[20px] h-[calc(100%-40px)] w-[74%] max-w-[460px] -translate-x-1/2 object-contain object-top" />
