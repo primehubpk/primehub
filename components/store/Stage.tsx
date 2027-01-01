@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { rupees } from '@/lib/text';
 import { plainName } from '@/lib/details';
 import type { Card, Option } from '@/lib/types';
-import { addToCart, useUi } from '@/lib/ui';
+import { addToCart, openDesign, useUi } from '@/lib/ui';
 import Gallery, { Thumbs, thumb } from './Gallery';
 import Heart from './Heart';
 import OptionPicker from './OptionPicker';
@@ -73,7 +73,7 @@ function Design({ card, like, onShow, onPast, frame = 1, eager = true }: Props) 
       <div className="md:col-start-2 md:row-start-2">
         {(card.options.length > 1 || card.options[0]?.short) && <div className="mt-3"><OptionPicker options={card.options} value={option} missing={missing} compact onChange={choose} /></div>}
         <div className="mt-3 flex gap-2">
-          <button type="button" onClick={() => useUi.setState({ details: card })} className={small}><ListChecks size={18} aria-hidden="true" className="text-mor" /> Poori details</button>
+          <button type="button" onClick={() => openDesign(card, [card, ...like], onShow)} className={small}><ListChecks size={18} aria-hidden="true" className="text-mor" /> Poori details</button>
           <button type="button" onClick={() => useUi.setState({ asking: card })} className={small}><MessageCircleQuestion size={18} aria-hidden="true" className="text-mor" /> Sawal poochein</button>
         </div>
         <button type="button" onClick={() => (mustPick && !option ? setMissing(true) : addToCart(card, option))} className="btn-main mt-2.5 w-full !min-h-[52px] text-[1.05rem]">

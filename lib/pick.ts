@@ -24,6 +24,16 @@ export function bestMix(cards: Card[], categories: Category[], size: number) {
   return mix;
 }
 
+/** One of each kind in turn, so walking through everything never shows twenty of the same kind in a row. */
+export function mixed(cards: Card[]) {
+  const kinds = new Map<string, Card[]>();
+  for (const card of cards) kinds.set(card.category, [...(kinds.get(card.category) ?? []), card]);
+  const lists = [...kinds.values()].sort((a, b) => b.length - a.length);
+  const out: Card[] = [];
+  for (let round = 0; out.length < cards.length; round += 1) for (const list of lists) if (list[round]) out.push(list[round]);
+  return out;
+}
+
 /** What shows a kind at a glance: its cut-out bangles first, otherwise whole photos of its own products. */
 export type Cover = { category: Category; cutouts: string[]; photos: Card[]; from: number };
 

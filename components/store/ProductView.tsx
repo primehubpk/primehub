@@ -15,7 +15,7 @@ import type { Card, Option, Product } from '@/lib/types';
 import { addToCart, useUi } from '@/lib/ui';
 import { useMine } from '@/lib/mine';
 import BangleMeter from './BangleMeter';
-import { DetailRows } from './DetailsSheet';
+import DetailRows from './DetailRows';
 import Gallery, { Thumbs, thumb } from './Gallery';
 import Heart from './Heart';
 import OptionPicker from './OptionPicker';

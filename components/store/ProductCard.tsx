@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { plainName } from '@/lib/details';
+import { productPath } from '@/lib/site';
 import { rupees } from '@/lib/text';
 import type { Card } from '@/lib/types';
 import { quickAdd, useUi } from '@/lib/ui';
@@ -11,7 +12,7 @@ import Heart from './Heart';
 import Photo from './Photo';
 import Price from './Price';
 
-export const productPath = (id: string) => `/product/${encodeURIComponent(id)}`;
+export { productPath };
 
 /** Rows of the photo wall this card's photo needs (see .wall in globals.css). */
 export const photoRows = (ratio: number) => Math.round(40 / ratio);

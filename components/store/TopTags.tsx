@@ -1,34 +1,33 @@
 'use client';
 
 import Link from 'next/link';
-import { Camera, ChevronDown, Globe, Heart, Star } from 'lucide-react';
+import { Camera, ChevronDown, Globe, Star } from 'lucide-react';
 import { COUNTRIES, countryOf, useCountry } from '@/lib/country';
 import { useUi } from '@/lib/ui';
 
-const tag = 'inline-flex h-10 shrink-0 items-center gap-1 rounded-full border border-ink/15 bg-white px-2.5 text-[.77rem] md:gap-1.5 md:px-4 md:text-[.9rem] font-semibold';
+const tag = 'inline-flex h-10 items-center justify-center gap-1 whitespace-nowrap rounded-full border border-ink/15 bg-white px-2.5 text-[.8rem] min-[390px]:gap-1.5 min-[390px]:px-3 min-[390px]:text-[.86rem] font-semibold md:px-4 md:text-[.9rem]';
 
-/** Country, reviews, photo search and what she liked. */
+/** Country, photo search and reviews: always all three in view, also on a narrow phone. */
 export default function TopTags({ rating }: { rating: { average: number; count: number } }) {
   const code = useCountry((state) => state.code);
   return (
-    <div className="no-bar mx-auto flex max-w-store gap-1.5 overflow-x-auto px-4 pt-2.5 md:justify-center md:px-8">
-      <label className={`${tag} relative`}>
-        <Globe size={16} className="text-mor" aria-hidden="true" />
+    <div className="mx-auto flex max-w-store gap-1.5 px-2 pt-2.5 md:justify-center md:px-8">
+      <label className={`${tag} relative min-w-0 flex-auto md:flex-none`}>
+        <Globe size={16} className="shrink-0 text-mor" aria-hidden="true" />
         <span className="sr-only">Aap ka mulk</span>
-        <span aria-hidden="true">{countryOf(code).name}</span>
-        <ChevronDown size={15} aria-hidden="true" />
+        <span aria-hidden="true" className="truncate">{countryOf(code).name}</span>
+        <ChevronDown size={15} className="shrink-0" aria-hidden="true" />
         <select value={code} onChange={(event) => useCountry.getState().choose(event.target.value as typeof code)} className="absolute inset-0 cursor-pointer appearance-none rounded-full opacity-0">
           {COUNTRIES.map((item) => <option key={item.code} value={item.code}>{item.name}</option>)}
         </select>
       </label>
-      <Link href="/reviews" className={tag}>
-        <Star size={16} className="text-genda" fill="currentColor" aria-hidden="true" />
-        {rating.count ? <><strong className="tabular-nums">{rating.average.toFixed(1)}</strong> {rating.count} reviews</> : 'Rating & reviews'}
-      </Link>
-      <button type="button" onClick={() => useUi.getState().setPhotoSearch(true)} className={`${tag} !border-gulabi/25 !bg-gulabi-wash text-gulabi-dark`}>
-        <Camera size={16} aria-hidden="true" /> Photo search
+      <button type="button" onClick={() => useUi.getState().setPhotoSearch(true)} className={`${tag} flex-auto !border-genda !bg-[#FFF3DD] md:flex-none`}>
+        <Camera size={18} className="shrink-0" aria-hidden="true" /> Photo search
       </button>
-      <Link href="/pasand" className={tag}><Heart size={16} className="text-gulabi" aria-hidden="true" /> Pasand</Link>
+      <Link href="/reviews" className={`${tag} flex-auto md:flex-none`}>
+        <Star size={16} className="shrink-0 text-genda" fill="currentColor" aria-hidden="true" />
+        {rating.count ? <><strong className="tabular-nums">{rating.average.toFixed(1)}</strong> ({rating.count})</> : 'Reviews'}
+      </Link>
     </div>
   );
 }

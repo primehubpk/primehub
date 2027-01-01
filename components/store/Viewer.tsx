@@ -2,6 +2,7 @@
 
 import { ChevronLeft, ChevronRight, Minus, Plus, X } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useBackCloses } from '@/lib/back';
 import type { Photo as Shot } from '@/lib/types';
 import Photo from './Photo';
 
@@ -16,6 +17,7 @@ export default function Viewer({ title, photos, start = 0, onClose }: { title: s
   const focus = useRef({ x: 0.5, y: 0.5 });
   const close = useRef(onClose);
   useEffect(() => { close.current = onClose; });
+  useBackCloses(() => close.current());
   useEffect(() => {
     const node = dialog.current;
     node?.showModal();

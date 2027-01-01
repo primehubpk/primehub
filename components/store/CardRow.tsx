@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { loadCards } from '@/lib/catalogClient';
+import { useKept } from '@/lib/back';
+import { cardsNow, loadCards } from '@/lib/catalogClient';
 import { useMine } from '@/lib/mine';
 import { frameOf } from '@/lib/pick';
 import type { Card } from '@/lib/types';
@@ -22,9 +23,11 @@ export function CardRow({ cards }: { cards: Card[] }) {
 /** What she opened lately. The list is fetched only when this part comes near the screen. */
 export function SeenRow({ except = '' }: { except?: string }) {
   const seen = useMine((state) => state.seen);
-  const [cards, setCards] = useState<Card[]>([]);
+  const [cards, setCards] = useState<Card[]>(() => cardsNow() ?? []);
   const place = useRef<HTMLDivElement>(null);
-  const ids = seen.filter((id) => id !== except);
+  // Taken once, when this part comes near: opening a design must not push the page about.
+  const [now, setNow] = useKept<string[] | null>('seen', null);
+  const ids = (now ?? seen).filter((id) => id !== except);
   const enough = ids.length > 1;
 
   useEffect(() => {
@@ -32,13 +35,14 @@ export function SeenRow({ except = '' }: { except?: string }) {
     const watch = new IntersectionObserver(([entry]) => {
       if (!entry.isIntersecting) return;
       watch.disconnect();
+      setNow((before) => before ?? useMine.getState().seen);
       loadCards().then(setCards).catch(() => undefined);
     }, { rootMargin: '600px' });
     watch.observe(place.current);
     return () => watch.disconnect();
-  }, [enough]);
+  }, [enough, setNow]);
 
-  const list = ids.map((id) => cards.find((card) => card.id === id)).filter((card): card is Card => Boolean(card));
+  const list = (now ? ids : []).map((id) => cards.find((card) => card.id === id)).filter((card): card is Card => Boolean(card));
   return (
     <div ref={place}>
       {list.length > 1 && (

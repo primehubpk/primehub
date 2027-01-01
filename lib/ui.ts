@@ -8,10 +8,12 @@ import type { Card, Option } from './types';
 
 type Added = { card: Card; option: Option | null; note: string; at: number };
 
+export type Opened = { card: Card; among: Card[]; onMove?: (card: Card) => void };
+
 type UiState = {
   picking: Card | null;
-  /** The product whose details card is open. */
-  details: Card | null;
+  /** The design whose card is open, with the row of designs its arrows walk through. */
+  details: Opened | null;
   /** The product a question is being written about. */
   asking: Card | null;
   /** What stands in the search box at the top; the shop page follows it. */
@@ -34,6 +36,8 @@ export const useUi = create<UiState>()((set) => ({
   setPhotoSearch: (photoSearch) => set({ photoSearch }),
   hideAdded: () => set({ added: null }),
 }));
+
+export const openDesign = (card: Card, among: Card[] = [card], onMove?: (card: Card) => void) => useUi.setState({ details: { card, among, onMove } });
 
 /** The one way anything enters the cart. */
 export function addToCart(card: Card, option: Option | null, qty = 1) {

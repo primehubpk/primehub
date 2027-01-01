@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { ChevronLeft, Heart, ShoppingBag } from 'lucide-react';
+import { canGoBack } from '@/lib/back';
 import { pieces, useCart } from '@/lib/cart';
 import { things } from '@/lib/text';
 import Logo from './Logo';
@@ -24,7 +25,7 @@ export default function Header({ announcement, names }: { announcement: string; 
   const count = pieces(useCart((state) => state.lines));
   const { freeFrom } = useStoreInfo().delivery;
   const home = path === '/';
-  const back = () => { if (window.history.length > 1) router.back(); else router.push('/'); };
+  const back = () => { if (canGoBack()) router.back(); else router.push('/'); };
   return (
     <>
       <p role="region" aria-label="Khabar" className="flex min-h-8 items-center justify-center gap-[1.6vw] bg-ink px-2 py-1 text-center text-[min(.82rem,3.25vw)] font-semibold leading-none text-white">

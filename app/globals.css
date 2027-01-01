@@ -82,16 +82,19 @@ ul.wall.pics { --tx: 3; --gap: 8px; }
 .price-tag { transform-origin: 50% 0; animation: tag 1.5s cubic-bezier(.3, .7, .3, 1) both; }
 @keyframes tag { 0% { transform: rotate(16deg); opacity: 0; } 15% { opacity: 1; } 40% { transform: rotate(-9deg); } 65% { transform: rotate(5deg); } 85% { transform: rotate(-2deg); } }
 
-/* The name in the search box changes by rolling up. */
+/* The name in the search box changes softly, always inside the box. */
 .name-in { animation: name-in .45s cubic-bezier(.2, .8, .2, 1); }
-/* A name longer than the box slides along, so all of it is read. */
-.name-slide { animation: name-slide 3.4s ease-in-out both; }
-@keyframes name-slide { 0%, 28% { transform: none; } 78%, 100% { transform: translateX(min(0px, 100cqw - 100%)); } }
-@keyframes name-in { from { transform: translateY(70%); opacity: 0; } }
+@keyframes name-in { from { opacity: 0; } }
 
 /* What hangs on a carousel card swings when its card arrives. */
 .swing { transform-origin: 50% 0; animation: swing 2.6s cubic-bezier(.3, .6, .3, 1) both; }
 @keyframes swing { 0% { transform: rotate(9deg); } 22% { transform: rotate(-6deg); } 45% { transform: rotate(3.5deg); } 68% { transform: rotate(-1.8deg); } 88% { transform: rotate(.6deg); } 100% { transform: none; } }
+
+/* A step to the next design: it comes in along the rod, then swings out. */
+.from-right { animation: from-right .38s cubic-bezier(.2, .8, .2, 1), swing 2.2s .1s cubic-bezier(.3, .6, .3, 1) both; }
+.from-left { animation: from-left .38s cubic-bezier(.2, .8, .2, 1), swing 2.2s .1s cubic-bezier(.3, .6, .3, 1) both; }
+@keyframes from-right { from { translate: 60% 0; opacity: 0; } }
+@keyframes from-left { from { translate: -60% 0; opacity: 0; } }
 
 .sheet { animation: sheet-in .28s cubic-bezier(.2, .8, .2, 1); }
 .drop { animation: drop-in .25s ease-out; }

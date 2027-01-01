@@ -13,10 +13,11 @@ type Props = {
   missing?: boolean;
   /** Leaves the design photos out where the page already shows them. */
   compact?: boolean;
+  centred?: boolean;
 };
 
 /** Design first (with its full photo), then size. Used on the rod, the sheet and the product page. */
-export default function OptionPicker({ options, value, onChange, missing = false, compact = false }: Props) {
+export default function OptionPicker({ options, value, onChange, missing = false, compact = false, centred = false }: Props) {
   const mySize = useMine((state) => state.size);
   const groups = choices(options);
   // A design with several sizes is only looked at until a size is tapped; the size is never guessed.
@@ -34,7 +35,7 @@ export default function OptionPicker({ options, value, onChange, missing = false
   };
 
   return (
-    <div className={compact ? 'flex flex-wrap items-center gap-x-3 gap-y-2' : 'space-y-3'}>
+    <div className={compact ? `flex flex-wrap items-center gap-x-3 gap-y-2 ${centred ? 'justify-center' : ''}` : 'space-y-3'}>
       {groups.length > 1 && (
         <div role="radiogroup" aria-label="Design" className={`no-bar flex gap-2 overflow-x-auto ${compact ? 'max-w-full' : '-mx-1 px-1 py-1'}`}>
           {groups.map((group) => (
@@ -53,7 +54,7 @@ export default function OptionPicker({ options, value, onChange, missing = false
         </div>
       )}
       {showSizes && (
-        <div role="radiogroup" aria-label="Size" className="flex flex-wrap gap-2">
+        <div role="radiogroup" aria-label="Size" className={`flex flex-wrap gap-2 ${centred ? 'justify-center' : ''}`}>
           {sizes.map((option) => {
             const active = option === value;
             const gone = option.stock < 1;
@@ -76,7 +77,7 @@ export default function OptionPicker({ options, value, onChange, missing = false
               </button>
             );
           })}
-          <p aria-live="polite" className={`${compact && !missing ? 'sr-only' : 'min-w-[84px]'} flex-1 self-center text-sm leading-tight ${missing ? 'font-bold text-gulabi-dark' : 'text-muted'}`}>
+          <p aria-live="polite" className={`${compact && !missing ? 'sr-only' : 'min-w-[84px]'} ${centred ? 'basis-full text-center' : 'flex-1'} self-center text-sm leading-tight ${missing ? 'font-bold text-gulabi-dark' : 'text-muted'}`}>
             {missing ? 'Pehle size chunein' : chosen ? [chosen.short === mySize && 'Aap ka size', chosen.hint].filter(Boolean).join('. ') : ''}
           </p>
         </div>

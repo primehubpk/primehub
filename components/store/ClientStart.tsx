@@ -1,7 +1,8 @@
 'use client';
 
 import { usePathname } from 'next/navigation';
-import { useEffect } from 'react';
+import { useEffect, useLayoutEffect } from 'react';
+import { arrived, startBack } from '@/lib/back';
 import { useCart } from '@/lib/cart';
 import { loadRates, useCountry } from '@/lib/country';
 import { loadNumbers } from '@/lib/adminNumbers';
@@ -12,6 +13,9 @@ import { useUi } from '@/lib/ui';
 /** Things that start once in the browser: saved cart, visit count, ad pixels, app shell. */
 export default function ClientStart() {
   const path = usePathname();
+
+  useLayoutEffect(() => { startBack(); }, []);
+  useLayoutEffect(() => { arrived(path); }, [path]);
 
   useEffect(() => {
     void useCart.persist.rehydrate();

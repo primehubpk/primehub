@@ -61,7 +61,7 @@ export default function SearchBox({ names }: { names: string[] }) {
   return (
     <form ref={box} role="search" onSubmit={(event) => { event.preventDefault(); go(); }} className="relative min-w-0 flex-1 md:max-w-md">
       <div className="flex h-11 items-center rounded-full border border-ink/20 bg-white focus-within:border-mor focus-within:ring-2 focus-within:ring-mor/25">
-        <button type="submit" aria-label="Search karein" className="grid h-full w-9 shrink-0 place-items-center"><Search size={18} aria-hidden="true" /></button>
+        <button type="submit" aria-label="Search karein" className="grid h-full w-8 shrink-0 pl-1 place-items-center"><Search size={18} aria-hidden="true" /></button>
         <div className="relative h-full min-w-0 flex-1">
           <input
             ref={input}
@@ -75,11 +75,11 @@ export default function SearchBox({ names }: { names: string[] }) {
             aria-label="Naam se cheez dhoondein"
             className="h-full w-full bg-transparent text-[.95rem] outline-none [&::-webkit-search-cancel-button]:hidden"
           />
-          {!query && <span key={at} aria-hidden="true" className="name-in pointer-events-none absolute inset-0 flex items-center overflow-hidden text-[.95rem] [container-type:inline-size] text-muted"><span className="name-slide whitespace-nowrap">{names[at] ?? 'Kya dhoond rahe hain?'}</span></span>}
+          {!query && <span aria-hidden="true" className="pointer-events-none absolute inset-0 flex items-center overflow-hidden text-[.86rem] text-muted md:text-[.95rem]"><span key={at} className="name-in truncate">{names[at] ?? 'Naam likhein'}</span></span>}
         </div>
         {query
           ? <button type="button" onClick={() => { useUi.setState({ query: '' }); input.current?.focus(); }} aria-label="Search saaf karein" className="grid h-full w-10 shrink-0 place-items-center text-muted"><X size={19} aria-hidden="true" /></button>
-          : <button type="button" onClick={() => useUi.getState().setPhotoSearch(true)} aria-label="Photo se dhoondein" className="grid h-full w-10 shrink-0 place-items-center text-mor"><Camera size={20} aria-hidden="true" /></button>}
+          : <button type="button" onClick={() => useUi.getState().setPhotoSearch(true)} aria-label="Photo se dhoondein" className="grid h-full w-9 shrink-0 place-items-center text-mor"><Camera size={20} aria-hidden="true" /></button>}
       </div>
       {open && !onShop && hints.length > 0 && (
         <ul aria-label="Milti julti cheezein" className="absolute -left-12 right-[-3.5rem] top-[calc(100%+8px)] z-10 overflow-hidden rounded-2xl bg-white shadow-[0_24px_50px_-16px_rgba(60,25,15,.45)] ring-1 ring-line md:left-0 md:right-0">

@@ -113,6 +113,14 @@ export function fullName(title: string, category: string, facts: Facts) {
 }
 
 /** The name without its pack, for places that show the pack on a line of its own. */
+/** The telling words of a name, short enough to be read whole in the search box of a narrow phone. */
+export function searchName(title: string) {
+  const words = plainName(title).replace(/\b(with|in|for|from)\b.*$/i, '').replace(/\b(metal|glass|plastic|stainless|steel|bangles?|box|set|bundle|pack|roll|deal|gift|tray|design|new|\w+-tone)\b/gi, ' ').replace(/[^\w\s-]/g, ' ').split(/\s+/).filter((word) => word.length > 1 && !/^and$/i.test(word));
+  let name = '';
+  for (const word of words) { if (`${name} ${word}`.trim().length > 13) break; name = `${name} ${word}`.trim(); }
+  return name;
+}
+
 export const plainName = (title: string) => title.split(' — ')[0];
 
 /** Whether "how many bangles" is a question at all: not for a necklace or a storage box. */

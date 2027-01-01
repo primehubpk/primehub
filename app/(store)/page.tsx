@@ -2,7 +2,6 @@ import Link from 'next/link';
 import { Camera } from 'lucide-react';
 import Rod from '@/components/rod/Rod';
 import { CardRow, SeenRow } from '@/components/store/CardRow';
-import CategoryCircles from '@/components/store/CategoryCircles';
 import Carousel from '@/components/store/Carousel';
 import ColorRow from '@/components/store/ColorRow';
 import Endless from '@/components/store/Endless';
@@ -31,7 +30,7 @@ export default async function HomePage() {
   const [{ cards, categories, settings }, skills, reviews] = await Promise.all([getStore(), getSkills(), getReviews()]);
   const hanging = rodItems(cards);
   const covers = coversOf(cards, categories, hanging);
-  const tags = mainCategories(categories).map((item) => ({ slug: item.slug, label: shortName(item), count: item.count }));
+  const tags = mainCategories(categories).map((item) => ({ slug: item.slug, label: shortName(item), count: item.count, photo: item.photo || (cards.find((card) => card.stock > 0 && inCategory(card, item.slug))?.photo ?? '') }));
   const top = bestMix(cards, categories, 16);
   const live = cards.filter((card) => card.stock > 0);
   const deals = live.filter((card) => card.deal && card.was > 0).sort((a, b) => (b.was - b.price) / b.was - (a.was - a.price) / a.was).slice(0, 12);
@@ -52,10 +51,8 @@ export default async function HomePage() {
     <>
       <h1 className="sr-only">PrimeHubMall: choorian aur jewellery, poore Pakistan mein cash on delivery</h1>
       <TopTags rating={ratingOf(reviews)} />
-      {top.length > 0 && <HomeStage first={top} tags={tags.map(({ slug, label }) => ({ slug, label }))} />}
+      {top.length > 0 && <HomeStage first={top} tags={tags.map(({ slug, label, photo }) => ({ slug, label, photo }))} total={live.length} />}
       {settings.rod && hanging.length > 4 && <div className="mt-8"><Rod items={hanging} tags={tags} /></div>}
-
-      <CategoryCircles covers={covers} />
 
       <Row id="deals" title="Mega Deals" href="/deals" cards={deals} />
       <Carousel covers={covers} />
