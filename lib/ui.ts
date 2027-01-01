@@ -31,7 +31,7 @@ export function addToCart(card: Card, option: Option | null, qty = 1) {
   const note = noteFor(card.options, option);
   useCart.getState().add(card, option, note, qty);
   useUi.setState({ picking: null, added: { card, option, note, at: Date.now() } });
-  track('AddToCart', [{ id: card.id, title: card.title, category: card.category, price: option?.price ?? card.price, qty }]);
+  track('AddToCart', [{ id: card.id, price: option?.price ?? card.price, qty }]);
 }
 
 /** Adds at once when there is only one option, otherwise asks for the size. */

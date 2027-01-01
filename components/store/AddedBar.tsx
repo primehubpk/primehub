@@ -26,13 +26,13 @@ export default function AddedBar() {
   const { free, left } = deliveryFor(count, delivery);
   return (
     <div role="status" className="fixed inset-x-0 top-14 z-40 md:inset-x-auto md:right-8 md:top-[80px]">
-      <div key={added.at} className="drop flex items-center gap-2.5 bg-leaf px-4 py-2 text-white shadow-lg md:rounded-xl">
+      <div key={added.at} className="drop flex items-center gap-2.5 bg-mor px-4 py-2 text-white shadow-lg md:rounded-xl">
         <Photo src={added.option?.photo || added.card.photo} alt="" ratio={1} eager className="!w-10 shrink-0 rounded-md !bg-white/15" />
         <p className="min-w-0 flex-1 text-[.95rem] leading-tight">
           <strong className="flex items-center gap-1"><Check size={17} aria-hidden="true" />Cart mein aa gayi</strong>
           <span className="block truncate text-sm text-white/85">{delivery.freeFrom < 1 ? added.note : free ? 'Delivery free ho gayi' : `${left} aur lein, delivery free`}</span>
         </p>
-        <Link href="/cart" onClick={hide} className="btn min-h-[44px] shrink-0 bg-white px-4 text-[.95rem] text-leaf">Cart kholein</Link>
+        <Link href="/cart" onClick={hide} className="btn min-h-[44px] shrink-0 bg-white px-4 text-[.95rem] text-mor">Cart kholein</Link>
       </div>
     </div>
   );

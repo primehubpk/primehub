@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { dealPrices, isLive, toCategories, toProduct, toCard, toSettings } from '@/lib/catalog';
+import { dealPrices, isLive, isShown, toCategories, toProduct, toCard, toSettings } from '@/lib/catalog';
 import { hasColor } from '@/lib/colors';
 import { deliveryFor } from '@/lib/delivery';
 import { firstOption, noteFor } from '@/lib/options';
@@ -102,4 +102,9 @@ test('colours come from the words of the title', () => {
   assert.equal(hasColor(toCard(product), 'lal'), true);
   assert.equal(hasColor(toCard(product), 'hara'), false);
   assert.equal(hasColor({ ...toCard(product), title: 'Coloured Kangan' }, 'lal'), false);
+});
+
+test('the three closed categories are left out of everything a customer sees', () => {
+  for (const category of ['jewellery Bangles', 'Watches', 'Ladies Handbags']) assert.equal(isShown({ id: 'x', category }), false, category);
+  for (const category of ['Jewellery collection', 'Metal bangles', 'Glass bangles', null]) assert.equal(isShown({ id: 'x', category }), true, String(category));
 });

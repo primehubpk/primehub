@@ -1,13 +1,12 @@
-/** Three linked bangles and the shop's name. */
+/** The shop's name inside a thin bangle. */
 export default function Logo({ className = '' }: { className?: string }) {
   return (
-    <span className={`inline-flex items-center gap-2 ${className}`}>
-      <svg width="34" height="26" viewBox="0 0 34 26" fill="none" aria-hidden="true">
-        <circle cx="11" cy="13" r="9.5" stroke="#E0AE4F" strokeWidth="2.4" />
-        <circle cx="17" cy="13" r="9.5" stroke="#F2447F" strokeWidth="2.4" />
-        <circle cx="23" cy="13" r="9.5" stroke="#3FC79F" strokeWidth="2.4" />
+    <span className={`relative inline-grid h-11 place-items-center px-5 ${className}`}>
+      <svg viewBox="0 0 160 44" preserveAspectRatio="none" fill="none" aria-hidden="true" className="absolute inset-0 h-full w-full">
+        <ellipse cx="80" cy="22" rx="79" ry="21" stroke="currentColor" strokeWidth="1.2" vectorEffect="non-scaling-stroke" />
+        <ellipse cx="80" cy="22" rx="75.5" ry="18" stroke="#CF3458" strokeWidth="1" vectorEffect="non-scaling-stroke" />
       </svg>
-      <span className="font-display text-[1.35rem] leading-none tracking-[-.01em]">PrimeHubMall</span>
+      <span className="font-display text-[1.32rem] leading-none tracking-[-.01em]">PrimeHubMall</span>
     </span>
   );
 }

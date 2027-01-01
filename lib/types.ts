@@ -23,6 +23,8 @@ export type Card = {
   /** Old price, only when it is really higher. */
   was: number;
   deal: boolean;
+  /** Came in during the last weeks. */
+  fresh: boolean;
   photo: string;
   ratio: number;
   /** Short size labels in stock, ladies then kids order. */
@@ -31,6 +33,8 @@ export type Card = {
   options: Option[];
   stock: number;
   addedAt: string;
+  /** All photos, only when there is more than one. */
+  photos?: Photo[];
 };
 
 export type Product = Card & { description: string; photos: Photo[] };

@@ -73,7 +73,7 @@ export default function ProductsTab() {
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-3">
         <h1 className="heading">Products</h1>
-        <button type="button" className="btn-rani" onClick={() => setEditing({ ...NEW, category: categories.find((item) => slugify(item.title) === category)?.title ?? '' })}><Plus size={20} aria-hidden="true" />Naya product</button>
+        <button type="button" className="btn-main" onClick={() => setEditing({ ...NEW, category: categories.find((item) => slugify(item.title) === category)?.title ?? '' })}><Plus size={20} aria-hidden="true" />Naya product</button>
       </div>
       <WaitingPosts onDone={load} />
       <div className="grid gap-2 sm:grid-cols-2">
@@ -91,13 +91,13 @@ export default function ProductsTab() {
       {products && (
         <div className="flex items-center justify-between text-sm">
           <p className="text-muted">{list.length} products</p>
-          {list.length > 0 && <button type="button" className="px-2 py-2 font-bold text-rani" onClick={() => setPicked(picked.size === list.length ? new Set() : new Set(list.map((product) => product.id)))}>{picked.size === list.length ? 'Koi na chunein' : `Sab ${list.length} chunein`}</button>}
+          {list.length > 0 && <button type="button" className="px-2 py-2 font-bold text-mor" onClick={() => setPicked(picked.size === list.length ? new Set() : new Set(list.map((product) => product.id)))}>{picked.size === list.length ? 'Koi na chunein' : `Sab ${list.length} chunein`}</button>}
         </div>
       )}
       <ul className={`divide-y divide-line rounded-2xl bg-white ring-1 ring-line ${picked.size ? 'mb-28' : ''}`}>
         {list.slice(0, shown).map((product) => (
           <li key={product.id} className="flex items-center gap-2 p-2 pr-3">
-            <label className="grid size-11 shrink-0 cursor-pointer place-items-center"><input type="checkbox" aria-label={`${product.title} chunein`} checked={picked.has(product.id)} onChange={() => toggle(product.id)} className="size-5 accent-rani" /></label>
+            <label className="grid size-11 shrink-0 cursor-pointer place-items-center"><input type="checkbox" aria-label={`${product.title} chunein`} checked={picked.has(product.id)} onChange={() => toggle(product.id)} className="size-5 accent-mor" /></label>
             <button type="button" onClick={() => edit(product.id)} className="flex min-w-0 flex-1 items-center gap-3 py-1 text-left">
               <Photo src={product.photo} alt="" ratio={1} className={`!w-14 shrink-0 rounded-lg ${product.hidden ? 'opacity-40' : ''}`} />
               <span className="min-w-0 flex-1">
@@ -158,15 +158,15 @@ function WaitingPosts({ onDone }: { onDone: () => void }) {
     onDone();
   };
   return (
-    <section aria-label="Taiyar posts" className="space-y-3 rounded-2xl bg-leaf-wash p-4">
+    <section aria-label="Taiyar posts" className="space-y-3 rounded-2xl bg-mor-wash p-4">
       <p className="font-bold">{posts.length} {posts.length > 1 ? 'nayi posts taiyar hain' : 'nayi post taiyar hai'}</p>
       <ul className="no-bar flex gap-3 overflow-x-auto">{posts.map((post) => <li key={post.id} className="w-24 shrink-0 text-sm"><Photo src={post.photo} alt={post.title} ratio={1} className="rounded-lg" /><span className="line-clamp-2">{post.title}</span><strong>{rupees(post.price)}</strong></li>)}</ul>
       <Notice text={error} bad />
-      <button type="button" className="btn w-full bg-leaf text-white" disabled={Boolean(busy)} onClick={publish}>{busy || 'Site par lagayein'}</button>
+      <button type="button" className="btn w-full bg-mor text-white" disabled={Boolean(busy)} onClick={publish}>{busy || 'Site par lagayein'}</button>
     </section>
   );
 }
 
 function BulkButton({ icon: Icon, label, onClick, danger = false }: { icon: typeof Eye; label: string; onClick: () => void; danger?: boolean }) {
-  return <button type="button" onClick={onClick} className={`flex min-h-[56px] flex-col items-center justify-center gap-1 rounded-xl border px-1 font-semibold leading-tight ${danger ? 'border-rani text-rani-dark' : 'border-ink/20'}`}><Icon size={18} aria-hidden="true" />{label}</button>;
+  return <button type="button" onClick={onClick} className={`flex min-h-[56px] flex-col items-center justify-center gap-1 rounded-xl border px-1 font-semibold leading-tight ${danger ? 'border-mor text-mor-dark' : 'border-ink/20'}`}><Icon size={18} aria-hidden="true" />{label}</button>;
 }

@@ -5,18 +5,19 @@ export default {
   theme: {
     extend: {
       colors: {
-        plum: { DEFAULT: '#2B0F2E', deep: '#1D0920', soft: '#45214A' },
-        rani: { DEFAULT: '#D3145A', dark: '#A90E46', wash: '#FCE9F1' },
-        leaf: { DEFAULT: '#0B6B53', wash: '#E3F3EE' },
-        gold: '#E0AE4F',
-        ink: '#25131F',
-        muted: '#6F5B69',
-        line: '#E9DDE6',
-        page: '#FCF9FB',
+        night: { DEFAULT: '#12302E', deep: '#0B201F', soft: '#1F4845' },
+        mor: { DEFAULT: '#0B6B66', dark: '#084F4B', wash: '#E5F2EF' },
+        gulabi: { DEFAULT: '#CF3458', dark: '#A82443', wash: '#FDECEC' },
+        genda: '#F2B14C',
+        ink: '#1C1816',
+        muted: '#6A5F5B',
+        line: '#EFE1DC',
+        page: '#FFFCFB',
+        blush: '#FDF0EC',
       },
       fontFamily: {
         sans: ['Figtree Variable', 'system-ui', 'sans-serif'],
-        display: ['Marcellus', 'Georgia', 'serif'],
+        display: ['Instrument Serif', 'Georgia', 'serif'],
         urdu: ['var(--font-urdu)', 'serif'],
       },
       maxWidth: { store: '1280px' },

@@ -14,10 +14,10 @@ export default async function Page() {
     <TextPage title="Wapsi aur toot phoot" intro="Kaanch nazuk hota hai. Toot jaye to nuqsan aap ka nahi." text={settings.policies.returns}>
       <ol className="mt-6 space-y-3">
         {STEPS.map((step, index) => (
-          <li key={step} className="flex items-start gap-3"><span className="grid size-8 shrink-0 place-items-center rounded-full bg-plum font-bold text-white">{index + 1}</span><span className="pt-1">{step}</span></li>
+          <li key={step} className="flex items-start gap-3"><span className="grid size-8 shrink-0 place-items-center rounded-full bg-night font-bold text-white">{index + 1}</span><span className="pt-1">{step}</span></li>
         ))}
       </ol>
-      <a href={whatsappLink(settings.whatsapp, 'Assalam o Alaikum, mere parcel mein masla hai. Video bhej rahi hoon.')} target="_blank" rel="noopener noreferrer" className="btn-rani mt-6">WhatsApp karein</a>
+      <a href={whatsappLink(settings.whatsapp, 'Assalam o Alaikum, mere parcel mein masla hai. Video bhej rahi hoon.')} target="_blank" rel="noopener noreferrer" className="btn-main mt-6">WhatsApp karein</a>
     </TextPage>
   );
 }

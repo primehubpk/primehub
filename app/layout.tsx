@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import '@fontsource-variable/figtree/wght.css';
-import '@fontsource/marcellus/latin-400.css';
+import '@fontsource/instrument-serif/latin-400.css';
 import './globals.css';
 import { SITE_URL } from '@/lib/site';
 
@@ -18,7 +18,7 @@ export const metadata: Metadata = {
   robots: { index: true, follow: true, googleBot: { index: true, follow: true, 'max-image-preview': 'large' } },
 };
 
-export const viewport: Viewport = { themeColor: '#2B0F2E', colorScheme: 'light', width: 'device-width', initialScale: 1, viewportFit: 'cover' };
+export const viewport: Viewport = { themeColor: '#FFF6F2', colorScheme: 'light', width: 'device-width', initialScale: 1, viewportFit: 'cover' };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

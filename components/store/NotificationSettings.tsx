@@ -40,10 +40,10 @@ export default function NotificationSettings() {
       {status && (
         <label className="mt-6 flex items-center justify-between gap-4 rounded-2xl bg-white p-4 font-bold ring-1 ring-line">
           Notifications
-          <input type="checkbox" checked={status.enabled && status.allowed} onChange={(event) => ask({ action: 'toggle', enabled: event.target.checked })} className="size-6 accent-rani" />
+          <input type="checkbox" checked={status.enabled && status.allowed} onChange={(event) => ask({ action: 'toggle', enabled: event.target.checked })} className="size-6 accent-mor" />
         </label>
       )}
-      {status && !status.allowed && <p className="mt-3 text-sm text-rani-dark">Phone ne notifications band ki hui hain. On karein to phone ki setting khulegi.</p>}
+      {status && !status.allowed && <p className="mt-3 text-sm text-mor-dark">Phone ne notifications band ki hui hain. On karein to phone ki setting khulegi.</p>}
     </TextPage>
   );
 }

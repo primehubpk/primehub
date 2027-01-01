@@ -19,12 +19,12 @@ export default function SizeFinder({ counts }: { counts: Record<string, number> 
     <section aria-labelledby="size-heading" className="wrap mt-16 md:mt-24">
       <div className="grid items-center gap-6 md:grid-cols-2 md:gap-12">
         <div>
-          <h2 id="size-heading" className="heading">Apna size pehchanein</h2>
+          <h2 id="size-heading" className="heading lined">Apna size pehchanein</h2>
           <p className="mt-2 max-w-md text-muted">Ghar ki koi choori phone par rakhein, size khud nikal aayega. Phir har cheez par wohi size chuna hua milega.</p>
-          <button type="button" onClick={() => setMeasuring(true)} className="btn-rani mt-4"><Ruler size={20} aria-hidden="true" /> Phone par choori naapein</button>
+          <button type="button" onClick={() => setMeasuring(true)} className="btn-main mt-4"><Ruler size={20} aria-hidden="true" /> Phone par choori naapein</button>
           <div role="radiogroup" aria-label="Size" className="mt-5 grid grid-cols-4 gap-2 sm:max-w-md">
             {ALL_SIZES.map((item) => (
-              <button key={item} type="button" role="radio" aria-checked={item === size} onClick={() => setSize(item)} className={`chip px-2 ${item === size ? 'border-rani bg-rani text-white' : 'border-ink/25 bg-white hover:border-ink'}`}>{item}</button>
+              <button key={item} type="button" role="radio" aria-checked={item === size} onClick={() => setSize(item)} className={`chip px-2 ${item === size ? 'border-mor bg-mor text-white' : 'border-ink/25 bg-white hover:border-ink'}`}>{item}</button>
             ))}
           </div>
         </div>
@@ -34,17 +34,17 @@ export default function SizeFinder({ counts }: { counts: Record<string, number> 
               const active = item === size;
               const r = (WIDTH_MM[item] * scale) / 2;
               // All bangles rest on the same line, the way they sit on a table.
-              return <circle key={item} cx="50" cy={94 - r} r={r} fill="none" stroke={active ? '#D3145A' : '#D9C8D4'} strokeWidth={active ? 2.6 : 0.8} />;
+              return <circle key={item} cx="50" cy={94 - r} r={r} fill="none" stroke={active ? '#CF3458' : '#DECDC6'} strokeWidth={active ? 2.6 : 0.8} />;
             })}
-            <line x1={50 - (WIDTH_MM[size] * scale) / 2} x2={50 + (WIDTH_MM[size] * scale) / 2} y1={94 - (WIDTH_MM[size] * scale) / 2} y2={94 - (WIDTH_MM[size] * scale) / 2} stroke="#25131F" strokeWidth=".5" strokeDasharray="1.6 1.4" />
-            <text x="50" y={91 - (WIDTH_MM[size] * scale) / 2} textAnchor="middle" fontSize="6.4" fontWeight="700" fill="#25131F">{(WIDTH_MM[size] / 10).toFixed(1)} cm</text>
+            <line x1={50 - (WIDTH_MM[size] * scale) / 2} x2={50 + (WIDTH_MM[size] * scale) / 2} y1={94 - (WIDTH_MM[size] * scale) / 2} y2={94 - (WIDTH_MM[size] * scale) / 2} stroke="#1C1816" strokeWidth=".5" strokeDasharray="1.6 1.4" />
+            <text x="50" y={91 - (WIDTH_MM[size] * scale) / 2} textAnchor="middle" fontSize="6.4" fontWeight="700" fill="#1C1816">{(WIDTH_MM[size] / 10).toFixed(1)} cm</text>
           </svg>
           <div className="text-center sm:text-left md:text-center lg:text-left" aria-live="polite">
             <p className="font-display text-4xl">{size}</p>
             <p className="mt-1 text-lg">{info.hint}</p>
             <div className="mt-4 flex flex-wrap justify-center gap-2 sm:justify-start md:justify-center lg:justify-start">
-              <Link href={`/shop?size=${size}`} className="btn-plum">{counts[size] ?? 0} cheezein dekhein</Link>
-              <button type="button" aria-pressed={mine === size} onClick={() => useMine.getState().setSize(mine === size ? '' : size)} className={`btn border ${mine === size ? 'border-leaf bg-leaf-wash text-leaf' : 'border-ink/20 bg-white'}`}>{mine === size ? <><Check size={18} aria-hidden="true" /> Mera size</> : 'Ye mera size hai'}</button>
+              <Link href={`/shop?size=${size}`} className="btn-dark">{counts[size] ?? 0} cheezein dekhein</Link>
+              <button type="button" aria-pressed={mine === size} onClick={() => useMine.getState().setSize(mine === size ? '' : size)} className={`btn border ${mine === size ? 'border-mor bg-mor-wash text-mor' : 'border-ink/20 bg-white'}`}>{mine === size ? <><Check size={18} aria-hidden="true" /> Mera size</> : 'Ye mera size hai'}</button>
             </div>
           </div>
         </div>

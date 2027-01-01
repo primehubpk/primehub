@@ -53,7 +53,7 @@ export default function OrdersTab() {
       )}
       <div role="radiogroup" aria-label="Kaun se orders" className="no-bar -mx-4 flex gap-2 overflow-x-auto px-4">
         {(['', ...Object.keys(STATUS)] as Array<Status | ''>).map((key) => (
-          <button key={key} type="button" role="radio" aria-checked={status === key} onClick={() => { setOrders(null); setStatus(key); }} className={`chip shrink-0 ${status === key ? 'border-plum bg-plum text-white' : 'border-ink/20 bg-white'}`}>{key ? STATUS[key] : 'Sab'}</button>
+          <button key={key} type="button" role="radio" aria-checked={status === key} onClick={() => { setOrders(null); setStatus(key); }} className={`chip shrink-0 ${status === key ? 'border-night bg-night text-white' : 'border-ink/20 bg-white'}`}>{key ? STATUS[key] : 'Sab'}</button>
         ))}
       </div>
       <Notice text={error} bad />
@@ -74,10 +74,10 @@ function Order({ order, onChange }: { order: AdminOrder; onChange: (order: Admin
     <li className="rounded-2xl bg-white p-4 ring-1 ring-line">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="font-bold tabular-nums">{code}{order.source === 'preview-test' && <span className="ml-2 rounded bg-gold/30 px-2 py-0.5 text-xs">Test</span>}</h2>
+          <h2 className="font-bold tabular-nums">{code}{order.source === 'preview-test' && <span className="ml-2 rounded bg-genda/30 px-2 py-0.5 text-xs">Test</span>}</h2>
           <p className="text-sm text-muted">{new Date(order.createdAt).toLocaleString('en-PK', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Karachi' })}</p>
         </div>
-        <select aria-label={`Order ${code} ki haalat`} value={order.status} onChange={(event) => onChange(order, event.target.value as Status)} className={`field !min-h-[44px] !w-auto font-bold ${order.status === 'pending' ? 'border-rani text-rani' : ''}`}>
+        <select aria-label={`Order ${code} ki haalat`} value={order.status} onChange={(event) => onChange(order, event.target.value as Status)} className={`field !min-h-[44px] !w-auto font-bold ${order.status === 'pending' ? 'border-mor text-mor' : ''}`}>
           {Object.entries(STATUS).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
         </select>
       </div>
@@ -87,7 +87,7 @@ function Order({ order, onChange }: { order: AdminOrder; onChange: (order: Admin
         {customer.notes && <p className="mt-1 rounded-lg bg-page p-2 text-sm">{customer.notes}</p>}
         <div className="mt-3 flex gap-2">
           <a href={`tel:${phone}`} className="btn-line min-h-[44px] flex-1 px-2"><Phone size={18} aria-hidden="true" />{phone}</a>
-          <a href={whatsappLink(phone, message)} target="_blank" rel="noopener noreferrer" className="btn min-h-[44px] flex-1 bg-leaf px-2 text-white"><MessageCircle size={18} aria-hidden="true" />WhatsApp</a>
+          <a href={whatsappLink(phone, message)} target="_blank" rel="noopener noreferrer" className="btn min-h-[44px] flex-1 bg-mor px-2 text-white"><MessageCircle size={18} aria-hidden="true" />WhatsApp</a>
         </div>
       </div>
       <ul className="mt-3 divide-y divide-line border-t border-line">

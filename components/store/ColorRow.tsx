@@ -11,7 +11,7 @@ export default function ColorRow({ counts }: { counts: Record<string, number> })
           <Link href={`/shop?rang=${color.key}`} className="group block text-center" aria-label={`${color.label}, ${things(counts[color.key])}`}>
             <svg viewBox="0 0 64 64" className="mx-auto w-[82%] max-w-[92px] transition-transform duration-300 group-hover:rotate-12" fill="none" aria-hidden="true">
               {[0, 1, 2].map((i) => {
-                const paint = color.paint === 'conic' ? ['#D3145A', '#E0AE4F', '#0B8A6A'][i] : color.paint;
+                const paint = color.paint === 'conic' ? ['#CF3458', '#F2B14C', '#0B6B66'][i] : color.paint;
                 return (
                   <g key={i} transform={`translate(${26 + i * 6} ${36 - i * 4})`}>
                     <circle r="21" stroke={paint} strokeWidth="5" />

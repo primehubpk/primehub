@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { SeenRow } from '@/components/store/CardRow';
+import CategoryTags from '@/components/store/CategoryTags';
 import { Wall } from '@/components/store/ProductCard';
 import ProductView from '@/components/store/ProductView';
 import Reviews from '@/components/store/Reviews';
@@ -36,10 +36,12 @@ export default async function ProductPage({ params }: Props) {
   if (!product) notFound();
   const { cards, categories } = await getStore();
   const category = categories.find((item) => item.slug === slugify(product.category));
-  const near = cards
-    .filter((card) => card.id !== product.id && card.stock > 0 && inCategory(card, slugify(product.category)))
+  const same = cards.filter((card) => card.stock > 0 && inCategory(card, slugify(product.category)));
+  const here = same.findIndex((card) => card.id === product.id);
+  const near = same
+    .filter((card) => card.id !== product.id)
     .sort((a, b) => Math.abs(a.price - product.price) - Math.abs(b.price - product.price))
-    .slice(0, 8);
+    .slice(0, 18);
 
   const schema = {
     '@context': 'https://schema.org',
@@ -62,17 +64,13 @@ export default async function ProductPage({ params }: Props) {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema).replace(/</g, '\\u003c') }} />
-      {category && (
-        <nav aria-label="Raasta" className="wrap pt-3 text-sm text-muted">
-          <Link href={`/category/${category.slug}`} className="inline-block py-2 underline underline-offset-4 hover:text-ink">{category.title}</Link>
-        </nav>
-      )}
-      <ProductView product={product} card={toCard(product)} />
+      <CategoryTags categories={categories} current={category?.slug} className="pt-3" />
+      <ProductView key={product.id} product={product} card={toCard(product)} like={near.slice(0, 10)} before={same[here - 1]?.id ?? ''} after={same[here + 1]?.id ?? ''} />
       <Reviews productId={product.id} />
-      {near.length > 0 && (
+      {near.length > 10 && (
         <section aria-labelledby="near" className="wrap mt-14 md:mt-20">
-          <h2 id="near" className="heading">Is ke saath dekhein</h2>
-          <div className="mt-5"><Wall cards={near} /></div>
+          <h2 id="near" className="heading">Isi tarah ke aur design</h2>
+          <div className="mt-5"><Wall cards={near.slice(10)} /></div>
         </section>
       )}
       <SeenRow except={product.id} />

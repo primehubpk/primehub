@@ -39,7 +39,7 @@ export default function ProductEditor({ start, categories, onClose, onSaved }: {
   const toggleSizes = (sizes: string[]) => set({ sizes: sizes.every((size) => form.sizes.includes(size)) ? form.sizes.filter((size) => !sizes.includes(size)) : [...new Set([...form.sizes, ...sizes])] });
 
   return (
-    <Sheet title={form.id ? 'Product badlein' : 'Naya product'} onClose={onClose} wide footer={<button type="button" className="btn-rani w-full" disabled={Boolean(busy)} onClick={save}>{busy || 'Save karein'}</button>}>
+    <Sheet title={form.id ? 'Product badlein' : 'Naya product'} onClose={onClose} wide footer={<button type="button" className="btn-main w-full" disabled={Boolean(busy)} onClick={save}>{busy || 'Save karein'}</button>}>
       <div className="space-y-5">
         <Notice text={error} bad />
         <div>
@@ -50,7 +50,7 @@ export default function ProductEditor({ start, categories, onClose, onSaved }: {
                 <Photo src={photo.url} alt={`Photo ${index + 1}`} ratio={1} className="!bg-white" />
                 <div className="flex justify-between bg-white">
                   <button type="button" aria-label="Pehle layein" disabled={index === 0} onClick={() => { const next = [...form.photos]; [next[index - 1], next[index]] = [next[index], next[index - 1]]; set({ photos: next }); }} className="grid size-11 place-items-center disabled:opacity-25"><ArrowLeft size={18} aria-hidden="true" /></button>
-                  <button type="button" aria-label="Photo hatayein" onClick={() => set({ photos: form.photos.filter((item) => item !== photo) })} className="grid size-11 place-items-center text-rani-dark"><Trash2 size={18} aria-hidden="true" /></button>
+                  <button type="button" aria-label="Photo hatayein" onClick={() => set({ photos: form.photos.filter((item) => item !== photo) })} className="grid size-11 place-items-center text-mor-dark"><Trash2 size={18} aria-hidden="true" /></button>
                 </div>
               </li>
             ))}
@@ -69,14 +69,14 @@ export default function ProductEditor({ start, categories, onClose, onSaved }: {
           <p className="mb-1.5 font-bold">Sizes <span className="ml-1 text-sm font-normal text-muted">Jewellery ya bag par khali chhor dein.</span></p>
           {[{ name: 'Ladies sab', sizes: LADIES_SIZES }, { name: 'Bachi sab', sizes: KIDS_SIZES }].map((group) => (
             <div key={group.name} className="mt-2 flex flex-wrap gap-2">
-              <button type="button" onClick={() => toggleSizes(group.sizes)} className="chip border-transparent px-1 text-rani underline underline-offset-4">{group.name}</button>
-              {group.sizes.map((size) => <button key={size} type="button" aria-pressed={form.sizes.includes(size)} onClick={() => toggleSizes([size])} className={`chip min-w-[52px] ${form.sizes.includes(size) ? 'border-rani bg-rani text-white' : 'border-ink/25 bg-white'}`}>{size}</button>)}
+              <button type="button" onClick={() => toggleSizes(group.sizes)} className="chip border-transparent px-1 text-mor underline underline-offset-4">{group.name}</button>
+              {group.sizes.map((size) => <button key={size} type="button" aria-pressed={form.sizes.includes(size)} onClick={() => toggleSizes([size])} className={`chip min-w-[52px] ${form.sizes.includes(size) ? 'border-mor bg-mor text-white' : 'border-ink/25 bg-white'}`}>{size}</button>)}
             </div>
           ))}
         </div>
         <Label text="Tafseel" hint="Zaroori nahi"><textarea rows={4} value={form.description} onChange={(event) => set({ description: event.target.value })} className="field py-3" /></Label>
-        <label className="flex min-h-[44px] items-center gap-3 font-bold"><input type="checkbox" checked={form.hidden} onChange={(event) => set({ hidden: event.target.checked })} className="size-5 accent-rani" />Abhi site par na dikhayein</label>
-        {form.id && <button type="button" onClick={() => setAsking(true)} className="btn w-full text-rani-dark"><Trash2 size={18} aria-hidden="true" />Ye product delete karein</button>}
+        <label className="flex min-h-[44px] items-center gap-3 font-bold"><input type="checkbox" checked={form.hidden} onChange={(event) => set({ hidden: event.target.checked })} className="size-5 accent-mor" />Abhi site par na dikhayein</label>
+        {form.id && <button type="button" onClick={() => setAsking(true)} className="btn w-full text-mor-dark"><Trash2 size={18} aria-hidden="true" />Ye product delete karein</button>}
       </div>
       {asking && <Confirm title="Product delete karein?" text={`"${form.title}" hamesha ke liye delete ho jayegi.`} action="Delete karein" busy={Boolean(busy)} onClose={() => setAsking(false)} onYes={async () => { setBusy('Delete...'); try { await call('products', 'DELETE', { ids: [form.id] }); onSaved('Product delete ho gayi.'); } catch (problem) { setError(say(problem)); setBusy(''); setAsking(false); } }} />}
     </Sheet>

@@ -48,7 +48,7 @@ export default function Reviews({ productId }: { productId: string }) {
 
 export function Stars({ rating }: { rating: number }) {
   return (
-    <span role="img" aria-label={`5 mein se ${rating}`} className="flex gap-0.5 text-gold">
+    <span role="img" aria-label={`5 mein se ${rating}`} className="flex gap-0.5 text-genda">
       {[1, 2, 3, 4, 5].map((n) => <Star key={n} size={18} fill={n <= rating ? 'currentColor' : 'none'} aria-hidden="true" />)}
     </span>
   );

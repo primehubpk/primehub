@@ -18,8 +18,8 @@ npm run dev
 | --- | --- |
 | `app/(store)` | Every page a customer sees |
 | `app/admin`, `components/admin` | The owner's panel: orders, products, categories, deals, settings |
-| `app/api` | Orders, catalogue, admin, ad feeds, push, upload bot |
-| `components/store`, `components/stand` | Screen parts; `stand` is the turning bangle stand |
+| `app/api` | Orders, catalogue, admin, Meta ad feed, push, upload bot |
+| `components/store`, `components/rod` | Screen parts; `rod` is the shop rod with the turning bangles (its pictures are in `public/rod`, the list in `lib/rod.ts`) |
 | `lib` | All rules, each in one place: prices and sizes (`catalog`, `sizes`), orders (`orders`), delivery (`delivery`), database (`db`) |
 | `posts` | New products prepared in the repo, see `posts/README.md` |
 | `play-store/android-twa` | The Android app that opens this site |

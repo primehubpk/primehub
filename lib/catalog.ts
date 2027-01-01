@@ -18,6 +18,16 @@ const amount = (value: unknown) => {
 export const isWholesale = (row: Row) =>
   row.isWholesale === true || /wholesale/i.test(String(row.category ?? '')) || /wholesale/i.test(String(row.categoryId ?? ''));
 
+/**
+ * Kinds this shop has stopped showing (Junaid, 1 Jan 2027). Their rows stay in the database and in
+ * the admin; they are only left out of everything a customer sees. Remove a name here to bring it back.
+ */
+export const LEFT_OUT = ['jewellery-bangles', 'watches', 'ladies-handbags'];
+export const isShown = (row: Row) => !LEFT_OUT.includes(slugify(String(row.category ?? '')));
+
+/** How long a product carries the NEW tag. */
+const NEW_DAYS = 45;
+
 export const isLive = (row: Row) =>
   row.active !== false && row.published !== false && row.bogoPreviewOnly !== true && !isWholesale(row);
 
@@ -32,9 +42,6 @@ export function dealPrices(settings: Row): DealPrices {
   }
   return deals;
 }
-
-/** Jewel colours are stored as "As shown"; that is not a choice, so it is never shown as one. */
-export const plainColor = (color: string) => (/^(as shown|mix|multi\s?colou?r|deal box)$/i.test(color.trim()) ? '' : color.trim());
 
 function photoShape(row: Row, url: string) {
   const size = row.photoSizes?.[url];
@@ -89,14 +96,15 @@ export function toProduct(row: Row, deals: DealPrices): Product {
     sizes: [...new Set(options.filter((option) => option.stock > 0 && option.short).map((option) => option.short))],
     options,
     stock: options.length ? options.reduce((sum, option) => sum + Math.max(0, option.stock), 0) : row.stock === undefined || row.stock === null ? 99 : amount(row.stock),
+    fresh: Date.now() - Date.parse(String(row.createdAt ?? '')) < NEW_DAYS * 86_400_000,
     addedAt: String(row.createdAt ?? ''),
     description: cleanDescription(row.description),
     photos,
   };
 }
 
-export function toCard({ description: _description, photos: _photos, ...card }: Product): Card {
-  return card;
+export function toCard({ description: _description, photos, ...card }: Product): Card {
+  return photos.length > 1 ? { ...card, photos } : card;
 }
 
 const sameCategory = (a: string, b: string) => slugify(a) === slugify(b);
@@ -118,7 +126,7 @@ export function toCategories(rows: Row[], cards: Card[]): Category[] {
         count: cards.filter((card) => sameCategory(card.category, title)).length,
       };
     })
-    .filter((category) => category.title);
+    .filter((category) => category.title && !LEFT_OUT.includes(category.slug));
   // The same name twice is one category for the customer.
   const unique = [...new Map(categories.map((category) => [category.slug, category])).values()];
   return unique.sort((a, b) => a.order - b.order || b.count - a.count);

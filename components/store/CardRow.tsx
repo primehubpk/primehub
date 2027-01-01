@@ -9,8 +9,8 @@ import ProductCard from './ProductCard';
 /** One sideways row of products; each photo keeps its own shape. */
 export function CardRow({ cards }: { cards: Card[] }) {
   return (
-    <ul className="no-bar -mx-4 mt-5 flex snap-x gap-3 overflow-x-auto px-4 pb-2 [scroll-padding:16px] md:mx-0 md:gap-5 md:px-0">
-      {cards.map((card) => <li key={card.id} className="w-[42vw] max-w-[200px] shrink-0 snap-start"><ProductCard card={card} /></li>)}
+    <ul className="no-bar -mx-4 mt-6 flex snap-x gap-3 overflow-x-auto px-4 pb-2 [scroll-padding:16px] md:mx-0 md:gap-5 md:px-0">
+      {cards.map((card) => <li key={card.id} className="w-[44vw] max-w-[210px] shrink-0 snap-start"><ProductCard card={card} /></li>)}
     </ul>
   );
 }
@@ -39,7 +39,7 @@ export function SeenRow({ except = '' }: { except?: string }) {
     <div ref={place}>
       {list.length > 1 && (
         <section aria-labelledby="dekhi" className="wrap mt-14 md:mt-24">
-          <h2 id="dekhi" className="heading">Aap ne abhi dekhi thein</h2>
+          <h2 id="dekhi" className="heading lined">Aap ne abhi dekhi thein</h2>
           <CardRow cards={list} />
         </section>
       )}

@@ -23,13 +23,13 @@ export default function Liked() {
   return (
     <div className="wrap min-h-[60vh] pt-6 md:pt-10">
       <h1 className="heading">Pasand</h1>
-      {failed && <p role="alert" className="mt-4 rounded-xl bg-rani-wash p-4">Internet ruk gaya. Safha dobara kholein.</p>}
+      {failed && <p role="alert" className="mt-4 rounded-xl bg-mor-wash p-4">Internet ruk gaya. Safha dobara kholein.</p>}
       {!failed && !all && <p className="mt-4 text-muted">Dekh rahe hain...</p>}
       {all && cards.length === 0 && (
         <div className="mx-auto max-w-sm py-16 text-center">
-          <Heart size={44} strokeWidth={1.3} aria-hidden="true" className="mx-auto text-rani" />
+          <Heart size={44} strokeWidth={1.3} aria-hidden="true" className="mx-auto text-mor" />
           <p className="mt-4 text-lg">Jo cheez achi lage us par dil dabayein. Wo yahan jama hoti jayegi.</p>
-          <Link href="/shop" className="btn-rani mt-6">Choorian dekhein</Link>
+          <Link href="/shop" className="btn-main mt-6">Choorian dekhein</Link>
         </div>
       )}
       {cards.length > 0 && (

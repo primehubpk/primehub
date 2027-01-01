@@ -2,16 +2,16 @@ import 'server-only';
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { read, rpc } from './db';
 
-export const ADMIN_COOKIE = 'primehub_wallet_admin_session';
+export const ADMIN_COOKIE = 'primehub_admin';
 const SESSION_SECONDS = 60 * 60 * 24 * 400;
 
 function secret() {
   const root = (process.env.SALAR_KEYS_ENCRYPTION_KEY || process.env.ADMIN_SESSION_SECRET || '').trim();
   if (root.length < 32) throw new Error('Admin session signing is not configured.');
-  return createHmac('sha256', root).update('primehub:wallet-admin:session-hmac:v3').digest();
+  return createHmac('sha256', root).update('primehub:admin:session:v1').digest();
 }
 
-const sign = (payload: string, key: Buffer) => createHmac('sha256', key).update(`wallet-admin:${payload}`).digest('base64url');
+const sign = (payload: string, key: Buffer) => createHmac('sha256', key).update(`admin:${payload}`).digest('base64url');
 
 function same(a: string, b: string) {
   const left = Buffer.from(a);

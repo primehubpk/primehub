@@ -26,7 +26,7 @@ export default function SkillsList() {
               {/* eslint-disable-next-line @next/next/no-img-element -- small admin preview */}
               <img src={skill.photo} alt="" className="aspect-[4/3] w-20 shrink-0 rounded-lg bg-line/40 object-contain" />
               <span className="min-w-0 flex-1 font-semibold">{skill.title}{!skill.active && <span className="block text-sm font-normal text-muted">Chupi hui</span>}</span>
-              <span className="font-bold text-rani">Badlein</span>
+              <span className="font-bold text-mor">Badlein</span>
             </button>
           </li>
         ))}
@@ -45,7 +45,7 @@ function Editor({ start, onClose, onDone }: { start: SkillForm; onClose: () => v
   const file = useRef<HTMLInputElement>(null);
   const run = async (work: () => Promise<void>) => { setBusy(true); setError(''); try { await work(); } catch (problem) { setError(say(problem)); } finally { setBusy(false); } };
   return (
-    <Sheet title={start.id ? 'Service badlein' : 'Nayi service'} onClose={onClose} footer={<button type="button" className="btn-rani w-full" disabled={busy} onClick={() => run(async () => { await call('skills', 'POST', form); onDone(); })}>{busy ? 'Ho raha hai...' : 'Save karein'}</button>}>
+    <Sheet title={start.id ? 'Service badlein' : 'Nayi service'} onClose={onClose} footer={<button type="button" className="btn-main w-full" disabled={busy} onClick={() => run(async () => { await call('skills', 'POST', form); onDone(); })}>{busy ? 'Ho raha hai...' : 'Save karein'}</button>}>
       <div className="space-y-5">
         <Notice text={error} bad />
         <Label text="Naam"><input value={form.title} maxLength={80} onChange={(event) => setForm({ ...form, title: event.target.value })} className="field" /></Label>
@@ -61,8 +61,8 @@ function Editor({ start, onClose, onDone }: { start: SkillForm; onClose: () => v
             if (chosen) void run(async () => { const { url } = await uploadPhoto(chosen); setForm((before) => ({ ...before, photo: url })); });
           }} />
         </div>
-        <label className="flex min-h-[44px] items-center gap-3 font-bold"><input type="checkbox" checked={form.active} onChange={(event) => setForm({ ...form, active: event.target.checked })} className="size-5 accent-rani" />Site par dikhayein</label>
-        {start.id && <button type="button" disabled={busy} className="btn w-full text-rani-dark" onClick={() => (sure ? run(async () => { await call('skills', 'DELETE', { id: start.id }); onDone(); }) : setSure(true))}>{sure ? 'Pakka delete karein' : 'Delete'}</button>}
+        <label className="flex min-h-[44px] items-center gap-3 font-bold"><input type="checkbox" checked={form.active} onChange={(event) => setForm({ ...form, active: event.target.checked })} className="size-5 accent-mor" />Site par dikhayein</label>
+        {start.id && <button type="button" disabled={busy} className="btn w-full text-mor-dark" onClick={() => (sure ? run(async () => { await call('skills', 'DELETE', { id: start.id }); onDone(); }) : setSure(true))}>{sure ? 'Pakka delete karein' : 'Delete'}</button>}
       </div>
     </Sheet>
   );

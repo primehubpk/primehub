@@ -52,7 +52,7 @@ export default function SettingsTab() {
         </details>
         <Notice text={message} />
         <Notice text={error} bad />
-        <button type="submit" disabled={busy} className="btn-rani w-full">{busy ? 'Save ho raha hai...' : 'Save karein'}</button>
+        <button type="submit" disabled={busy} className="btn-main w-full">{busy ? 'Save ho raha hai...' : 'Save karein'}</button>
       </form>
       <SkillsList />
       <Music tracks={tracks} onChange={setTracks} />
@@ -73,7 +73,7 @@ function Music({ tracks, onChange }: { tracks: Track[]; onChange: (tracks: Track
       <h2 className="font-display text-2xl">Dekhein ke gaane aur naat</h2>
       <ul className="divide-y divide-line">
         {tracks.map((track) => (
-          <li key={track.id} className="flex items-center gap-3 py-2"><p className="min-w-0 flex-1 truncate font-semibold">{track.title}</p><audio controls preload="none" src={track.url} className="h-10 w-36" /><button type="button" aria-label={`${track.title} hatayein`} disabled={busy} onClick={() => run(() => save(tracks.filter((item) => item !== track)))} className="grid size-11 place-items-center text-rani-dark"><Trash2 size={18} aria-hidden="true" /></button></li>
+          <li key={track.id} className="flex items-center gap-3 py-2"><p className="min-w-0 flex-1 truncate font-semibold">{track.title}</p><audio controls preload="none" src={track.url} className="h-10 w-36" /><button type="button" aria-label={`${track.title} hatayein`} disabled={busy} onClick={() => run(() => save(tracks.filter((item) => item !== track)))} className="grid size-11 place-items-center text-mor-dark"><Trash2 size={18} aria-hidden="true" /></button></li>
         ))}
       </ul>
       {!tracks.length && <p className="text-muted">Abhi koi awaaz nahi lagi.</p>}

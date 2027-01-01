@@ -3,7 +3,7 @@ import { getProduct } from '@/lib/store';
 
 export const runtime = 'nodejs';
 
-/** Meta and TikTok want JPEG; the shop keeps WebP. The whole photo is kept, on white. */
+/** Meta wants JPEG; the shop keeps WebP. The whole photo is kept, on white. */
 export async function GET(_request: Request, { params }: { params: Promise<{ file: string }> }) {
   const token = /^p_([A-Za-z0-9_-]+)\.jpg$/.exec((await params).file)?.[1];
   if (!token) return new Response('Not found', { status: 404 });

@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Browse from '@/components/store/Browse';
-import { mainCategories, shortName } from '@/lib/pick';
+import CategoryTags from '@/components/store/CategoryTags';
 import { getStore } from '@/lib/store';
 
 export const revalidate = 3600;
@@ -10,8 +10,9 @@ export default async function ShopPage() {
   const { cards, categories } = await getStore();
   return (
     <>
-      <h1 className="wrap heading mt-6 md:mt-10">Sab cheezein</h1>
-      <Browse first={cards.slice(0, 24)} total={cards.length} searchable tabs={mainCategories(categories).map((category) => ({ slug: category.slug, label: shortName(category) }))} />
+      <CategoryTags categories={categories} current="all" className="pt-3" />
+      <h1 className="wrap heading mt-5 md:mt-8">Sab cheezein</h1>
+      <Browse first={cards.slice(0, 24)} total={cards.length} searchable />
     </>
   );
 }

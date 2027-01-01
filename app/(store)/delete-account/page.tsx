@@ -21,7 +21,7 @@ export default async function Page() {
       <p className="mt-1 text-ink/85">Your account profile, saved details and other personal information linked to the account.</p>
       <h2 className="mt-6 font-bold">What may be kept</h2>
       <p className="mt-1 text-ink/85">Completed order and payment records, where they are needed for law, accounting, fraud prevention or disputes.</p>
-      <a href={whatsappLink(settings.whatsapp, 'Account Deletion Request')} target="_blank" rel="noopener noreferrer" className="btn-rani mt-8">Send the request</a>
+      <a href={whatsappLink(settings.whatsapp, 'Account Deletion Request')} target="_blank" rel="noopener noreferrer" className="btn-main mt-8">Send the request</a>
     </TextPage>
   );
 }

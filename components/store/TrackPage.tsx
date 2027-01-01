@@ -45,9 +45,9 @@ export default function TrackPage() {
         <label htmlFor="phone" className="mb-1.5 block font-bold">Jis mobile number se order kiya tha</label>
         <div className="flex gap-2">
           <input id="phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="0300 1234567" value={phone} onChange={(event) => setPhone(event.target.value)} aria-invalid={Boolean(error)} aria-describedby="track-error" className="field min-w-0 flex-1" />
-          <button type="submit" disabled={busy} className="btn-rani shrink-0">{busy ? 'Dekh rahe hain' : 'Dekhein'}</button>
+          <button type="submit" disabled={busy} className="btn-main shrink-0">{busy ? 'Dekh rahe hain' : 'Dekhein'}</button>
         </div>
-        <p id="track-error" role="alert" className="mt-2 font-semibold text-rani-dark">{error}</p>
+        <p id="track-error" role="alert" className="mt-2 font-semibold text-mor-dark">{error}</p>
       </form>
       {orders?.length === 0 && (
         <div className="mt-4 rounded-2xl bg-white p-5 ring-1 ring-line">
@@ -69,10 +69,10 @@ function OrderCard({ order }: { order: TrackedOrder }) {
         <h2 className="font-bold tabular-nums">Order {order.id.slice(0, 8).toUpperCase()}</h2>
         <p className="text-sm text-muted">{new Date(order.date).toLocaleDateString('en-PK', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Karachi' })}</p>
       </div>
-      {order.status === 'cancelled' ? <p className="mt-3 font-bold text-rani-dark">Ye order cancel ho gaya.</p> : (
+      {order.status === 'cancelled' ? <p className="mt-3 font-bold text-mor-dark">Ye order cancel ho gaya.</p> : (
         <ol className="mt-4 grid grid-cols-4 gap-1">
           {STEPS.map((step, index) => (
-            <li key={step.key} aria-current={index === at ? 'step' : undefined} className={`border-t-4 pt-2 text-xs font-semibold leading-tight sm:text-sm ${index <= at ? 'border-leaf text-leaf' : 'border-line text-muted'}`}>{step.label}</li>
+            <li key={step.key} aria-current={index === at ? 'step' : undefined} className={`border-t-4 pt-2 text-xs font-semibold leading-tight sm:text-sm ${index <= at ? 'border-mor text-mor' : 'border-line text-muted'}`}>{step.label}</li>
           ))}
         </ol>
       )}
@@ -109,18 +109,18 @@ function Review({ orderId, productId }: { orderId: string; productId: string }) 
     }
   }
 
-  if (sent) return <p role="status" className="w-full font-semibold text-leaf">{message}</p>;
+  if (sent) return <p role="status" className="w-full font-semibold text-mor">{message}</p>;
   if (!open) return <button type="button" onClick={() => setOpen(true)} className="btn-line min-h-[44px] px-4 text-sm">Raaye dein</button>;
   return (
     <form onSubmit={send} className="w-full space-y-3 rounded-xl bg-page p-3">
       <div role="radiogroup" aria-label="Sitare" className="flex">
         {[1, 2, 3, 4, 5].map((n) => (
-          <button key={n} type="button" role="radio" aria-checked={n === rating} aria-label={`${n} sitare`} onClick={() => setRating(n)} className="grid size-11 place-items-center text-gold"><Star size={26} fill={n <= rating ? 'currentColor' : 'none'} aria-hidden="true" /></button>
+          <button key={n} type="button" role="radio" aria-checked={n === rating} aria-label={`${n} sitare`} onClick={() => setRating(n)} className="grid size-11 place-items-center text-genda"><Star size={26} fill={n <= rating ? 'currentColor' : 'none'} aria-hidden="true" /></button>
         ))}
       </div>
       <textarea aria-label="Aap ki raaye" value={comment} onChange={(event) => setComment(event.target.value)} rows={2} placeholder="Choori kaisi lagi?" className="field py-3" />
-      {message && <p role="alert" className="text-sm font-semibold text-rani-dark">{message}</p>}
-      <button type="submit" className="btn-rani min-h-[44px] w-full">Bhej dein</button>
+      {message && <p role="alert" className="text-sm font-semibold text-mor-dark">{message}</p>}
+      <button type="submit" className="btn-main min-h-[44px] w-full">Bhej dein</button>
     </form>
   );
 }

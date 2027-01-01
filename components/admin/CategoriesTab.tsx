@@ -35,7 +35,7 @@ export default function CategoriesTab() {
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-3">
         <h1 className="heading">Categories</h1>
-        <button type="button" className="btn-rani" onClick={() => setEditing({ id: '', title: '', photo: '', hidden: false, count: 0 })}><Plus size={20} aria-hidden="true" />Nayi</button>
+        <button type="button" className="btn-main" onClick={() => setEditing({ id: '', title: '', photo: '', hidden: false, count: 0 })}><Plus size={20} aria-hidden="true" />Nayi</button>
       </div>
       <Notice text={message} />
       <Notice text={error} bad />
@@ -43,18 +43,18 @@ export default function CategoriesTab() {
       <ul className={`divide-y divide-line rounded-2xl bg-white ring-1 ring-line ${picked.size ? 'mb-24' : ''}`}>
         {categories?.map((category, index) => (
           <li key={category.title} className="flex items-center gap-1 py-1.5 pl-1 pr-2">
-            <label className="grid size-11 shrink-0 cursor-pointer place-items-center"><input type="checkbox" aria-label={`${category.title} chunein`} checked={picked.has(category.title)} onChange={() => setPicked((before) => { const next = new Set(before); if (!next.delete(category.title)) next.add(category.title); return next; })} className="size-5 accent-rani" /></label>
+            <label className="grid size-11 shrink-0 cursor-pointer place-items-center"><input type="checkbox" aria-label={`${category.title} chunein`} checked={picked.has(category.title)} onChange={() => setPicked((before) => { const next = new Set(before); if (!next.delete(category.title)) next.add(category.title); return next; })} className="size-5 accent-mor" /></label>
             <p className="min-w-0 flex-1 leading-tight"><strong className="block [overflow-wrap:anywhere]">{category.title}</strong><span className="text-sm text-muted">{category.count} products{category.hidden && ', home par chupi'}</span></p>
             <button type="button" aria-label={`${category.title} upar`} disabled={index === 0} onClick={() => move(index, -1)} className="grid h-11 w-9 place-items-center disabled:opacity-20"><ChevronUp size={20} aria-hidden="true" /></button>
             <button type="button" aria-label={`${category.title} neeche`} disabled={index === categories.length - 1} onClick={() => move(index, 1)} className="grid h-11 w-9 place-items-center disabled:opacity-20"><ChevronDown size={20} aria-hidden="true" /></button>
             {category.id && <button type="button" aria-label={`${category.title} badlein`} onClick={() => setEditing(category)} className="grid h-11 w-9 place-items-center"><Pencil size={18} aria-hidden="true" /></button>}
-            <button type="button" aria-label={`${category.title} delete karein`} onClick={() => setDeleting([category.title])} className="grid h-11 w-9 place-items-center text-rani-dark"><Trash2 size={18} aria-hidden="true" /></button>
+            <button type="button" aria-label={`${category.title} delete karein`} onClick={() => setDeleting([category.title])} className="grid h-11 w-9 place-items-center text-mor-dark"><Trash2 size={18} aria-hidden="true" /></button>
           </li>
         ))}
       </ul>
       {picked.size > 0 && (
         <div className="fixed inset-x-0 bottom-[calc(58px+var(--safe-b))] z-30 border-t border-line bg-white p-3 md:bottom-0">
-          <button type="button" className="btn-rani mx-auto flex w-full max-w-4xl" onClick={() => setDeleting([...picked])}><Trash2 size={19} aria-hidden="true" />{picked.size} categories delete karein</button>
+          <button type="button" className="btn-main mx-auto flex w-full max-w-4xl" onClick={() => setDeleting([...picked])}><Trash2 size={19} aria-hidden="true" />{picked.size} categories delete karein</button>
         </div>
       )}
       {editing && <Editor start={editing} onClose={() => setEditing(null)} onDone={done} />}
@@ -74,7 +74,7 @@ function Editor({ start, onClose, onDone }: { start: AdminCategory; onClose: () 
     try { await call('categories', 'POST', form); onDone('Category save ho gayi.'); } catch (problem) { setError(say(problem)); setBusy(''); }
   };
   return (
-    <Sheet title={start.id ? 'Category badlein' : 'Nayi category'} onClose={onClose} footer={<button type="button" className="btn-rani w-full" disabled={Boolean(busy)} onClick={save}>{busy || 'Save karein'}</button>}>
+    <Sheet title={start.id ? 'Category badlein' : 'Nayi category'} onClose={onClose} footer={<button type="button" className="btn-main w-full" disabled={Boolean(busy)} onClick={save}>{busy || 'Save karein'}</button>}>
       <div className="space-y-5">
         <Notice text={error} bad />
         <Label text="Naam"><input value={form.title} onChange={(event) => setForm({ ...form, title: event.target.value })} className="field" /></Label>
@@ -83,7 +83,7 @@ function Editor({ start, onClose, onDone }: { start: AdminCategory; onClose: () 
           <div className="flex items-center gap-3">
             {form.photo && <Photo src={form.photo} alt="" ratio={1} className="!w-24 rounded-xl" />}
             <button type="button" className="btn-line" disabled={Boolean(busy)} onClick={() => file.current?.click()}>Photo chunein</button>
-            {form.photo && <button type="button" className="py-2 font-bold text-rani-dark" onClick={() => setForm({ ...form, photo: '' })}>Hatayein</button>}
+            {form.photo && <button type="button" className="py-2 font-bold text-mor-dark" onClick={() => setForm({ ...form, photo: '' })}>Hatayein</button>}
           </div>
           <input ref={file} type="file" accept="image/*" hidden aria-label="Category photo" onChange={async (event) => {
             const chosen = event.target.files?.[0];
@@ -94,7 +94,7 @@ function Editor({ start, onClose, onDone }: { start: AdminCategory; onClose: () 
             setBusy('');
           }} />
         </div>
-        <label className="flex min-h-[44px] items-center gap-3 font-bold"><input type="checkbox" checked={form.hidden} onChange={(event) => setForm({ ...form, hidden: event.target.checked })} className="size-5 accent-rani" />Home par na dikhayein</label>
+        <label className="flex min-h-[44px] items-center gap-3 font-bold"><input type="checkbox" checked={form.hidden} onChange={(event) => setForm({ ...form, hidden: event.target.checked })} className="size-5 accent-mor" />Home par na dikhayein</label>
       </div>
     </Sheet>
   );
@@ -116,17 +116,17 @@ function DeleteSheet({ titles, all, onClose, onDone }: { titles: string[]; all: 
         <Notice text={error} bad />
         {titles.length > 1 && <p>{titles.join(', ')}</p>}
         {count === 0 ? (
-          <button type="button" className="btn-rani w-full" disabled={busy} onClick={() => run({ deleteProducts: true })}>{busy ? 'Ho raha hai...' : 'Delete karein'}</button>
+          <button type="button" className="btn-main w-full" disabled={busy} onClick={() => run({ deleteProducts: true })}>{busy ? 'Ho raha hai...' : 'Delete karein'}</button>
         ) : (
           <>
             <p className="text-lg">Is mein <strong>{count} products</strong> hain. Un ka kya karein?</p>
             <div className="space-y-2 rounded-xl p-4 ring-1 ring-line">
               <Label text="Doosri category mein bhejein"><select value={moveTo} onChange={(event) => setMoveTo(event.target.value)} className="field"><option value="">Category chunein</option>{all.filter((item) => !titles.includes(item.title)).map((item) => <option key={item.title}>{item.title}</option>)}</select></Label>
-              <button type="button" className="btn-plum w-full" disabled={busy || !moveTo} onClick={() => run({ moveTo })}>{busy ? 'Ho raha hai...' : 'Products bhej kar category delete'}</button>
+              <button type="button" className="btn-dark w-full" disabled={busy || !moveTo} onClick={() => run({ moveTo })}>{busy ? 'Ho raha hai...' : 'Products bhej kar category delete'}</button>
             </div>
-            <div className="space-y-2 rounded-xl p-4 ring-1 ring-rani/40">
+            <div className="space-y-2 rounded-xl p-4 ring-1 ring-mor/40">
               <p className="font-bold">Ya sab hamesha ke liye hata dein</p>
-              <button type="button" className="btn-rani w-full" disabled={busy} onClick={() => run({ deleteProducts: true })}>{busy ? 'Ho raha hai...' : `${count} products samait delete`}</button>
+              <button type="button" className="btn-main w-full" disabled={busy} onClick={() => run({ deleteProducts: true })}>{busy ? 'Ho raha hai...' : `${count} products samait delete`}</button>
             </div>
           </>
         )}

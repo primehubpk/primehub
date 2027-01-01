@@ -24,7 +24,7 @@ export default function Sheet({ title, onClose, children, footer, wide = false }
       aria-label={title}
       onCancel={(event) => { event.preventDefault(); close.current(); }}
       onClick={(event) => { if (event.target === event.currentTarget) close.current(); }}
-      className="shade fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none bg-plum-deep/60 p-0 text-ink backdrop:bg-transparent"
+      className="shade fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none bg-night-deep/60 p-0 text-ink backdrop:bg-transparent"
     >
       <div className="pointer-events-none flex h-full w-full items-end justify-center sm:items-center sm:p-6">
         <div className={`sheet pointer-events-auto flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-2xl bg-page sm:rounded-2xl ${wide ? 'sm:max-w-3xl' : 'sm:max-w-md'}`}>

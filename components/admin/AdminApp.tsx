@@ -37,14 +37,14 @@ export default function AdminApp() {
   const View = TABS.find((item) => item.key === tab)!.view;
   return (
     <div className="min-h-dvh pb-24 md:pb-10">
-      <header className="on-plum bg-plum text-white">
+      <header className="on-night bg-night text-white">
         <div className="wrap flex h-14 items-center justify-between"><Logo /><Link href="/" className="rounded-lg px-2 py-2 text-sm font-semibold underline underline-offset-4">Site dekhein</Link></div>
       </header>
       <nav aria-label="Admin" className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white pb-[var(--safe-b)] md:sticky md:top-0 md:border-b md:border-t-0">
         <ul className="mx-auto grid max-w-store grid-cols-5 md:flex md:gap-2 md:px-8">
           {TABS.map(({ key, label, icon: Icon }) => (
             <li key={key}>
-              <button type="button" aria-current={tab === key ? 'page' : undefined} onClick={() => { setTab(key); window.scrollTo(0, 0); }} className={`flex w-full flex-col items-center gap-0.5 py-2 text-xs font-semibold md:flex-row md:gap-2 md:px-4 md:py-4 md:text-base ${tab === key ? 'text-rani' : 'text-ink/70'}`}>
+              <button type="button" aria-current={tab === key ? 'page' : undefined} onClick={() => { setTab(key); window.scrollTo(0, 0); }} className={`flex w-full flex-col items-center gap-0.5 py-2 text-xs font-semibold md:flex-row md:gap-2 md:px-4 md:py-4 md:text-base ${tab === key ? 'text-mor' : 'text-ink/70'}`}>
                 <Icon size={22} aria-hidden="true" />{label}
               </button>
             </li>
@@ -61,7 +61,7 @@ function Login({ onDone }: { onDone: () => void }) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   return (
-    <main className="grid min-h-dvh place-items-center bg-plum p-4">
+    <main className="grid min-h-dvh place-items-center bg-night p-4">
       <form
         className="w-full max-w-sm space-y-4 rounded-2xl bg-page p-6"
         onSubmit={async (event) => {
@@ -75,7 +75,7 @@ function Login({ onDone }: { onDone: () => void }) {
         <h1 className="font-display text-2xl">Admin</h1>
         <Label text="Password"><input type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} className="field" autoFocus /></Label>
         <Notice text={error} bad />
-        <button type="submit" disabled={busy || !password} className="btn-rani w-full">{busy ? 'Khul raha hai...' : 'Kholein'}</button>
+        <button type="submit" disabled={busy || !password} className="btn-main w-full">{busy ? 'Khul raha hai...' : 'Kholein'}</button>
       </form>
     </main>
   );

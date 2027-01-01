@@ -10,13 +10,13 @@ type Props = {
   options: Option[];
   value: Option | null;
   onChange: (option: Option) => void;
-  /** Light text for the dark stand on the home page. */
-  dark?: boolean;
   missing?: boolean;
+  /** Leaves the design photos out where the page already shows them. */
+  compact?: boolean;
 };
 
-/** Design first (with its full photo), then size. Used on the stand, the sheet and the product page. */
-export default function OptionPicker({ options, value, onChange, dark = false, missing = false }: Props) {
+/** Design first (with its full photo), then size. Used on the rod, the sheet and the product page. */
+export default function OptionPicker({ options, value, onChange, missing = false, compact = false }: Props) {
   const mySize = useMine((state) => state.size);
   const groups = choices(options);
   // A design with several sizes is only looked at until a size is tapped; the size is never guessed.
@@ -34,9 +34,9 @@ export default function OptionPicker({ options, value, onChange, dark = false, m
   };
 
   return (
-    <div className="space-y-3">
+    <div className={compact ? 'flex flex-wrap items-center gap-x-3 gap-y-2' : 'space-y-3'}>
       {groups.length > 1 && (
-        <div role="radiogroup" aria-label="Design" className="no-bar -mx-1 flex gap-2 overflow-x-auto px-1 py-1">
+        <div role="radiogroup" aria-label="Design" className={`no-bar flex gap-2 overflow-x-auto ${compact ? 'max-w-full' : '-mx-1 px-1 py-1'}`}>
           {groups.map((group) => (
             <button
               key={group.color}
@@ -44,9 +44,9 @@ export default function OptionPicker({ options, value, onChange, dark = false, m
               role="radio"
               aria-checked={group === current}
               onClick={() => pickDesign(group)}
-              className={`w-[76px] shrink-0 overflow-hidden rounded-lg border-2 bg-white text-ink ${group === current ? 'border-rani' : 'border-line'}`}
+              className={`${compact ? 'min-h-[44px] min-w-[60px] px-1.5' : 'w-[76px]'} shrink-0 overflow-hidden rounded-lg border-2 bg-white text-ink ${group === current ? 'border-mor' : 'border-line'}`}
             >
-              {group.photo && <Photo src={group.photo} alt="" className="!aspect-square" />}
+              {group.photo && !compact && <Photo src={group.photo} alt="" className="!aspect-square" />}
               <span className="block truncate px-1 py-1 text-xs font-semibold">{group.label}</span>
             </button>
           ))}
@@ -67,18 +67,16 @@ export default function OptionPicker({ options, value, onChange, dark = false, m
                 disabled={gone}
                 onClick={() => { setLooking(null); onChange(option); }}
                 className={`chip min-w-[52px] ${active
-                  ? 'border-rani bg-rani text-white'
+                  ? 'border-mor bg-mor text-white'
                   : gone
                     ? 'border-line text-muted line-through opacity-60'
-                    : dark
-                      ? `bg-white/10 text-white hover:bg-white/20 ${missing ? 'border-gold' : 'border-white/35'}`
-                      : `bg-white text-ink hover:border-ink ${missing ? 'border-rani' : 'border-ink/25'}`}`}
+                    : `bg-white text-ink hover:border-ink ${missing ? 'border-gulabi' : 'border-ink/20'}`}`}
               >
                 {option.short}
               </button>
             );
           })}
-          <p aria-live="polite" className={`min-w-[84px] flex-1 self-center text-sm leading-tight ${missing ? (dark ? 'font-bold text-gold' : 'font-bold text-rani') : dark ? 'text-white/75' : 'text-muted'}`}>
+          <p aria-live="polite" className={`${compact && !missing ? 'sr-only' : 'min-w-[84px]'} flex-1 self-center text-sm leading-tight ${missing ? 'font-bold text-gulabi-dark' : 'text-muted'}`}>
             {missing ? 'Pehle size chunein' : chosen ? [chosen.short === mySize && 'Aap ka size', chosen.hint].filter(Boolean).join('. ') : 'Size chunein'}
           </p>
         </div>

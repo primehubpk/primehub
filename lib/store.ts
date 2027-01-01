@@ -1,6 +1,6 @@
 import 'server-only';
 import { revalidateTag, unstable_cache } from 'next/cache';
-import { dealPrices, isLive, toCard, toCategories, toProduct, toSettings } from './catalog';
+import { dealPrices, isLive, isShown, toCard, toCategories, toProduct, toSettings } from './catalog';
 import { inList, read, readAll } from './db';
 import type { Card, Category, Product, Settings } from './types';
 
@@ -36,7 +36,7 @@ const cachedStore = unstable_cache(async (): Promise<Store> => {
   ]);
   const deals = dealPrices(docs.main ?? {});
   const cards = products
-    .filter(isLive)
+    .filter((row) => isLive(row) && isShown(row))
     .map((row) => toCard(toProduct(row, deals)))
     .filter((card) => card.price > 0 && card.photo)
     .sort((a, b) => b.addedAt.localeCompare(a.addedAt));
@@ -45,7 +45,7 @@ const cachedStore = unstable_cache(async (): Promise<Store> => {
     categories: toCategories(categories.map((row) => ({ ...row.payload, id: row.id })), cards),
     settings: toSettings(docs),
   };
-}, ['store-v1'], { tags: [TAG], revalidate: ONE_HOUR });
+}, ['store-v2'], { tags: [TAG], revalidate: ONE_HOUR });
 
 const cachedProduct = unstable_cache(async (id: string): Promise<Product | null> => {
   const [rows, docs] = await Promise.all([
@@ -53,8 +53,8 @@ const cachedProduct = unstable_cache(async (id: string): Promise<Product | null>
     readDocs(),
   ]);
   const row = rows[0] && { ...rows[0].payload, id: rows[0].id };
-  return row && isLive(row) ? toProduct(row, dealPrices(docs.main ?? {})) : null;
-}, ['product-v1'], { tags: [TAG], revalidate: ONE_HOUR });
+  return row && isLive(row) && isShown(row) ? toProduct(row, dealPrices(docs.main ?? {})) : null;
+}, ['product-v2'], { tags: [TAG], revalidate: ONE_HOUR });
 
 /**
  * A database hiccup while Vercel builds must not stop the build. At run time the error is
@@ -64,6 +64,21 @@ async function duringBuild<T>(work: Promise<T>, fallback: T): Promise<T> {
   if (process.env.NEXT_PHASE !== 'phase-production-build') return work;
   return work.catch(() => fallback);
 }
+
+export type ShopReview = { id: string; productId: string; name: string; rating: number; comment: string; photo: string };
+
+/** Every real review: written from an order that was delivered. None is ever made up. */
+const cachedReviews = unstable_cache(async (): Promise<ShopReview[]> => {
+  const rows = await read<Record<string, unknown>>('reviews', { select: 'id,product_id,name,rating,comment,image_url', verified: 'eq.true', order: 'created_at.desc', limit: '200' }, { service: true });
+  return rows.map((row) => ({
+    id: String(row.id), productId: String(row.product_id ?? ''), name: String(row.name ?? '').slice(0, 60) || 'Customer',
+    rating: Math.min(5, Math.max(1, Number(row.rating) || 5)), comment: String(row.comment ?? '').slice(0, 1200), photo: String(row.image_url ?? ''),
+  }));
+}, ['reviews-v1'], { tags: [TAG], revalidate: 600 });
+
+/** Reviews are an extra: a problem with them never takes the shop down. */
+export const getReviews = () => cachedReviews().catch((): ShopReview[] => []);
+export const ratingOf = (reviews: ShopReview[]) => ({ count: reviews.length, average: reviews.length ? reviews.reduce((sum, item) => sum + item.rating, 0) / reviews.length : 0 });
 
 export const getStore = () => duringBuild(cachedStore(), EMPTY);
 export const getProduct = (id: string) => duringBuild(cachedProduct(id), null);
@@ -80,7 +95,7 @@ export async function freshProducts(ids: string[]) {
   const products = new Map<string, Product>();
   for (const row of rows) {
     const full = { ...row.payload, id: row.id };
-    if (isLive(full)) products.set(row.id, toProduct(full, deals));
+    if (isLive(full) && isShown(full)) products.set(row.id, toProduct(full, deals));
   }
   return { products, settings: toSettings(settings) };
 }

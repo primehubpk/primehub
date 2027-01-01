@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Camera, Search, X } from 'lucide-react';
 import { Suspense, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
@@ -26,11 +25,10 @@ type Props = {
   total: number;
   category?: string;
   dealsOnly?: boolean;
-  tabs?: Array<{ slug: string; label: string }>;
   searchable?: boolean;
 };
 
-export default function Browse({ first, total, category, dealsOnly = false, tabs = [], searchable = false }: Props) {
+export default function Browse({ first, total, category, dealsOnly = false, searchable = false }: Props) {
   const [params, setParams] = useState(() => new URLSearchParams());
   const path = usePathname();
   const router = useRouter();
@@ -125,30 +123,24 @@ export default function Browse({ first, total, category, dealsOnly = false, tabs
               type="search"
               value={query}
               onChange={(event) => { setQuery(event.target.value); setShown(PAGE); }}
-              placeholder="Lal choori, dulhan, haar..."
+              placeholder="Kya dhoond rahe hain?"
               aria-label="Cheez dhoondein"
               enterKeyHint="search"
               className="field !rounded-full pl-12 pr-14 [&::-webkit-search-cancel-button]:hidden"
             />
             {query
               ? <button type="button" onClick={() => setQuery('')} aria-label="Search saaf karein" className="absolute right-1 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-full text-muted"><X size={20} aria-hidden="true" /></button>
-              : <button type="button" onClick={() => useUi.getState().setPhotoSearch(true)} aria-label="Photo se dhoondein" className="absolute right-1 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-full text-rani"><Camera size={21} aria-hidden="true" /></button>}
+              : <button type="button" onClick={() => useUi.getState().setPhotoSearch(true)} aria-label="Photo se dhoondein" className="absolute right-1 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-full text-mor"><Camera size={21} aria-hidden="true" /></button>}
           </div>
         </div>
       )}
-      {tabs.length > 0 && (
-        <nav aria-label="Qism" className="no-bar mt-3 flex gap-2 overflow-x-auto px-4 md:mx-auto md:max-w-store md:flex-wrap md:px-8">
-          {tabs.map((tab) => <Link key={tab.slug} href={`/category/${tab.slug}`} className="chip shrink-0 border-ink/20 bg-white hover:border-ink">{tab.label}</Link>)}
-        </nav>
-      )}
-
       <div className="sticky top-14 z-20 mt-3 border-y border-line bg-page/95 md:top-[72px]">
         <div className="no-bar mx-auto flex max-w-store items-center gap-2 overflow-x-auto px-4 py-2 md:px-8">
           <Pick label="Size" value={size} onChange={(value) => setParam('size', value)} options={ALL_SIZES.map((item) => [item, `${item} (${sizeInfo(item).hint})`])} />
           <Pick label="Rang" value={color} onChange={(value) => setParam('rang', value)} options={COLORS.map((item) => [item.key, item.label])} />
           <Pick label="Budget" value={max ? String(max) : ''} onChange={(value) => setParam('max', value)} options={[['300', 'Rs 300 tak'], ['500', 'Rs 500 tak'], ['1000', 'Rs 1,000 tak'], ['2000', 'Rs 2,000 tak']]} />
           <Pick label="Tarteeb" value={sort === 'naya' ? '' : sort} onChange={(value) => setParam('sort', value)} options={(Object.keys(SORTS) as Sort[]).filter((key) => key !== 'naya').map((key) => [key, SORTS[key]])} />
-          {filtered && <button type="button" onClick={clear} className="chip shrink-0 border-transparent px-2 text-rani">Saaf karein</button>}
+          {filtered && <button type="button" onClick={clear} className="chip shrink-0 border-transparent px-2 text-mor">Saaf karein</button>}
           <p aria-live="polite" className="ml-auto shrink-0 pl-2 text-sm text-muted">{waiting ? 'Dekh rahe hain...' : things(found)}</p>
         </div>
       </div>
@@ -156,8 +148,8 @@ export default function Browse({ first, total, category, dealsOnly = false, tabs
       <div className="wrap mt-4 min-h-[60vh] md:mt-6">
         <h2 className="sr-only">Cheezein</h2>
         {failed && (
-          <p role="alert" className="rounded-xl bg-rani-wash p-4">
-            Internet ruk gaya, poori list nahi khuli. <button type="button" className="font-bold text-rani underline" onClick={() => { setFailed(false); setAll(null); setShown((count) => count); void loadCards().then(setAll).catch(() => setFailed(true)); }}>Dobara koshish karein</button>
+          <p role="alert" className="rounded-xl bg-mor-wash p-4">
+            Internet ruk gaya, poori list nahi khuli. <button type="button" className="font-bold text-mor underline" onClick={() => { setFailed(false); setAll(null); setShown((count) => count); void loadCards().then(setAll).catch(() => setFailed(true)); }}>Dobara koshish karein</button>
           </p>
         )}
         {all && list.length === 0
@@ -165,7 +157,7 @@ export default function Browse({ first, total, category, dealsOnly = false, tabs
             <div className="mx-auto max-w-sm py-16 text-center">
               <h2 className="font-display text-2xl">Is tarah ki cheez nahi mili</h2>
               <p className="mt-2 text-muted">Size ya budget badal kar dekhein, ya photo dikha dein.</p>
-              <button type="button" onClick={clear} className="btn-rani mt-5">Sab cheezein dikhayein</button>
+              <button type="button" onClick={clear} className="btn-main mt-5">Sab cheezein dikhayein</button>
             </div>
           )
           : <div className={waiting && filtered ? 'opacity-40 transition-opacity' : ''}><Wall cards={page} eagerCount={4} /></div>}
@@ -191,7 +183,7 @@ function Pick({ label, value, options, onChange }: { label: string; value: strin
         aria-label={label}
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className={`chip h-11 max-w-[122px] cursor-pointer appearance-none truncate pr-8 ${value ? 'border-plum bg-plum text-white' : 'border-ink/20 bg-white'}`}
+        className={`chip h-11 max-w-[122px] cursor-pointer appearance-none truncate pr-8 ${value ? 'border-night bg-night text-white' : 'border-ink/20 bg-white'}`}
       >
         <option value="" className="bg-white text-ink">{label}</option>
         {options.map(([key, text]) => <option key={key} value={key} className="bg-white text-ink">{text}</option>)}

@@ -27,19 +27,19 @@ export default function Measure({ onClose, onSize }: { onClose: () => void; onSi
       title={step === 1 ? '1. Pehle card rakhein' : '2. Ab choori rakhein'}
       onClose={onClose}
       footer={step === 1
-        ? <button type="button" className="btn-rani w-full" onClick={() => setStep(2)}>Barabar ho gaya</button>
-        : <button type="button" className="btn-rani w-full" disabled={!fits} onClick={done}>{fits ? `Mera size ${nearest} hai` : 'Is naap ka size nahi hota'}</button>}
+        ? <button type="button" className="btn-main w-full" onClick={() => setStep(2)}>Barabar ho gaya</button>
+        : <button type="button" className="btn-main w-full" disabled={!fits} onClick={done}>{fits ? `Mera size ${nearest} hai` : 'Is naap ka size nahi hota'}</button>}
     >
       <p className="text-[.95rem] leading-snug">
         {step === 1 ? 'Koi bank card ya CNIC khara kar ke yahan rakhein. Neeche se dabba utna hi chaura karein.' : 'Ghar ki choori gol nishan par rakhein. Gola choori ke andar poora fit karein.'}
       </p>
       <div className="-mx-4 my-4 grid min-h-[min(46dvh,372px)] place-items-center overflow-hidden bg-white">
         {step === 1 ? (
-          <div className="flex h-[min(46dvh,372px)] items-end rounded-t-xl border-x-[3px] border-t-[3px] border-rani bg-rani-wash" style={{ width: CARD_MM * perMm }}>
-            <p className="w-full pb-6 text-center font-bold text-rani-dark">Card ki chaurai</p>
+          <div className="flex h-[min(46dvh,372px)] items-end rounded-t-xl border-x-[3px] border-t-[3px] border-mor bg-mor-wash" style={{ width: CARD_MM * perMm }}>
+            <p className="w-full pb-6 text-center font-bold text-mor-dark">Card ki chaurai</p>
           </div>
         ) : (
-          <div className="grid shrink-0 place-items-center rounded-full bg-rani-wash ring-[3px] ring-inset ring-rani" style={{ width: mm * perMm, height: mm * perMm }}>
+          <div className="grid shrink-0 place-items-center rounded-full bg-mor-wash ring-[3px] ring-inset ring-mor" style={{ width: mm * perMm, height: mm * perMm }}>
             <p className="text-center"><strong className="block font-display text-4xl font-normal">{fits ? nearest : '?'}</strong>{fits && sizeInfo(nearest).hint}</p>
           </div>
         )}
@@ -47,7 +47,7 @@ export default function Measure({ onClose, onSize }: { onClose: () => void; onSi
       {step === 1
         ? <Slide key="card" label="Dabbe ki chaurai" min={3.4} max={7.4} step={0.02} value={perMm} onChange={setPerMm} />
         : <Slide key="ring" label="Gole ki chaurai" min={34} max={68} step={0.2} value={mm} onChange={setMm} />}
-      {step === 2 && <button type="button" onClick={() => setStep(1)} className="mt-2 py-2 text-sm font-bold text-rani underline underline-offset-4">Card dobara rakhein</button>}
+      {step === 2 && <button type="button" onClick={() => setStep(1)} className="mt-2 py-2 text-sm font-bold text-mor underline underline-offset-4">Card dobara rakhein</button>}
     </Sheet>
   );
 }
@@ -57,7 +57,7 @@ function Slide({ label, value, onChange, ...range }: { label: string; value: num
   return (
     <div className="flex items-center gap-2">
       <button type="button" aria-label="Chota karein" onClick={() => nudge(-1)} className="grid size-11 shrink-0 place-items-center rounded-full border border-ink/25 bg-white"><Minus size={18} aria-hidden="true" /></button>
-      <input type="range" aria-label={label} {...range} value={value} onChange={(event) => onChange(Number(event.target.value))} className="h-11 min-w-0 flex-1 accent-rani" />
+      <input type="range" aria-label={label} {...range} value={value} onChange={(event) => onChange(Number(event.target.value))} className="h-11 min-w-0 flex-1 accent-mor" />
       <button type="button" aria-label="Bara karein" onClick={() => nudge(1)} className="grid size-11 shrink-0 place-items-center rounded-full border border-ink/25 bg-white"><Plus size={18} aria-hidden="true" /></button>
     </div>
   );

@@ -38,9 +38,9 @@ export default function DealsTab() {
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-3">
         <h1 className="heading">Mega Deals</h1>
-        <button type="button" className="btn-rani" onClick={() => setAdding(true)}><Plus size={20} aria-hidden="true" />Deal lagayein</button>
+        <button type="button" className="btn-main" onClick={() => setAdding(true)}><Plus size={20} aria-hidden="true" />Deal lagayein</button>
       </div>
-      <label className="flex min-h-[44px] items-center gap-3 font-bold"><input type="checkbox" checked={enabled} onChange={(event) => { setEnabled(event.target.checked); setDirty(true); }} className="size-5 accent-rani" />Deals site par chal rahi hain</label>
+      <label className="flex min-h-[44px] items-center gap-3 font-bold"><input type="checkbox" checked={enabled} onChange={(event) => { setEnabled(event.target.checked); setDirty(true); }} className="size-5 accent-mor" />Deals site par chal rahi hain</label>
       <Notice text={message} />
       <Notice text={error} bad />
       {!deals && !error && <p className="py-10 text-center text-muted">Deals aa rahi hain...</p>}
@@ -53,7 +53,7 @@ export default function DealsTab() {
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-1">
                   <p className="line-clamp-2 min-w-0 flex-1 text-[.95rem] leading-tight">{product?.title ?? 'Ye product ab nahi hai'}</p>
-                  <button type="button" aria-label="Deal hatayein" onClick={() => change(deals.filter((_, i) => i !== index))} className="grid size-11 shrink-0 place-items-center text-rani-dark"><Trash2 size={19} aria-hidden="true" /></button>
+                  <button type="button" aria-label="Deal hatayein" onClick={() => change(deals.filter((_, i) => i !== index))} className="grid size-11 shrink-0 place-items-center text-mor-dark"><Trash2 size={19} aria-hidden="true" /></button>
                 </div>
                 <div className="mt-1 flex gap-2">
                   {(['was', 'price'] as const).map((name) => (
@@ -67,7 +67,7 @@ export default function DealsTab() {
           );
         })}
       </ul>
-      {dirty && <div className="fixed inset-x-0 bottom-[calc(58px+var(--safe-b))] z-30 border-t border-line bg-white p-3 md:bottom-0"><button type="button" disabled={busy} onClick={save} className="btn-rani mx-auto flex w-full max-w-4xl">{busy ? 'Save ho raha hai...' : 'Deals save karein'}</button></div>}
+      {dirty && <div className="fixed inset-x-0 bottom-[calc(58px+var(--safe-b))] z-30 border-t border-line bg-white p-3 md:bottom-0"><button type="button" disabled={busy} onClick={save} className="btn-main mx-auto flex w-full max-w-4xl">{busy ? 'Save ho raha hai...' : 'Deals save karein'}</button></div>}
       {adding && <PickProduct products={products.filter((product) => !product.wholesale && !product.hidden && !deals?.some((deal) => deal.productId === product.id))} onClose={() => setAdding(false)} onPick={(product) => { change([{ productId: product.id, price: Math.max(5, Math.round((product.price * 0.85) / 5) * 5), was: product.price }, ...(deals ?? [])]); setAdding(false); }} />}
     </div>
   );

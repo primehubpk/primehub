@@ -18,6 +18,9 @@ const moved = [
   ['/download-images', '/shop'],
   ['/wholesale-video-hub', '/'],
   ['/category/wholesale', '/shop'],
+  ['/category/jewellery-bangles', '/shop'],
+  ['/category/watches', '/shop'],
+  ['/category/ladies-handbags', '/shop'],
 ];
 
 /** @type {import('next').NextConfig} */
@@ -42,6 +45,7 @@ module.exports = {
           { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
         ],
       },
+      { source: '/rod/:path*', headers: [{ key: 'Cache-Control', value: 'public, max-age=86400' }] },
       { source: '/:folder(icons|art)/:path*', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] },
       { source: '/visual-search/:path(lib|model)/:rest*', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] },
       { source: '/sw.js', headers: [{ key: 'Cache-Control', value: 'no-cache, no-store, must-revalidate' }] },

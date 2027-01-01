@@ -27,7 +27,7 @@ function Picker({ card }: { card: Card }) {
       title={card.options.some((item) => item.short !== card.options[0].short) ? 'Size chunein' : 'Design chunein'}
       onClose={close}
       footer={(
-        <button type="button" className="btn-rani w-full" onClick={() => (option ? addToCart(card, option) : setMissing(true))}>
+        <button type="button" className="btn-main w-full" onClick={() => (option ? addToCart(card, option) : setMissing(true))}>
           <ShoppingBag size={20} aria-hidden="true" /> Add to Cart
         </button>
       )}
@@ -37,7 +37,7 @@ function Picker({ card }: { card: Card }) {
         <div className="min-w-0 flex-1">
           <h3 className="text-[.95rem] leading-snug">{card.title}</h3>
           <div className="mt-2"><Price price={option?.price ?? card.price} was={card.was} size="lg" /></div>
-          <Link href={productPath(card.id)} onClick={close} className="mt-2 inline-block py-1 text-sm font-semibold text-rani underline underline-offset-4">Poori tafseel</Link>
+          <Link href={productPath(card.id)} onClick={close} className="mt-2 inline-block py-1 text-sm font-semibold text-mor underline underline-offset-4">Poori tafseel</Link>
         </div>
       </div>
       <div className="mt-5">

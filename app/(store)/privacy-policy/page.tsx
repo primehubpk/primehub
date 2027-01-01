@@ -9,7 +9,7 @@ export default async function Page() {
   const { settings } = await getStore();
   return (
     <TextPage title="Privacy" text={settings.policies.privacy}>
-      <p className="mt-4 text-ink/85">Photo se dhoondne wali photo aap ke phone par hi rehti hai, hamare paas nahi aati. Meta aur TikTok ke pixels batate hain ke ishtihaar se kitne log aaye.</p>
+      <p className="mt-4 text-ink/85">Photo se dhoondne wali photo aap ke phone par hi rehti hai, hamare paas nahi aati. Meta ka pixel batata hai ke ishtihaar se kitne log aaye.</p>
     </TextPage>
   );
 }
