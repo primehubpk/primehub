@@ -28,6 +28,7 @@ export const PUT = admin(async (request) => {
     deliveryCharge: charge,
     freeDelivery: { ...before.main?.freeDelivery, enabled: freeFrom > 0, itemThreshold: freeFrom || before.main?.freeDelivery?.itemThreshold || 5 },
     storePolicyInfo: String(terms),
+    show3dRod: settings.rod === true,
   });
   await saveSetting('contact', { ...before.contact, whatsappNumber: phone, physicalAddress: String(settings.address ?? '').trim() });
   await saveSetting('policy', { ...before.policy, returnPolicy: String(returns), privacyPolicy: String(privacy) });

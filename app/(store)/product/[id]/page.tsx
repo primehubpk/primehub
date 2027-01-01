@@ -1,11 +1,12 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { SeenRow } from '@/components/store/CardRow';
 import CategoryTags from '@/components/store/CategoryTags';
+import Endless from '@/components/store/Endless';
 import { Wall } from '@/components/store/ProductCard';
 import ProductView from '@/components/store/ProductView';
 import Reviews from '@/components/store/Reviews';
 import { inCategory, toCard } from '@/lib/catalog';
+import { similarTo } from '@/lib/pick';
 import { SITE_URL } from '@/lib/site';
 import { getProduct, getStore } from '@/lib/store';
 import { rupees, slugify } from '@/lib/text';
@@ -38,10 +39,7 @@ export default async function ProductPage({ params }: Props) {
   const category = categories.find((item) => item.slug === slugify(product.category));
   const same = cards.filter((card) => card.stock > 0 && inCategory(card, slugify(product.category)));
   const here = same.findIndex((card) => card.id === product.id);
-  const near = same
-    .filter((card) => card.id !== product.id)
-    .sort((a, b) => Math.abs(a.price - product.price) - Math.abs(b.price - product.price))
-    .slice(0, 18);
+  const near = similarTo(cards, product, 22);
 
   const schema = {
     '@context': 'https://schema.org',
@@ -67,13 +65,11 @@ export default async function ProductPage({ params }: Props) {
       <CategoryTags categories={categories} current={category?.slug} className="pt-3" />
       <ProductView key={product.id} product={product} card={toCard(product)} like={near.slice(0, 10)} before={same[here - 1]?.id ?? ''} after={same[here + 1]?.id ?? ''} />
       <Reviews productId={product.id} />
-      {near.length > 10 && (
-        <section aria-labelledby="near" className="wrap mt-14 md:mt-20">
-          <h2 id="near" className="heading">Isi tarah ke aur design</h2>
-          <div className="mt-5"><Wall cards={near.slice(10)} /></div>
-        </section>
-      )}
-      <SeenRow except={product.id} />
+      <section aria-labelledby="near" className="wrap mt-9 md:mt-16">
+        <h2 id="near" className="heading lined">Isi se milte julte</h2>
+        <div className="mt-5"><Wall cards={near.slice(10)} /></div>
+      </section>
+      <Endless without={[product.id, ...near.map((card) => card.id)]} />
     </>
   );
 }

@@ -6,7 +6,7 @@ import type { Card, Category } from './types';
 const SHORT: Record<string, string> = {
   'glass-bangles': 'Glass', 'metal-bangles': 'Metal', 'jewellery-collection': 'Jewellery',
   'kids-metal-bangles': 'Bachi metal', 'kids-bangles': 'Bachi', 'stainless-steel-bangles': 'Steel', 'ph-metal-deals': 'Metal box',
-  'plastic-deal-box': 'Plastic box', 'bridal-collection': 'Dulhan', 'bridal-mehendi': 'Mehndi',
+  'plastic-deal-box': 'Plastic box', 'bridal-collection': 'Dulhan', 'bridal-mehendi': 'Mehndi', 'bangles-storage-boxs': 'Storage box',
 };
 export const shortName = (category: Category) => SHORT[category.slug] ?? category.title;
 
@@ -38,3 +38,51 @@ export function coversOf(cards: Card[], categories: Category[], hanging: RodItem
     return [{ category, cutouts: category.photo ? [] : cutouts, photos: [...chosen, ...even].slice(0, 2), from: Math.min(...own.map((card) => card.price)) }];
   });
 }
+
+const COMMON = new Set(['with', 'and', 'in', 'for', 'of', 'the', 'set', 'bangles', 'bangle', 'darjan', 'choorian', 'pieces', 'gold', 'tone', 'silver', 'multicolor', 'rainbow']);
+const wordsOf = (title: string) => new Set(title.toLowerCase().split(/[^a-z0-9]+/).filter((word) => word.length > 1));
+
+/** Designs most like this one: the more words of the name they share the better, then the same kind and a near price. */
+export function similarTo(cards: Card[], to: Pick<Card, 'id' | 'title' | 'category' | 'price'>, size: number) {
+  const mine = wordsOf(to.title);
+  return cards
+    .filter((card) => card.stock > 0 && card.id !== to.id)
+    .map((card) => {
+      let score = 0;
+      for (const word of wordsOf(card.title)) if (mine.has(word)) score += COMMON.has(word) ? 1 : 3;
+      if (card.category === to.category) score += 5;
+      score -= Math.min(3, Math.abs(Math.log(card.price / to.price)));
+      return { card, score };
+    })
+    .sort((a, b) => b.score - a.score)
+    .slice(0, size)
+    .map((item) => item.card);
+}
+
+/** What suits this customer: the kinds and sizes she looked at and liked, otherwise a good mix of everything. */
+export function forHer(cards: Card[], mine: { liked: string[]; seen: string[]; size: string }, size: number) {
+  const weight = new Map<string, number>();
+  const known = new Set([...mine.liked, ...mine.seen]);
+  for (const [ids, points] of [[mine.liked, 3], [mine.seen, 1]] as const) {
+    for (const id of ids) { const card = cards.find((item) => item.id === id); if (card) weight.set(card.category, (weight.get(card.category) ?? 0) + points); }
+  }
+  const turn = new Map<string, number>();
+  return cards
+    .filter((card) => card.stock > 0 && !known.has(card.id))
+    .map((card) => {
+      // Each further one of the same kind counts less, so the row stays mixed.
+      const nth = (turn.get(card.category) ?? 0) + 1;
+      turn.set(card.category, nth);
+      const fits = mine.size && card.sizes.includes(mine.size) ? 1.5 : 0;
+      return { card, score: Math.min(6, weight.get(card.category) ?? 0) + fits + (card.deal ? 1.5 : 0) + (card.fresh ? 1 : 0) - nth * 1.1 };
+    })
+    .sort((a, b) => b.score - a.score)
+    .slice(0, size)
+    .map((item) => item.card);
+}
+
+/** The shape most of these photos have, so as few as possible need a soft ground around them. */
+export const frameOf = (cards: Card[]) => {
+  const sorted = cards.map((card) => card.ratio).sort((a, b) => a - b);
+  return Math.max(0.75, Math.min(1.1, sorted[sorted.length >> 1] ?? 1));
+};

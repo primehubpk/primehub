@@ -4,6 +4,7 @@ import { inList, read, readAll, remove, upsert } from './db';
 import { photoUrl } from './images';
 import { ALL_SIZES, sizeInfo } from './sizes';
 import { refreshStore, settingRows } from './store';
+import { nextNumber, STATIC_NUMBERS } from './designNumbers';
 import { slugify } from './text';
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- payload is schemaless jsonb shared with the uploader bot */
@@ -54,6 +55,11 @@ export function productRow(id: string, payload: Payload) {
 
 export async function saveProducts(products: Stored[]) {
   const updatedAt = new Date().toISOString();
+  const unnumbered = products.filter(({ id, payload }) => !STATIC_NUMBERS[id] && !payload.designNo);
+  if (unnumbered.length) {
+    let next = nextNumber(await readAll<{ no: unknown }>('products', { select: 'id,no:payload->designNo' }, { service: true }));
+    for (const product of unnumbered) { product.payload = { ...product.payload, designNo: next }; next += 1; }
+  }
   for (let i = 0; i < products.length; i += 50) {
     await upsert('products', products.slice(i, i + 50).map(({ id, payload }) => productRow(id, { ...payload, updatedAt })));
   }

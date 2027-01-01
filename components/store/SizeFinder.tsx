@@ -16,7 +16,7 @@ export default function SizeFinder({ counts }: { counts: Record<string, number> 
   const info = sizeInfo(size);
   const scale = 100 / 72;
   return (
-    <section aria-labelledby="size-heading" className="wrap mt-16 md:mt-24">
+    <section aria-labelledby="size-heading" className="wrap mt-9 md:mt-16">
       <div className="grid items-center gap-6 md:grid-cols-2 md:gap-12">
         <div>
           <h2 id="size-heading" className="heading lined">Apna size pehchanein</h2>

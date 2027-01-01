@@ -1,4 +1,5 @@
 import 'server-only';
+import { imageToken } from './imageToken';
 import { SITE_URL } from './site';
 import { getStore } from './store';
 import type { Card } from './types';
@@ -8,7 +9,6 @@ type FeedRow = Record<string, string>;
 
 const cell = (value: string) => `"${value.replace(/"/g, '""')}"`;
 const money = (value: number) => `${value} PKR`;
-export const imageToken = (id: string) => `p_${Buffer.from(id).toString('base64url')}.jpg`;
 
 function row(card: Card): FeedRow {
   return {
@@ -35,7 +35,7 @@ export async function metaFeed() {
   try {
     const { cards } = await getStore();
     const rows = cards.map(row);
-    const names = Object.keys(rows[0] ?? row({ id: '', title: '', category: '', price: 0, was: 0, deal: false, fresh: false, photo: '', ratio: 1, sizes: [], options: [], stock: 0, addedAt: '' }));
+    const names = Object.keys(rows[0] ?? row({ id: '', title: '', category: '', price: 0, was: 0, deal: false, fresh: false, photo: '', ratio: 1, sizes: [], options: [], stock: 0, addedAt: '', facts: { pack: '', count: '', material: '', colors: '', use: '', box: '' } }));
     const head = names.map(cell).join(',');
     const csv = [head, ...rows.map((item) => names.map((name) => cell(item[name])).join(','))].join('\r\n');
     return new Response(csv, {

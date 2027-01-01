@@ -1,5 +1,6 @@
 import { photoUrl } from './images';
 import { photoRatio } from './photoRatios';
+import { factsOf, fullName } from './details';
 import { sizeInfo, sizeOrder } from './sizes';
 import { cleanDescription, cleanTitle, slugify } from './text';
 import type { Card, Category, Option, Photo, Product, Settings } from './types';
@@ -22,7 +23,7 @@ export const isWholesale = (row: Row) =>
  * Kinds this shop has stopped showing (Junaid, 1 Jan 2027). Their rows stay in the database and in
  * the admin; they are only left out of everything a customer sees. Remove a name here to bring it back.
  */
-export const LEFT_OUT = ['jewellery-bangles', 'watches', 'ladies-handbags'];
+export const LEFT_OUT = ['jewellery-bangles', 'watches', 'ladies-handbags', 'makeup'];
 export const isShown = (row: Row) => !LEFT_OUT.includes(slugify(String(row.category ?? '')));
 
 /** How long a product carries the NEW tag. */
@@ -84,10 +85,14 @@ export function toProduct(row: Row, deals: DealPrices): Product {
   }
   const photos: Photo[] = [...urls].map((url) => ({ url, ratio: photoShape(row, url) }));
 
+  const written = cleanTitle(row.title || row.name);
+  const category = String(row.category ?? '').trim();
+  const facts = factsOf(written, String(row.description ?? ''));
   return {
     id,
-    title: cleanTitle(row.title || row.name),
-    category: String(row.category ?? '').trim(),
+    title: fullName(written, category, facts),
+    category,
+    facts,
     price: base,
     was: was > base ? was : 0,
     deal: Boolean(deal),
@@ -148,6 +153,7 @@ export function toSettings(docs: Row): Settings {
       charge: main.deliveryCharge === undefined ? DELIVERY_CHARGE : amount(main.deliveryCharge),
       freeFrom: free.enabled === false ? 0 : amount(free.itemThreshold) || FREE_DELIVERY_FROM,
     },
+    rod: main.show3dRod === true,
     policies: {
       returns: tidy(policy.returnPolicy),
       privacy: tidy(policy.privacyPolicy),

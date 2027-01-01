@@ -4,6 +4,7 @@ import { usePathname } from 'next/navigation';
 import { useEffect } from 'react';
 import { useCart } from '@/lib/cart';
 import { loadRates, useCountry } from '@/lib/country';
+import { loadNumbers } from '@/lib/adminNumbers';
 import { useMine } from '@/lib/mine';
 import { META_PIXEL_ID } from '@/lib/track';
 import { useUi } from '@/lib/ui';
@@ -15,6 +16,7 @@ export default function ClientStart() {
   useEffect(() => {
     void useCart.persist.rehydrate();
     void useMine.persist.rehydrate();
+    void loadNumbers();
     void Promise.resolve(useCountry.persist.rehydrate()).then(() => { if (useCountry.getState().code !== 'PK') void loadRates(); });
     if (process.env.NODE_ENV === 'production' && 'serviceWorker' in navigator) {
       navigator.serviceWorker.register('/sw.js').catch(() => undefined);
@@ -26,7 +28,7 @@ export default function ClientStart() {
 
   useEffect(() => {
     // A new page closes any open sheet.
-    useUi.setState({ picking: null, photoSearch: false });
+    useUi.setState({ picking: null, details: null, asking: null, photoSearch: false, ...(path === '/shop' ? {} : { query: '' }) });
     window.fbq?.('trackSingle', META_PIXEL_ID, 'PageView');
   }, [path]);
 

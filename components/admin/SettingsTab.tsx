@@ -4,6 +4,7 @@ import { Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { Track } from '@/lib/music';
 import type { Settings } from '@/lib/types';
+import { markAdmin } from '@/lib/adminNumbers';
 import { call, say } from './api';
 import SkillsList from './SkillsList';
 import { Label, Notice } from './ui';
@@ -40,6 +41,10 @@ export default function SettingsTab() {
           <Label text="Kitni par free"><input type="number" inputMode="numeric" min={0} value={settings.delivery.freeFrom} onChange={(event) => set({ delivery: { ...settings.delivery, freeFrom: Number(event.target.value) } })} className="field tabular-nums" /></Label>
         </div>
         <p className="!mt-1 text-sm text-muted">Free delivery band karni ho to 0 likhein.</p>
+        <label className="flex min-h-[56px] cursor-pointer items-center justify-between gap-4 rounded-xl bg-white px-4 py-3 ring-1 ring-line">
+          <span><span className="block font-bold">Ghoomne wala 3D rod</span><span className="text-sm text-muted">Home ke upar. Band ho to seedha design nazar aate hain.</span></span>
+          <input type="checkbox" role="switch" checked={settings.rod} onChange={(event) => set({ rod: event.target.checked })} className="switch" />
+        </label>
         <Label text="Sab se upar ki patti" hint="Khali ho to nahi dikhti"><input value={settings.announcement} maxLength={140} onChange={(event) => set({ announcement: event.target.value })} className="field" /></Label>
         <Label text="Dukaan ka pata"><textarea rows={3} value={settings.address} onChange={(event) => set({ address: event.target.value })} className="field py-3" /></Label>
         <details className="rounded-xl bg-white p-4 ring-1 ring-line">
@@ -57,7 +62,7 @@ export default function SettingsTab() {
       <SkillsList />
       <Music tracks={tracks} onChange={setTracks} />
       <Password />
-      <button type="button" className="btn-line w-full" onClick={async () => { await call('session', 'DELETE').catch(() => undefined); window.location.reload(); }}>Logout</button>
+      <button type="button" className="btn-line w-full" onClick={async () => { await call('session', 'DELETE').catch(() => undefined); markAdmin(false); window.location.reload(); }}>Logout</button>
     </div>
   );
 }

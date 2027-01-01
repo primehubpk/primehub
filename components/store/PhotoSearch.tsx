@@ -4,12 +4,15 @@ import { Camera, Images } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { loadCards } from '@/lib/catalogClient';
 import { whatsappLink } from '@/lib/text';
+import { imageToken } from '@/lib/imageToken';
 import type { Card } from '@/lib/types';
 import { useUi } from '@/lib/ui';
-import { findByPhoto, ready, sameDesigns, warmUp } from '@/lib/visualSearch';
+import { learnNew, rank, readPhoto, ready, sameDesigns, warmUp } from '@/lib/visualSearch';
 import { Wall } from './ProductCard';
 import Sheet from './Sheet';
 import { useStoreInfo } from './StoreContext';
+
+const SHOWN = 24;
 
 type Result = { same: Card[]; similar: Card[] };
 type State = { step: 'start' | 'loading' | 'searching' | 'offline' | 'unreadable' } | { step: 'done'; result: Result };
@@ -39,10 +42,15 @@ export default function PhotoSearch() {
     setState({ step: 'searching' });
     try {
       const byId = new Map(cards.map((card) => [card.id, card]));
-      const found = (await findByPhoto(file)).filter((item) => byId.has(item.id)).slice(0, 12);
-      const same = new Set(sameDesigns(found).map((item) => item.id));
-      const pick = (wanted: boolean) => found.filter((item) => same.has(item.id) === wanted).map((item) => byId.get(item.id)!);
-      setState({ step: 'done', result: { same: pick(true), similar: pick(false) } });
+      const looks = await readPhoto(file);
+      const show = async () => {
+        const found = (await rank(looks)).filter((item) => byId.has(item.id)).slice(0, SHOWN);
+        const same = new Set(sameDesigns(found).map((item) => item.id));
+        const pick = (wanted: boolean) => found.filter((item) => same.has(item.id) === wanted).map((item) => byId.get(item.id)!);
+        setState({ step: 'done', result: { same: pick(true), similar: pick(false) } });
+      };
+      await show();
+      if (await learnNew(cards.map((card) => card.id), (id) => `/api/meta/catalog/image/${imageToken(id)}`)) await show();
     } catch {
       setState({ step: 'unreadable' });
     }
@@ -57,7 +65,7 @@ export default function PhotoSearch() {
   const result = state.step === 'done' ? state.result : null;
   const nothing = result && !result.same.length && !result.similar.length;
   const status = {
-    start: 'Choori ki saaf photo ya screenshot dein.',
+    start: 'Kisi bhi choori ki photo ya screenshot dein, chahe kisi aur dukaan ki ho.',
     loading: 'Tayyari ho rahi hai. Pehli dafa thora waqt lagta hai...',
     searching: 'Us jaisi choorian dhoond rahe hain...',
     offline: 'Internet kamzor hai, search nahi khuli. Dobara photo dein.',
@@ -79,7 +87,7 @@ export default function PhotoSearch() {
         <p role="status" className="text-muted">{status}</p>
       </div>
       {result?.same.length ? <><h3 className="mb-3 mt-6 font-display text-2xl">Yehi design</h3><Wall cards={result.same} /></> : null}
-      {result?.similar.length ? <><h3 className="mb-3 mt-6 font-display text-2xl">Us se milti julti</h3><Wall cards={result.similar} /></> : null}
+      {result?.similar.length ? <><h3 className="mb-3 mt-6 font-display text-2xl">{result.same.length ? 'Us se milti julti' : 'Sab se zyada milti julti'}</h3><Wall cards={result.similar} /></> : null}
       {result && <a className="btn-line mt-6 w-full" href={whatsappLink(whatsapp, 'Assalam o Alaikum, mujhe is design ki choorian chahiye. Main photo bhej rahi hoon.')} target="_blank" rel="noopener noreferrer">Ye photo WhatsApp par bhejein</a>}
     </Sheet>
   );

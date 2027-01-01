@@ -1,7 +1,6 @@
 'use client';
 
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { Camera, Search, X } from 'lucide-react';
 import { Suspense, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { inCategory } from '@/lib/catalog';
 import { COLORS, hasColor } from '@/lib/colors';
@@ -10,7 +9,9 @@ import { searchCards } from '@/lib/search';
 import { ALL_SIZES, sizeInfo } from '@/lib/sizes';
 import { track } from '@/lib/track';
 import type { Card } from '@/lib/types';
+import { typedNumber, useNumbers } from '@/lib/adminNumbers';
 import { useUi } from '@/lib/ui';
+import Endless from './Endless';
 import { Wall } from './ProductCard';
 import { things } from '@/lib/text';
 
@@ -37,15 +38,17 @@ export default function Browse({ first, total, category, dealsOnly = false, sear
   const color = params.get('rang') ?? '';
   const sortParam = params.get('sort') ?? '';
   const sort: Sort = isSort(sortParam) ? sortParam : 'naya';
-  const [query, setQuery] = useState('');
-  const input = useRef<HTMLInputElement>(null);
-  const words = useDeferredValue(query.trim());
+  // The box at the top of the page is the search box of this list too.
+  const query = useUi((state) => state.query);
+  const setQuery = (words: string) => useUi.setState({ query: words });
+  const numbers = useNumbers((state) => state.numbers);
+  const words = useDeferredValue(searchable ? query.trim() : '');
 
   // The words in the address fill the box when the page opens or a link changes them.
   const readParams = (next: URLSearchParams) => {
     setParams(next);
-    if (next.get('q') !== null) setQuery(next.get('q') ?? '');
-    if (next.get('search') === '1') input.current?.focus();
+    if (searchable && next.get('q') !== null) setQuery(next.get('q') ?? '');
+    if (next.get('search') === '1') document.getElementById('search')?.focus();
   };
 
   const [all, setAll] = useState<Card[] | null>(null);
@@ -81,12 +84,13 @@ export default function Browse({ first, total, category, dealsOnly = false, sear
     if (size) cards = cards.filter((card) => card.sizes.includes(size));
     if (color) cards = cards.filter((card) => hasColor(card, color));
     if (max) cards = cards.filter((card) => card.price <= max);
-    if (words) cards = searchCards(cards, words);
+    const no = numbers ? typedNumber(words) : 0;
+    if (words) cards = no ? cards.filter((card) => numbers?.[card.id] === no) : searchCards(cards, words);
     if (sort === 'sasta') cards = [...cards].sort((a, b) => a.price - b.price);
     if (sort === 'mehnga') cards = [...cards].sort((a, b) => b.price - a.price);
     // What is sold out goes last, never first.
     return [...cards.filter((card) => card.stock > 0), ...cards.filter((card) => card.stock < 1)];
-  }, [all, first, category, dealsOnly, size, color, max, words, sort]);
+  }, [all, first, category, dealsOnly, size, color, max, words, sort, numbers]);
 
   const waiting = needAll && !all && !failed;
   const found = all ? list.length : total;
@@ -114,27 +118,7 @@ export default function Browse({ first, total, category, dealsOnly = false, sear
   return (
     <>
       <Suspense><ReadParams onChange={readParams} /></Suspense>
-      {searchable && (
-        <div className="wrap mt-4">
-          <div className="relative">
-            <Search size={20} aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
-            <input
-              ref={input}
-              type="search"
-              value={query}
-              onChange={(event) => { setQuery(event.target.value); setShown(PAGE); }}
-              placeholder="Kya dhoond rahe hain?"
-              aria-label="Cheez dhoondein"
-              enterKeyHint="search"
-              className="field !rounded-full pl-12 pr-14 [&::-webkit-search-cancel-button]:hidden"
-            />
-            {query
-              ? <button type="button" onClick={() => setQuery('')} aria-label="Search saaf karein" className="absolute right-1 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-full text-muted"><X size={20} aria-hidden="true" /></button>
-              : <button type="button" onClick={() => useUi.getState().setPhotoSearch(true)} aria-label="Photo se dhoondein" className="absolute right-1 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-full text-mor"><Camera size={21} aria-hidden="true" /></button>}
-          </div>
-        </div>
-      )}
-      <div className="sticky top-14 z-20 mt-3 border-y border-line bg-page/95 md:top-[72px]">
+      <div className="sticky top-[60px] z-20 mt-3 border-y border-line bg-page/95 md:top-[72px]">
         <div className="no-bar mx-auto flex max-w-store items-center gap-2 overflow-x-auto px-4 py-2 md:px-8">
           <Pick label="Size" value={size} onChange={(value) => setParam('size', value)} options={ALL_SIZES.map((item) => [item, `${item} (${sizeInfo(item).hint})`])} />
           <Pick label="Rang" value={color} onChange={(value) => setParam('rang', value)} options={COLORS.map((item) => [item.key, item.label])} />
@@ -145,7 +129,7 @@ export default function Browse({ first, total, category, dealsOnly = false, sear
         </div>
       </div>
 
-      <div className="wrap mt-4 min-h-[60vh] md:mt-6">
+      <div className="wrap mt-4 min-h-[30vh] md:mt-6">
         <h2 className="sr-only">Cheezein</h2>
         {failed && (
           <p role="alert" className="rounded-xl bg-mor-wash p-4">
@@ -154,7 +138,7 @@ export default function Browse({ first, total, category, dealsOnly = false, sear
         )}
         {all && list.length === 0
           ? (
-            <div className="mx-auto max-w-sm py-16 text-center">
+            <div className="mx-auto max-w-sm py-10 text-center">
               <h2 className="font-display text-2xl">Is tarah ki cheez nahi mili</h2>
               <p className="mt-2 text-muted">Size ya budget badal kar dekhein, ya photo dikha dein.</p>
               <button type="button" onClick={clear} className="btn-main mt-5">Sab cheezein dikhayein</button>
@@ -163,6 +147,7 @@ export default function Browse({ first, total, category, dealsOnly = false, sear
           : <div className={waiting && filtered ? 'opacity-40 transition-opacity' : ''}><Wall cards={page} eagerCount={4} /></div>}
         {more && !failed && <div ref={end} className="py-10 text-center text-muted">Aur aa rahi hain...</div>}
       </div>
+      {searchable && filtered && all && !more && <Endless without={list.map((card) => card.id)} />}
     </>
   );
 }

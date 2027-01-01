@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import Browse from '@/components/store/Browse';
+import Endless from '@/components/store/Endless';
 import CategoryTags from '@/components/store/CategoryTags';
 import { inCategory } from '@/lib/catalog';
 import { getStore } from '@/lib/store';
@@ -33,8 +34,9 @@ export default async function CategoryPage({ params }: Props) {
   return (
     <>
       <CategoryTags categories={categories} current={category.slug} className="pt-3" />
-      <h1 className="wrap heading mt-5 md:mt-8">{category.title}</h1>
+      <h1 className="wrap heading mt-3 md:mt-6">{category.title}</h1>
       <Browse first={cards.slice(0, 24)} total={cards.length} category={category.slug} />
+      <Endless withoutCategory={category.slug} />
     </>
   );
 }

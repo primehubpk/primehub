@@ -7,10 +7,10 @@ import type { Card, Category, Product, Settings } from './types';
 const TAG = 'store';
 const ONE_HOUR = 3600;
 
-/** Only what a card needs; descriptions stay in the database until one product is opened. */
+/** Only what a card needs. The description is read for its facts (pack, material, colours) and not sent on. */
 const CARD_COLUMNS = [
   'id', 'title', 'name', 'category', 'price', 'originalPrice', 'stock', 'active', 'published', 'imageUrl', 'images',
-  'variantMatrix', 'isWholesale', 'categoryId', 'createdAt', 'bogoPreviewOnly', 'photoSizes',
+  'variantMatrix', 'isWholesale', 'categoryId', 'createdAt', 'bogoPreviewOnly', 'photoSizes', 'description',
 ].map((field) => (field === 'id' ? 'id' : `${field}:payload->${field}`)).join(',');
 
 type Row = Record<string, unknown> & { id: string };
@@ -45,7 +45,7 @@ const cachedStore = unstable_cache(async (): Promise<Store> => {
     categories: toCategories(categories.map((row) => ({ ...row.payload, id: row.id })), cards),
     settings: toSettings(docs),
   };
-}, ['store-v2'], { tags: [TAG], revalidate: ONE_HOUR });
+}, ['store-v3'], { tags: [TAG], revalidate: ONE_HOUR });
 
 const cachedProduct = unstable_cache(async (id: string): Promise<Product | null> => {
   const [rows, docs] = await Promise.all([
@@ -54,7 +54,7 @@ const cachedProduct = unstable_cache(async (id: string): Promise<Product | null>
   ]);
   const row = rows[0] && { ...rows[0].payload, id: rows[0].id };
   return row && isLive(row) && isShown(row) ? toProduct(row, dealPrices(docs.main ?? {})) : null;
-}, ['product-v2'], { tags: [TAG], revalidate: ONE_HOUR });
+}, ['product-v3'], { tags: [TAG], revalidate: ONE_HOUR });
 
 /**
  * A database hiccup while Vercel builds must not stop the build. At run time the error is

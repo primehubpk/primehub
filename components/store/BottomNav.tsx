@@ -2,13 +2,14 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Home, LayoutGrid, Play, ShoppingBag, Truck } from 'lucide-react';
+import { Home, LayoutGrid, ShoppingBag, Truck } from 'lucide-react';
 import { pieces, useCart } from '@/lib/cart';
+import Mark from './Mark';
 
 const ITEMS = [
   { href: '/', label: 'Home', icon: Home },
   { href: '/shop', label: 'Shop', icon: LayoutGrid },
-  { href: '/dekhein', label: 'Watch & Order', icon: Play },
+  { href: '/dekhein', label: 'PrimeHub', icon: LayoutGrid },
   { href: '/cart', label: 'Cart', icon: ShoppingBag },
   { href: '/track', label: 'Order', icon: Truck },
 ];
@@ -27,12 +28,8 @@ export default function BottomNav() {
             return (
               <li key={href} className="relative">
                 <Link href={href} aria-current={active ? 'page' : undefined} className="flex h-full flex-col items-center justify-end pb-0.5 text-[.68rem] font-bold leading-none">
-                  {/* The big one in the middle: the shop's own logo with a play mark. */}
-                  <span aria-hidden="true" className={`absolute -top-[30px] size-[66px] rounded-[22px] bg-white p-1 shadow-[0_10px_22px_-8px_rgba(160,20,20,.7)] ${active ? 'ring-2 ring-ink' : ''}`}>
-                    {/* eslint-disable-next-line @next/next/no-img-element -- small ready-made icon */}
-                    <img src="/icons/icon-192.png" alt="" width={58} height={58} className="size-full rounded-[18px]" />
-                    <span className="absolute -right-1 -top-1 grid size-6 place-items-center rounded-full bg-ink text-white ring-2 ring-white"><Icon size={11} fill="currentColor" className="ml-px" /></span>
-                  </span>
+                  {/* The big one in the middle: pictures of every design. */}
+                  <span aria-hidden="true" className={`absolute -top-[28px] rounded-[23px] bg-white p-1 shadow-[0_10px_22px_-8px_rgba(10,40,38,.7)] ${active ? 'ring-2 ring-genda' : ''}`}><Mark className="size-[58px] rounded-[19px] text-[1.9rem]" /></span>
                   {label}
                 </Link>
               </li>

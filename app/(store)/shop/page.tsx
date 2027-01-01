@@ -11,7 +11,7 @@ export default async function ShopPage() {
   return (
     <>
       <CategoryTags categories={categories} current="all" className="pt-3" />
-      <h1 className="wrap heading mt-5 md:mt-8">Sab cheezein</h1>
+      <h1 className="wrap heading mt-3 md:mt-6">Sab cheezein</h1>
       <Browse first={cards.slice(0, 24)} total={cards.length} searchable />
     </>
   );

@@ -12,6 +12,9 @@ export type Option = {
   photo: string;
 };
 
+/** What the shop has written about a product, in short lines. An empty one was never written. */
+export type Facts = { pack: string; count: string; material: string; colors: string; use: string; box: string };
+
 export type Photo = { url: string; ratio: number };
 
 /** Everything a product card needs. Kept small: a list of these is sent to phones. */
@@ -33,6 +36,7 @@ export type Card = {
   options: Option[];
   stock: number;
   addedAt: string;
+  facts: Facts;
   /** All photos, only when there is more than one. */
   photos?: Photo[];
 };
@@ -54,6 +58,8 @@ export type Settings = {
   address: string;
   announcement: string;
   delivery: { charge: number; freeFrom: number };
+  /** The turning 3D rod on the home page; the owner switches it on in the admin. */
+  rod: boolean;
   policies: { returns: string; privacy: string; terms: string };
 };
 

@@ -29,7 +29,8 @@ export function sizeInfo(label: string): SizeInfo {
   if (/^mix size/i.test(text)) return { short: 'Mix 8-10-12', hint: 'Teeno bachi size ek box mein', order: 20 };
   const kids = /^(8|10|12)\s*(?:number|no\b|$)/i.exec(text);
   if (kids) return known(kids[1]);
-  if (/^one pair/i.test(text)) return { short: '1 jori', hint: 'Khulne wala ya aam size', order: 21 };
+  // "One pair" was typed on necklaces too, so it is no size a customer could choose. The order keeps the word.
+  if (/^one pair/i.test(text)) return { short: '', hint: '', order: 21 };
   if (/openable|adjustable/i.test(text)) return { short: 'Free size', hint: 'Khul jata hai, har haath par', order: 22 };
   const pieces = /(\d+)\s*pieces/i.exec(text);
   if (pieces) return { short: `${pieces[1]} pieces`, hint: '', order: 23 };
@@ -43,3 +44,6 @@ function known(short: string): SizeInfo {
 export function sizeOrder(short: string) {
   return KNOWN[short]?.order ?? 30;
 }
+
+/** "Size 2.2 se 2.8", or the one size there is. */
+export const sizeSpan = (sizes: string[]) => (!sizes.length ? '' : sizes.length === 1 ? (/^[\d.]+$/.test(sizes[0]) ? `Size ${sizes[0]}` : sizes[0]) : `Size ${sizes[0]} se ${sizes[sizes.length - 1]}`);

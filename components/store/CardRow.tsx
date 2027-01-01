@@ -3,14 +3,18 @@
 import { useEffect, useRef, useState } from 'react';
 import { loadCards } from '@/lib/catalogClient';
 import { useMine } from '@/lib/mine';
+import { frameOf } from '@/lib/pick';
 import type { Card } from '@/lib/types';
-import ProductCard from './ProductCard';
+import ProductCard, { hasTags } from './ProductCard';
 
-/** One sideways row of products; each photo keeps its own shape. */
+/** One sideways row of products, all photos in one shape of box and all buttons on one line. */
 export function CardRow({ cards }: { cards: Card[] }) {
+  const frame = frameOf(cards);
+  // Offer tags show only where every card has them; otherwise the cards without them get an empty gap.
+  const tags = cards.every(hasTags);
   return (
-    <ul className="no-bar -mx-4 mt-6 flex snap-x gap-3 overflow-x-auto px-4 pb-2 [scroll-padding:16px] md:mx-0 md:gap-5 md:px-0">
-      {cards.map((card) => <li key={card.id} className="w-[44vw] max-w-[210px] shrink-0 snap-start"><ProductCard card={card} /></li>)}
+    <ul className="no-bar -mx-4 mt-5 flex snap-x gap-3 overflow-x-auto px-4 pb-2 [scroll-padding:16px] md:mx-0 md:gap-5 md:px-0">
+      {cards.map((card) => <li key={card.id} className="w-[44vw] max-w-[210px] shrink-0 snap-start"><ProductCard card={card} frame={frame} tags={tags} /></li>)}
     </ul>
   );
 }
@@ -38,7 +42,7 @@ export function SeenRow({ except = '' }: { except?: string }) {
   return (
     <div ref={place}>
       {list.length > 1 && (
-        <section aria-labelledby="dekhi" className="wrap mt-14 md:mt-24">
+        <section aria-labelledby="dekhi" className="wrap mt-9 md:mt-16">
           <h2 id="dekhi" className="heading lined">Aap ne abhi dekhi thein</h2>
           <CardRow cards={list} />
         </section>

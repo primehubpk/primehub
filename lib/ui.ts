@@ -10,6 +10,12 @@ type Added = { card: Card; option: Option | null; note: string; at: number };
 
 type UiState = {
   picking: Card | null;
+  /** The product whose details card is open. */
+  details: Card | null;
+  /** The product a question is being written about. */
+  asking: Card | null;
+  /** What stands in the search box at the top; the shop page follows it. */
+  query: string;
   added: Added | null;
   photoSearch: boolean;
   pick: (card: Card | null) => void;
@@ -19,6 +25,9 @@ type UiState = {
 
 export const useUi = create<UiState>()((set) => ({
   picking: null,
+  details: null,
+  asking: null,
+  query: '',
   added: null,
   photoSearch: false,
   pick: (picking) => set({ picking }),
@@ -30,7 +39,7 @@ export const useUi = create<UiState>()((set) => ({
 export function addToCart(card: Card, option: Option | null, qty = 1) {
   const note = noteFor(card.options, option);
   useCart.getState().add(card, option, note, qty);
-  useUi.setState({ picking: null, added: { card, option, note, at: Date.now() } });
+  useUi.setState({ picking: null, details: null, added: { card, option, note, at: Date.now() } });
   track('AddToCart', [{ id: card.id, price: option?.price ?? card.price, qty }]);
 }
 

@@ -10,7 +10,7 @@ export default function Promises({ address }: { address: string }) {
     { href: '/contact', art: <Shop />, look: 'bg-[#FBEFD9] text-[#7A4B06]', title: lahore ? 'Lahore mein dukaan' : 'Hum se milein', text: lahore ? 'Pata aur naqsha dekhein' : 'WhatsApp ya call karein' },
   ];
   return (
-    <section aria-label="Order aur bharosa" className="wrap mt-14 md:mt-24">
+    <section aria-label="Order aur bharosa" className="wrap mt-9 md:mt-16">
       <Link href="/track" className="group relative flex min-h-[150px] items-center justify-between overflow-hidden rounded-[26px] bg-night px-5 py-6 text-white md:min-h-[220px] md:px-12">
         <span className="relative z-10 max-w-[58%]">
           <span className="block font-display text-[1.9rem] leading-none md:text-5xl">Mera order kahan hai?</span>

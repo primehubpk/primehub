@@ -77,7 +77,7 @@ export default function OptionPicker({ options, value, onChange, missing = false
             );
           })}
           <p aria-live="polite" className={`${compact && !missing ? 'sr-only' : 'min-w-[84px]'} flex-1 self-center text-sm leading-tight ${missing ? 'font-bold text-gulabi-dark' : 'text-muted'}`}>
-            {missing ? 'Pehle size chunein' : chosen ? [chosen.short === mySize && 'Aap ka size', chosen.hint].filter(Boolean).join('. ') : 'Size chunein'}
+            {missing ? 'Pehle size chunein' : chosen ? [chosen.short === mySize && 'Aap ka size', chosen.hint].filter(Boolean).join('. ') : ''}
           </p>
         </div>
       )}

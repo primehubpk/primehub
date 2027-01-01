@@ -9,6 +9,7 @@ import DealsTab from './DealsTab';
 import OrdersTab from './OrdersTab';
 import ProductsTab from './ProductsTab';
 import SettingsTab from './SettingsTab';
+import { markAdmin } from '@/lib/adminNumbers';
 import { call, say } from './api';
 import { Label, Notice } from './ui';
 
@@ -25,7 +26,7 @@ export default function AdminApp() {
   const [tab, setTab] = useState<(typeof TABS)[number]['key']>('orders');
 
   useEffect(() => {
-    call<{ signedIn: boolean }>('session').then((data) => setSignedIn(data.signedIn)).catch(() => setSignedIn(false));
+    call<{ signedIn: boolean }>('session').then((data) => { markAdmin(data.signedIn); setSignedIn(data.signedIn); }).catch(() => setSignedIn(false));
     const out = () => setSignedIn(false);
     window.addEventListener('admin-signed-out', out);
     return () => window.removeEventListener('admin-signed-out', out);
@@ -68,7 +69,7 @@ function Login({ onDone }: { onDone: () => void }) {
           event.preventDefault();
           setBusy(true);
           setError('');
-          try { await call('session', 'POST', { password }); onDone(); } catch (problem) { setError(say(problem)); } finally { setBusy(false); }
+          try { await call('session', 'POST', { password }); markAdmin(true); onDone(); } catch (problem) { setError(say(problem)); } finally { setBusy(false); }
         }}
       >
         <Logo />

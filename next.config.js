@@ -21,6 +21,7 @@ const moved = [
   ['/category/jewellery-bangles', '/shop'],
   ['/category/watches', '/shop'],
   ['/category/ladies-handbags', '/shop'],
+  ['/category/makeup', '/shop'],
 ];
 
 /** @type {import('next').NextConfig} */

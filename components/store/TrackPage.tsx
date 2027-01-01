@@ -39,7 +39,7 @@ export default function TrackPage() {
   }
 
   return (
-    <div className="wrap min-h-[60vh] max-w-2xl pt-6 md:pt-10">
+    <div className="wrap max-w-2xl pt-5 md:pt-10">
       <h1 className="heading">Mera order kahan hai?</h1>
       <form onSubmit={submit} noValidate className="mt-5">
         <label htmlFor="phone" className="mb-1.5 block font-bold">Jis mobile number se order kiya tha</label>

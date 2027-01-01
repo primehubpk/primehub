@@ -14,6 +14,7 @@ import Abroad from './Abroad';
 import AddOns from './AddOns';
 import BangleMeter from './BangleMeter';
 import Photo from './Photo';
+import Endless from './Endless';
 import { productPath } from './ProductCard';
 import { useStoreInfo } from './StoreContext';
 
@@ -33,8 +34,12 @@ export default function CartPage() {
   const [done, setDone] = useState<Done | null>(null);
   if (done) return <Thanks order={done} />;
   if (!ready) return <div className="wrap min-h-[60vh] pt-6"><h1 className="heading">Cart</h1></div>;
-  if (!lines.length) return <Empty />;
-  return <Order lines={lines} onDone={setDone} />;
+  return (
+    <>
+      {lines.length ? <Order lines={lines} onDone={setDone} /> : <Empty />}
+      <Endless />
+    </>
+  );
 }
 
 function Order({ lines, onDone }: { lines: SavedLine[]; onDone: (order: Done) => void }) {
@@ -160,7 +165,7 @@ function Order({ lines, onDone }: { lines: SavedLine[]; onDone: (order: Done) =>
     const { name } = countryOf(country);
     const abroad = [`Assalam o Alaikum, ye order ${country === 'XX' ? 'Pakistan se bahar' : name} mangwana hai:`, ...lines.map((line) => `${line.qty} x ${line.title}${line.note ? ` (${line.note})` : ''} ${rupees(line.price)}`), `Cheezon ka total ${rupees(sum)}, delivery alag.`].join('\n');
     return (
-      <div className="wrap max-w-2xl pb-4 pt-6 md:pt-10">
+      <div className="wrap max-w-2xl pb-4 pt-4 md:pt-10">
         <h1 className="heading">Cart</h1>
         {list}
         <div className="mt-4 rounded-2xl bg-blush p-5">
@@ -176,7 +181,7 @@ function Order({ lines, onDone }: { lines: SavedLine[]; onDone: (order: Done) =>
   }
 
   return (
-    <form ref={form} onSubmit={submit} noValidate className="wrap grid grid-cols-[minmax(0,1fr)] gap-8 pb-4 pt-6 md:grid-cols-[1.1fr_1fr] md:gap-14 md:pb-0 md:pt-10">
+    <form ref={form} onSubmit={submit} noValidate className="wrap grid grid-cols-[minmax(0,1fr)] gap-8 pb-4 pt-4 md:grid-cols-[1.1fr_1fr] md:gap-14 md:pb-0 md:pt-10">
       <section aria-labelledby="cart" className="min-w-0">
         <h1 id="cart" className="heading">Cart</h1>
         <div className="mt-4 rounded-2xl bg-white p-4 ring-1 ring-line">{pickup ? <p className="font-bold text-mor">Dukaan se lene par delivery ka kharcha nahi.</p> : <BangleMeter pieces={count} rule={delivery} />}</div>
@@ -252,7 +257,7 @@ function Row({ name, value }: { name: string; value: string }) {
 
 function Empty() {
   return (
-    <div className="wrap grid min-h-[60vh] place-items-center py-16 text-center">
+    <div className="wrap grid place-items-center pb-4 pt-10 text-center">
       <div>
         <svg viewBox="0 0 120 90" className="mx-auto w-40" fill="none" aria-hidden="true">
           {[0, 1, 2, 3, 4].map((i) => <circle key={i} cx={36 + i * 12} cy="45" r="30" stroke="#D8C3BC" strokeWidth="1.6" strokeDasharray="4 4" />)}

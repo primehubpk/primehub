@@ -25,7 +25,7 @@ export default function AddedBar() {
   if (!added) return <div role="status" className="sr-only" />;
   const { free, left } = deliveryFor(count, delivery);
   return (
-    <div role="status" className="fixed inset-x-0 top-14 z-40 md:inset-x-auto md:right-8 md:top-[80px]">
+    <div role="status" className="fixed inset-x-0 top-[60px] z-40 md:inset-x-auto md:right-8 md:top-[80px]">
       <div key={added.at} className="drop flex items-center gap-2.5 bg-mor px-4 py-2 text-white shadow-lg md:rounded-xl">
         <Photo src={added.option?.photo || added.card.photo} alt="" ratio={1} eager className="!w-10 shrink-0 rounded-md !bg-white/15" />
         <p className="min-w-0 flex-1 text-[.95rem] leading-tight">
