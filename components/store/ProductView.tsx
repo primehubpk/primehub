@@ -80,27 +80,31 @@ export default function ProductView({ product, card, like, before, after }: Prop
   const message = ['Assalam o Alaikum, ye order karna hai:', `${qty} x ${product.title}${note ? ` (${note})` : ''}`, rupees(price * qty), SITE_URL + productPath(product.id)].join('\n');
 
   // The frame follows the first photo; taller or wider ones stand inside it whole.
-  const frame = Math.max(0.72, Math.min(1.5, photos[0]?.ratio ?? 1));
+  const frame = Math.max(0.9, Math.min(1.5, photos[0]?.ratio ?? 1));
 
+  // On a phone the name and price come right under the photo, before the small pictures.
   return (
-    <div className="wrap grid grid-cols-[minmax(0,1fr)] gap-5 pt-3 md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] md:gap-12 md:pt-6">
-      <div className="md:sticky md:top-[96px] md:self-start">
+    <div className="wrap grid grid-cols-[minmax(0,1fr)] gap-3 pt-3 md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] md:gap-12 md:pt-6">
+      <div className="contents md:sticky md:top-[96px] md:block md:self-start">
         <Gallery id={product.id} title={product.title} photos={photos} at={photo} onAt={setPhoto} onPast={before || after ? past : undefined} frame={frame} className="-mx-4 md:mx-0 md:rounded-[28px]" />
-        <div className="mt-3">
+        <div className="order-2 min-w-0 md:mt-3">
           <Thumbs photos={photos} at={photo} onAt={setPhoto}>
             {like.length > 0 && like.map((item) => <li key={item.id} className="shrink-0"><Link href={productPath(item.id)} prefetch={false} aria-label={item.title} className={`${thumb} border-transparent hover:border-ink/30`}><Photo src={item.photo} alt="" ratio={1} /></Link></li>)}
           </Thumbs>
         </div>
       </div>
 
-      <div>
+      <div className="contents md:block">
+        <div className="order-1">
         <div className="flex items-start gap-2">
           <h1 className="min-w-0 flex-1 font-display text-[1.75rem] leading-[1.1] md:text-[2.75rem]">{plainName(product.title)}</h1>
           <Heart id={product.id} title={product.title} className="border border-ink/15 bg-white" />
         </div>
         {spec && <p className="mt-1.5 font-semibold text-muted">{spec}</p>}
         <div className="mt-2.5"><Price price={price} was={product.was} size="lg" /></div>
-        <button type="button" onClick={() => useUi.setState({ asking: card })} className="btn-line mt-3 !min-h-[44px] w-full !text-[.95rem] md:w-auto"><MessageCircleQuestion size={19} aria-hidden="true" className="text-mor" /> Sawal poochein</button>
+        </div>
+        <div className="order-3 min-w-0">
+        <button type="button" onClick={() => useUi.setState({ asking: card })} className="btn-line w-full md:mt-3 !min-h-[44px] !text-[.95rem] md:w-auto"><MessageCircleQuestion size={19} aria-hidden="true" className="text-mor" /> Sawal poochein</button>
 
         {gone ? (
           <p className="mt-5 rounded-2xl bg-gulabi-wash p-4 font-semibold">Ye khatam ho gayi hai. WhatsApp par pooch lein, kab aayegi.</p>
@@ -138,6 +142,7 @@ export default function ProductView({ product, card, like, before, after }: Prop
           </details>
         )}
         {gone && <a href={whatsappLink(whatsapp, `Assalam o Alaikum, ye kab aayegi? ${product.title}`)} target="_blank" rel="noopener noreferrer" className="btn-line mt-5 w-full"><MessageCircle size={20} aria-hidden="true" /> WhatsApp par poochein</a>}
+        </div>
       </div>
 
       {!gone && (
