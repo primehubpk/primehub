@@ -1,5 +1,6 @@
 'use client';
 
+import { MessageCircleQuestion } from 'lucide-react';
 import Link from 'next/link';
 import { plainName } from '@/lib/details';
 import { productPath } from '@/lib/site';
@@ -50,15 +51,15 @@ export default function ProductCard({ card, eager = false, frame, tags = true }:
           {card.facts.pack && <span className="text-ink">{card.facts.pack}</span>}{card.facts.pack && sizes.length > 0 && ' · '}{sizes.join('  ')}
         </p>
       )}
-      <div className="mx-auto mt-auto flex w-full max-w-[250px] items-center gap-1.5 pt-2">
+      <div className="mx-auto mt-auto flex w-full max-w-[250px] items-center gap-0.5 pt-2">
         {gone
           ? <p className="grid min-h-[44px] flex-1 place-items-center rounded-full bg-line/70 text-sm font-bold text-muted">Khatam ho gayi</p>
           : (
-            <button type="button" onClick={() => quickAdd(card)} aria-label={`Add to Cart: ${card.title}`} className="min-h-[44px] flex-1 rounded-full border border-mor/40 bg-white text-[.92rem] font-bold text-mor transition-colors hover:bg-mor hover:text-white active:scale-[.98]">Add to Cart</button>
+            <button type="button" onClick={() => quickAdd(card)} aria-label={`Add to Cart: ${card.title}`} className="min-h-[44px] flex-1 rounded-full border border-mor/40 bg-white whitespace-nowrap text-[.84rem] font-bold text-mor transition-colors min-[400px]:text-[.92rem] hover:bg-mor hover:text-white active:scale-[.98]">Add to Cart</button>
           )}
-        <Heart id={card.id} title={card.title} className="border border-ink/15 bg-white" />
+        <button type="button" onClick={() => useUi.setState({ asking: card })} aria-label={`Sawal poochein: ${card.title}`} className="grid h-11 w-9 shrink-0 place-items-center text-ink/75 hover:text-mor"><MessageCircleQuestion size={20} aria-hidden="true" /></button>
+        <Heart id={card.id} title={card.title} className="!h-11 !w-9 text-ink/75" />
       </div>
-      <button type="button" onClick={() => useUi.setState({ asking: card })} aria-label={`Sawal poochein: ${card.title}`} className="mx-auto mt-0.5 min-h-[34px] px-3 text-[.82rem] font-semibold text-mor underline underline-offset-4">Sawal poochein</button>
     </article>
   );
 }

@@ -2,6 +2,7 @@
 
 import { Star } from 'lucide-react';
 import { useState } from 'react';
+import { useKept } from '@/lib/back';
 import type { TrackedOrder } from '@/app/api/orders/track/route';
 import { sizeInfo } from '@/lib/sizes';
 import { rupees, whatsappLink } from '@/lib/text';
@@ -17,8 +18,8 @@ const STEPS = [
 
 export default function TrackPage() {
   const { whatsapp } = useStoreInfo();
-  const [phone, setPhone] = useState('');
-  const [orders, setOrders] = useState<TrackedOrder[] | null>(null);
+  const [phone, setPhone] = useKept('phone', '');
+  const [orders, setOrders] = useKept<TrackedOrder[] | null>('orders', null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 

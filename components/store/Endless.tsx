@@ -1,8 +1,9 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { isReturning, useKept } from '@/lib/back';
 import { inCategory } from '@/lib/catalog';
-import { loadCards } from '@/lib/catalogClient';
+import { cardsNow, loadCards } from '@/lib/catalogClient';
 import { useMine } from '@/lib/mine';
 import { forHer, similarTo } from '@/lib/pick';
 import type { Card } from '@/lib/types';
@@ -22,28 +23,29 @@ const PAGE = 24;
 
 /** No page ends with a product: designs like it, then what suits her, then everything else. */
 export default function Endless({ like, without, withoutCategory, onlyAll = false }: Props) {
-  const [cards, setCards] = useState<Card[] | null>(null);
-  const [near, setNear] = useState(false);
-  const [shown, setShown] = useState(PAGE);
+  const [cards, setCards] = useState<Card[] | null>(() => (isReturning() ? cardsNow() : null));
+  const [near, setNear] = useKept('near', false);
+  const [shown, setShown] = useKept('more', PAGE);
   const place = useRef<HTMLDivElement>(null);
   const end = useRef<HTMLDivElement>(null);
   const liked = useMine((state) => state.liked), seen = useMine((state) => state.seen), size = useMine((state) => state.size);
   // What she looks at while reading this page must not reshuffle the rows under her finger.
-  const [mine, setMine] = useState({ liked, seen, size });
+  const [mine, setMine] = useKept('mine', { liked, seen, size });
+  const settled = useRef(near);
 
   useEffect(() => {
     if (!place.current) return;
     const watch = new IntersectionObserver(([entry]) => {
       if (!entry.isIntersecting) return;
       watch.disconnect();
-      setNear(true);
       const now = useMine.getState();
-      setMine({ liked: now.liked, seen: now.seen, size: now.size });
+      if (!settled.current) setMine({ liked: now.liked, seen: now.seen, size: now.size });
+      setNear(true);
       loadCards().then(setCards).catch(() => undefined);
     }, { rootMargin: '900px' });
     watch.observe(place.current);
     return () => watch.disconnect();
-  }, []);
+  }, [setMine, setNear]);
 
   const parts = useMemo(() => {
     if (!cards) return null;
@@ -62,7 +64,7 @@ export default function Endless({ like, without, withoutCategory, onlyAll = fals
     const watch = new IntersectionObserver(([entry]) => { if (entry.isIntersecting) setShown((count) => count + PAGE); }, { rootMargin: '1200px' });
     watch.observe(node);
     return () => watch.disconnect();
-  }, [more, shown]);
+  }, [more, shown, setShown]);
 
   return (
     <div ref={place} className="wrap min-h-[40vh]">

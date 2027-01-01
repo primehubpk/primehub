@@ -6,7 +6,7 @@ import { Wall } from '@/components/store/ProductCard';
 import ProductView from '@/components/store/ProductView';
 import Reviews from '@/components/store/Reviews';
 import { inCategory, toCard } from '@/lib/catalog';
-import { similarTo } from '@/lib/pick';
+import { kindTags, similarTo } from '@/lib/pick';
 import { SITE_URL } from '@/lib/site';
 import { getProduct, getStore } from '@/lib/store';
 import { rupees, slugify } from '@/lib/text';
@@ -62,7 +62,7 @@ export default async function ProductPage({ params }: Props) {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema).replace(/</g, '\\u003c') }} />
-      <CategoryTags categories={categories} current={category?.slug} className="pt-3" />
+      <CategoryTags tags={kindTags(cards, categories)} current={category?.slug} className="pt-3" />
       <ProductView key={product.id} product={product} card={toCard(product)} like={near.slice(0, 10)} before={same[here - 1]?.id ?? ''} after={same[here + 1]?.id ?? ''} />
       <Reviews productId={product.id} />
       <section aria-labelledby="near" className="wrap mt-9 md:mt-16">

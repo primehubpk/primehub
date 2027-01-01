@@ -6,7 +6,8 @@ import { loadCards } from '@/lib/catalogClient';
 import { whatsappLink } from '@/lib/text';
 import { imageToken } from '@/lib/imageToken';
 import type { Card } from '@/lib/types';
-import { useUi } from '@/lib/ui';
+import { productPath } from '@/lib/site';
+import { openDesign, useUi } from '@/lib/ui';
 import { learnNew, rank, readPhoto, ready, sameDesigns, warmUp } from '@/lib/visualSearch';
 import { Wall } from './ProductCard';
 import Sheet from './Sheet';
@@ -63,6 +64,13 @@ export default function PhotoSearch() {
   };
 
   const result = state.step === 'done' ? state.result : null;
+  // A found design opens over the results, so back leads to the results again.
+  const open = (href: string) => {
+    const cards = result ? [...result.same, ...result.similar] : [];
+    const card = cards.find((item) => productPath(item.id) === href);
+    if (card) openDesign(card, cards);
+    return Boolean(card);
+  };
   const nothing = result && !result.same.length && !result.similar.length;
   const status = {
     start: 'Kisi bhi choori ki photo ya screenshot dein, chahe kisi aur dukaan ki ho.',
@@ -74,7 +82,7 @@ export default function PhotoSearch() {
   }[state.step];
 
   return (
-    <Sheet title="Photo se dhoondein" onClose={close} wide>
+    <Sheet title="Photo se dhoondein" onClose={close} wide onLink={open}>
       <div className="grid grid-cols-2 gap-3">
         <button type="button" className="btn-main px-3" onClick={() => camera.current?.click()}><Camera size={20} aria-hidden="true" /> Photo lein</button>
         <button type="button" className="btn-line px-3" onClick={() => gallery.current?.click()}><Images size={20} aria-hidden="true" /> Gallery</button>

@@ -12,6 +12,7 @@ import { SITE_URL } from '@/lib/site';
 import { rupees, whatsappLink } from '@/lib/text';
 import { track } from '@/lib/track';
 import type { Card, Option, Product } from '@/lib/types';
+import { useKept } from '@/lib/back';
 import { addToCart, useUi } from '@/lib/ui';
 import { useMine } from '@/lib/mine';
 import BangleMeter from './BangleMeter';
@@ -42,7 +43,7 @@ export default function ProductView({ product, card, like, before, after }: Prop
   const [option, setOption] = useChosen(product.options);
   const [missing, setMissing] = useState(false);
   const [qty, setQty] = useState(1);
-  const [photo, setPhoto] = useState(0);
+  const [photo, setPhoto] = useKept('photo', 0);
   const picker = useRef<HTMLDivElement>(null);
   const { photos } = product;
   const gone = product.stock < 1;

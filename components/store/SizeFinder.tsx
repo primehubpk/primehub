@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { Check, Ruler } from 'lucide-react';
 import { useState } from 'react';
+import { useKept } from '@/lib/back';
 import { useMine } from '@/lib/mine';
 import { ALL_SIZES, sizeInfo, WIDTH_MM } from '@/lib/sizes';
 import Measure from './Measure';
@@ -10,9 +11,10 @@ import Measure from './Measure';
 /** Bangles drawn inside one another at their true proportions; a tap lights one up. */
 export default function SizeFinder({ counts }: { counts: Record<string, number> }) {
   const mine = useMine((state) => state.size);
-  const [picked, setSize] = useState('');
+  const [picked, setSize] = useKept('size', '');
   const [measuring, setMeasuring] = useState(false);
-  const size = picked || mine || '2.6';
+  const chosen = picked || mine;
+  const size = chosen || '2.6';
   const info = sizeInfo(size);
   const scale = 100 / 72;
   return (
@@ -24,11 +26,12 @@ export default function SizeFinder({ counts }: { counts: Record<string, number> 
           <button type="button" onClick={() => setMeasuring(true)} className="btn-main mt-4"><Ruler size={20} aria-hidden="true" /> Phone par choori naapein</button>
           <div role="radiogroup" aria-label="Size" className="mt-5 grid grid-cols-4 gap-2 sm:max-w-md">
             {ALL_SIZES.map((item) => (
-              <button key={item} type="button" role="radio" aria-checked={item === size} onClick={() => setSize(item)} className={`chip px-2 ${item === size ? 'border-mor bg-mor text-white' : 'border-ink/25 bg-white hover:border-ink'}`}>{item}</button>
+              <button key={item} type="button" role="radio" aria-checked={Boolean(chosen) && item === size} onClick={() => setSize(item)} className={`chip px-2 ${chosen && item === size ? 'border-mor bg-mor text-white' : 'border-ink/25 bg-white hover:border-ink'}`}>{item}</button>
             ))}
           </div>
         </div>
-        <div className="flex flex-col items-center gap-4 sm:flex-row sm:gap-8 md:flex-col lg:flex-row">
+        {/* On a phone the picture comes once a size is tapped. */}
+        <div className={`${picked ? 'flex' : 'hidden md:flex'} flex-col items-center gap-4 sm:flex-row sm:gap-8 md:flex-col lg:flex-row`}>
           <svg viewBox="0 0 100 100" className="w-[min(72vw,300px)] shrink-0" role="img" aria-label={`Size ${size}, andar ki chaurai ${WIDTH_MM[size]} mm`}>
             {[...ALL_SIZES].reverse().map((item) => {
               const active = item === size;

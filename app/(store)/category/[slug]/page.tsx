@@ -4,6 +4,7 @@ import Browse from '@/components/store/Browse';
 import Endless from '@/components/store/Endless';
 import CategoryTags from '@/components/store/CategoryTags';
 import { inCategory } from '@/lib/catalog';
+import { kindTags } from '@/lib/pick';
 import { getStore } from '@/lib/store';
 
 type Props = { params: Promise<{ slug: string }> };
@@ -14,7 +15,7 @@ export const generateStaticParams = () => [];
 async function load(params: Props['params']) {
   const slug = decodeURIComponent((await params).slug).toLowerCase();
   const { cards, categories } = await getStore();
-  return { category: categories.find((item) => item.slug === slug), categories, cards: cards.filter((card) => inCategory(card, slug)) };
+  return { category: categories.find((item) => item.slug === slug), categories, all: cards, cards: cards.filter((card) => inCategory(card, slug)) };
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -29,11 +30,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function CategoryPage({ params }: Props) {
-  const { category, categories, cards } = await load(params);
+  const { category, categories, all, cards } = await load(params);
   if (!category) notFound();
   return (
     <>
-      <CategoryTags categories={categories} current={category.slug} className="pt-3" />
+      <CategoryTags tags={kindTags(all, categories)} current={category.slug} className="pt-3" />
       <h1 className="wrap heading mt-3 md:mt-6">{category.title}</h1>
       <Browse first={cards.slice(0, 24)} total={cards.length} category={category.slug} />
       <Endless withoutCategory={category.slug} />

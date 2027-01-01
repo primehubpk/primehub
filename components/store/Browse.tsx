@@ -2,9 +2,10 @@
 
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import { isReturning, useKept } from '@/lib/back';
 import { inCategory } from '@/lib/catalog';
 import { COLORS, hasColor } from '@/lib/colors';
-import { loadCards } from '@/lib/catalogClient';
+import { cardsNow, loadCards } from '@/lib/catalogClient';
 import { searchCards } from '@/lib/search';
 import { ALL_SIZES, sizeInfo } from '@/lib/sizes';
 import { track } from '@/lib/track';
@@ -51,9 +52,9 @@ export default function Browse({ first, total, category, dealsOnly = false, sear
     if (next.get('search') === '1') document.getElementById('search')?.focus();
   };
 
-  const [all, setAll] = useState<Card[] | null>(null);
+  const [all, setAll] = useState<Card[] | null>(() => (isReturning() ? cardsNow() : null));
   const [failed, setFailed] = useState(false);
-  const [shown, setShown] = useState(PAGE);
+  const [shown, setShown] = useKept('list', PAGE);
   const filtered = Boolean(size || color || max || words || sort !== 'naya');
   const needAll = filtered || shown > PAGE;
 
@@ -113,7 +114,7 @@ export default function Browse({ first, total, category, dealsOnly = false, sear
     const watch = new IntersectionObserver(([entry]) => { if (entry.isIntersecting) setShown((count) => count + PAGE); }, { rootMargin: '900px' });
     watch.observe(node);
     return () => watch.disconnect();
-  }, [more, waiting, shown]);
+  }, [more, waiting, shown, setShown]);
 
   return (
     <>

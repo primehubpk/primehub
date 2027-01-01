@@ -75,7 +75,7 @@ export default function HomeStage({ first, tags, total }: { first: Card[]; tags:
     <section aria-label="Design dekhein aur order karein" className="relative mx-2 mt-2.5 h-[calc(100svh-238px)] max-h-[680px] min-h-[400px] overflow-hidden rounded-[28px] bg-blush shadow-[0_18px_40px_-22px_rgba(80,35,20,.55)] md:mx-auto md:h-[620px] md:max-w-[1216px]">
       <ul ref={strip} aria-label="Sab design" onScroll={onScroll} onPointerDown={load} className="no-bar flex h-full snap-x snap-mandatory overflow-x-auto overscroll-x-contain">
         {list.map((card, index) => (
-          <li key={card.id} className="relative h-full w-full shrink-0 snap-center snap-always overflow-hidden">
+          <li key={card.id} aria-hidden={index !== at} className="relative h-full w-full shrink-0 snap-center snap-always overflow-hidden">
             {Math.abs(index - at) < 3 && (
               <button type="button" onClick={() => show(card)} aria-label={`Kholein: ${card.title}`} tabIndex={index === at ? 0 : -1} className="absolute inset-0 block w-full cursor-pointer">
                 {/* eslint-disable-next-line @next/next/no-img-element -- the same ready-made file, only as a soft ground */}

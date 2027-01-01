@@ -6,7 +6,7 @@ import { useEffect, useRef } from 'react';
 import { useBackCloses } from '@/lib/back';
 
 /** Bottom sheet on phones, centred window on bigger screens. Always above the bottom bar and never wider than the screen. */
-export default function Sheet({ title, onClose, children, footer, wide = false, bare = false }: { title: string; onClose: () => void; children: React.ReactNode; footer?: React.ReactNode; wide?: boolean; /** Without the title line and the padding; almost the whole screen. */ bare?: boolean }) {
+export default function Sheet({ title, onClose, children, footer, wide = false, bare = false, onLink }: { title: string; onClose: () => void; children: React.ReactNode; footer?: React.ReactNode; wide?: boolean; /** Without the title line and the padding; almost the whole screen. */ bare?: boolean; /** Answers a tap on a link in here itself when it returns true. */ onLink?: (href: string) => boolean }) {
   const ref = useRef<HTMLDialogElement>(null);
   const close = useRef(onClose);
   useEffect(() => { close.current = onClose; });
@@ -18,8 +18,10 @@ export default function Sheet({ title, onClose, children, footer, wide = false, 
     if (!link || event.defaultPrevented || event.metaKey || event.ctrlKey) return;
     event.preventDefault();
     event.stopPropagation();
+    const href = link.getAttribute('href')!;
+    if (onLink?.(href)) return;
     leave();
-    router.replace(link.getAttribute('href')!);
+    router.replace(href);
   };
 
   useEffect(() => {

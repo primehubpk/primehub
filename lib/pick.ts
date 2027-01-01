@@ -13,6 +13,12 @@ export const shortName = (category: Category) => SHORT[category.slug] ?? categor
 export const mainCategories = (categories: Category[]) =>
   categories.filter((category) => category.count > 0 && !category.hidden).sort((a, b) => b.count - a.count);
 
+/** Every kind as a tag: its short name, and the admin's picture of it or its first design's photo. */
+export const kindTags = (cards: Card[], categories: Category[]) => mainCategories(categories).map((item) => ({
+  slug: item.slug, label: shortName(item), count: item.count,
+  photo: item.photo || (cards.find((card) => card.stock > 0 && inCategory(card, item.slug))?.photo ?? ''),
+}));
+
 /** One good product of each kind in turn, deals first, so the first look shows the whole range. */
 export function bestMix(cards: Card[], categories: Category[], size: number) {
   const lists = mainCategories(categories).slice(0, 8).map((category) =>
@@ -23,6 +29,10 @@ export function bestMix(cards: Card[], categories: Category[], size: number) {
   }
   return mix;
 }
+
+export const liveOf = (cards: Card[]) => cards.filter((card) => card.stock > 0);
+/** Every Mega Deal, the biggest saving first. */
+export const dealsOf = (cards: Card[]) => liveOf(cards).filter((card) => card.deal && card.was > 0).sort((a, b) => (b.was - b.price) / b.was - (a.was - a.price) / a.was);
 
 /** One of each kind in turn, so walking through everything never shows twenty of the same kind in a row. */
 export function mixed(cards: Card[]) {

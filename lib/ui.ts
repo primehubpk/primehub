@@ -8,7 +8,7 @@ import type { Card, Option } from './types';
 
 type Added = { card: Card; option: Option | null; note: string; at: number };
 
-export type Opened = { card: Card; among: Card[]; onMove?: (card: Card) => void };
+export type Opened = { card: Card; among: Card[]; onMove?: (card: Card) => void; /** Hanging on the rod, or as one large photo. */ look?: 'photo' };
 
 type UiState = {
   picking: Card | null;
@@ -37,7 +37,7 @@ export const useUi = create<UiState>()((set) => ({
   hideAdded: () => set({ added: null }),
 }));
 
-export const openDesign = (card: Card, among: Card[] = [card], onMove?: (card: Card) => void) => useUi.setState({ details: { card, among, onMove } });
+export const openDesign = (card: Card, among: Card[] = [card], onMove?: (card: Card) => void, look?: 'photo') => useUi.setState({ details: { card, among, onMove, look } });
 
 /** The one way anything enters the cart. */
 export function addToCart(card: Card, option: Option | null, qty = 1) {

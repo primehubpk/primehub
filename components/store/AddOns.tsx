@@ -20,7 +20,7 @@ export default function AddOns({ lines, left }: { lines: SavedLine[]; left: numb
   return (
     <section aria-labelledby="aur" className="mt-8">
       <h2 id="aur" className="font-display text-2xl">{left} aur le lein, delivery free</h2>
-      <CardRow cards={cards} />
+      <CardRow name="addons" cards={cards} />
     </section>
   );
 }

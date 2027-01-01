@@ -13,6 +13,7 @@ import type { Card, Option } from '@/lib/types';
 import { addToCart, type Opened as State, useUi } from '@/lib/ui';
 import DesignNo from './DesignNo';
 import DetailRows from './DetailRows';
+import Framed from './Framed';
 import Heart from './Heart';
 import OptionPicker from './OptionPicker';
 import Photo from './Photo';
@@ -30,7 +31,7 @@ export default function DesignCard() {
   return open ? <Opened {...open} /> : null;
 }
 
-function Opened({ card, among, onMove }: State) {
+function Opened({ card, among, onMove, look }: State) {
   const [way, setWay] = useState(0);
   const [all, setAll] = useState(cardsNow);
   const body = useRef<HTMLDivElement>(null);
@@ -46,7 +47,7 @@ function Opened({ card, among, onMove }: State) {
     onMove?.(next);
   };
   const step = (by: 1 | -1) => show(among[(at + by + among.length) % among.length], by);
-  const like = useMemo(() => similarTo(all ?? among, card, 12), [all, among, card]);
+  const like = useMemo(() => similarTo(all ?? among, card, 24), [all, among, card]);
 
   return (
     <Sheet title={plainName(card.title)} bare onClose={() => useUi.setState({ details: null })}>
@@ -54,6 +55,7 @@ function Opened({ card, among, onMove }: State) {
         <Hung
           key={card.id}
           card={card}
+          large={look === 'photo'}
           way={way}
           at={at}
           count={among.length}
@@ -69,7 +71,7 @@ function Opened({ card, among, onMove }: State) {
 }
 
 type HungProps = {
-  card: Card; way: number; at: number; count: number; before?: Card; after?: Card; like: Card[];
+  card: Card; large: boolean; way: number; at: number; count: number; before?: Card; after?: Card; like: Card[];
   onStep: (by: 1 | -1) => void;
   onShow: (card: Card) => void;
 };
@@ -78,7 +80,7 @@ const round = 'grid size-11 shrink-0 place-items-center rounded-full border bord
 const small = 'inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-ink/15 bg-white/80 px-4 text-[.86rem] font-semibold';
 const pad = (value: number) => String(value).padStart(2, '0');
 
-function Hung({ card, way, at, count, before, after, like, onStep, onShow }: HungProps) {
+function Hung({ card, large, way, at, count, before, after, like, onStep, onShow }: HungProps) {
   const photos = card.photos ?? [{ url: card.photo, ratio: card.ratio }];
   const [option, setOption] = useChosen(card.options);
   const [missing, setMissing] = useState(false);
@@ -95,13 +97,22 @@ function Hung({ card, way, at, count, before, after, like, onStep, onShow }: Hun
     const index = photos.findIndex((item) => item.url === next.photo);
     if (index >= 0) setShown(index);
   };
+  /** A variant's photo also chooses that variant, unless its size still has to be said. */
+  const look = (index: number) => {
+    setShown(index);
+    const same = card.options.filter((entry) => entry.photo === photos[index].url && entry.stock > 0);
+    const own = same.find((entry) => entry.short === option?.short) ?? (same.length === 1 ? same[0] : undefined);
+    if (own) setOption(own);
+  };
+  /** On the large photo the arrows go through its own photos first, then on to the next design. */
+  const walk = (by: 1 | -1) => { if (photos[shown + by]) look(shown + by); else onStep(by); };
   const add = () => {
     if (card.options.length > 1 && !option) { setMissing(true); picker.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
     addToCart(card, option);
   };
   const onTouchEnd = (event: React.TouchEvent) => {
     const dx = event.changedTouches[0].clientX - finger.current.x, dy = event.changedTouches[0].clientY - finger.current.y;
-    if (count > 1 && Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) onStep(dx < 0 ? 1 : -1);
+    if (count > 1 && Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) (large ? walk : onStep)(dx < 0 ? 1 : -1);
   };
   const line = [card.facts.pack && (card.facts.count ? `${card.facts.pack} (${card.facts.count})` : card.facts.pack), sizeSpan(card.sizes)].filter(Boolean).join(' · ');
 
@@ -117,6 +128,27 @@ function Hung({ card, way, at, count, before, after, like, onStep, onShow }: Hun
   );
   return (
     <>
+      {large ? (
+        <>
+          <div className="relative shrink-0" onTouchStart={(event) => { finger.current = { x: event.touches[0].clientX, y: event.touches[0].clientY }; }} onTouchEnd={onTouchEnd}>
+            <button type="button" onClick={() => setZoom(true)} aria-label="Photo bari karein" className={`block w-full cursor-zoom-in ${way ? (way > 0 ? 'in-right' : 'in-left') : ''}`}><Framed src={photo.url} alt={card.title} ratio={photo.ratio} frame={Math.max(0.95, Math.min(1.15, photos[0].ratio))} eager /></button>
+            <DesignNo id={card.id} className="left-3 top-3" />
+            {photos.length > 1 && <p className="pointer-events-none absolute bottom-3 left-3 rounded-full bg-ink/70 px-3 py-1.5 text-xs font-bold tabular-nums leading-none text-white">{shown + 1} / {photos.length}</p>}
+            {count > 1 && (
+              <>
+                <button type="button" onClick={() => walk(-1)} aria-label="Pichli photo" className={`${round} absolute left-2.5 top-1/2 -translate-y-1/2 shadow-md`}><ArrowLeft size={20} aria-hidden="true" /></button>
+                <button type="button" onClick={() => walk(1)} aria-label="Agli photo" className={`${round} absolute right-2.5 top-1/2 -translate-y-1/2 shadow-md`}><ArrowRight size={20} aria-hidden="true" /></button>
+              </>
+            )}
+            <button type="button" onClick={() => useUi.setState({ details: null })} aria-label="Band karein" className="absolute right-2.5 top-2.5 grid size-[42px] place-items-center rounded-full bg-ink text-white shadow-lg"><X size={21} aria-hidden="true" /></button>
+          </div>
+          {/* Its own photos first, then designs like it, so the two lines are always full. */}
+          <ul aria-label="Is ke variants aur milte julte design" className="grid grid-cols-5 gap-1.5 px-2 pt-2">
+            {photos.length > 1 && photos.slice(0, 10).map((item, index) => <li key={item.url}><button type="button" aria-label={`Photo ${index + 1}`} aria-current={index === shown} onClick={() => look(index)} className={`block w-full overflow-hidden rounded-xl bg-white ring-2 ${index === shown ? 'ring-night' : 'ring-genda/70'}`}><Photo src={item.url} alt="" ratio={1} /></button></li>)}
+            {like.slice(0, 10 - (photos.length > 1 ? Math.min(10, photos.length) : 0)).map((item) => <li key={item.id}><button type="button" onClick={() => onShow(item)} aria-label={item.title} className="block w-full overflow-hidden rounded-xl bg-white"><Photo src={item.photo} alt="" ratio={1} /></button></li>)}
+          </ul>
+        </>
+      ) : (
       <div className="relative shrink-0 pt-6" onTouchStart={(event) => { finger.current = { x: event.touches[0].clientX, y: event.touches[0].clientY }; }} onTouchEnd={onTouchEnd}>
         {/* The rod. */}
         <span aria-hidden="true" className="absolute inset-x-4 top-[21px] h-[5px] rounded-full bg-gradient-to-b from-[#3E6F6A] to-night-deep shadow-[0_5px_8px_-3px_rgba(20,40,38,.5)] before:absolute before:-left-1 before:-top-[3px] before:size-[11px] before:rounded-full before:bg-genda after:absolute after:-right-1 after:-top-[3px] after:size-[11px] after:rounded-full after:bg-genda" />
@@ -137,19 +169,20 @@ function Hung({ card, way, at, count, before, after, like, onStep, onShow }: Hun
         )}
         <button type="button" onClick={() => useUi.setState({ details: null })} aria-label="Band karein" className="absolute right-2 top-[3px] grid size-[42px] place-items-center rounded-full bg-ink text-white shadow-lg"><X size={21} aria-hidden="true" /></button>
       </div>
+      )}
 
       <div className="px-4 pt-3.5 text-center">
-        {count > 1 && <p className="mb-1 text-xs font-bold tabular-nums tracking-[.08em] text-muted">{pad(at + 1)} / {pad(count)}</p>}
+        {count > 1 && !large && <p className="mb-1 text-xs font-bold tabular-nums tracking-[.08em] text-muted">{pad(at + 1)} / {pad(count)}</p>}
         <h2 className="font-display text-[1.75rem] leading-[1.02] [text-wrap:balance]">{plainName(card.title)}</h2>
         {line && <p className="mt-1.5 text-[.92rem] font-semibold text-muted">{line}</p>}
         <div className="mt-2 flex justify-center"><Price price={price} was={card.was} size="lg" /></div>
       </div>
 
-      {photos.length > 1 && (
+      {!large && photos.length > 1 && (
         <ul aria-label="Is ke variants" className="mt-3.5 flex flex-wrap justify-center gap-2 px-4">
           {photos.map((item, index) => (
             <li key={item.url}>
-              <button type="button" aria-label={`Photo ${index + 1}`} aria-current={index === shown} onClick={() => { setShown(index); const own = card.options.find((entry) => entry.photo === item.url && entry.stock > 0 && (!option || entry.short === option.short)); if (own && (option || card.options.filter((entry) => entry.photo === item.url).length === 1)) setOption(own); }} className={`block w-[58px] overflow-hidden rounded-xl border-2 bg-white ${index === shown ? 'border-night' : 'border-transparent'}`}><Photo src={item.url} alt="" ratio={1} /></button>
+              <button type="button" aria-label={`Photo ${index + 1}`} aria-current={index === shown} onClick={() => look(index)} className={`block w-[58px] overflow-hidden rounded-xl border-2 bg-white ${index === shown ? 'border-night' : 'border-transparent'}`}><Photo src={item.url} alt="" ratio={1} /></button>
             </li>
           ))}
         </ul>
@@ -170,8 +203,8 @@ function Hung({ card, way, at, count, before, after, like, onStep, onShow }: Hun
       {like.length > 0 && (
         <section className="mt-6 px-4 pb-6">
           <h3 className="mb-3 font-display text-2xl">Is se milte julte</h3>
-          <ul className="grid grid-cols-3 gap-2">
-            {like.map((item) => <li key={item.id}><button type="button" onClick={() => onShow(item)} aria-label={item.title} className="block w-full overflow-hidden rounded-xl bg-white"><Photo src={item.photo} alt="" ratio={1} /></button></li>)}
+          <ul className={large ? 'columns-2 gap-2 [&>li]:mb-2 [&>li]:break-inside-avoid' : 'grid grid-cols-3 gap-2'}>
+            {like.slice(0, large ? 24 : 12).map((item) => <li key={item.id}><button type="button" onClick={() => onShow(item)} aria-label={item.title} className="block w-full overflow-hidden rounded-xl bg-white"><Photo src={item.photo} alt="" ratio={large ? item.ratio : 1} /></button></li>)}
           </ul>
         </section>
       )}
