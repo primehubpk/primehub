@@ -56,7 +56,7 @@ export default function Player({ first, tags }: Props) {
   const chips = [{ slug: 'all', label: 'See All' }, ...tags];
   const arrow = 'grid size-12 place-items-center rounded-full border border-ink/20 bg-white hover:border-ink disabled:opacity-30';
   return (
-    <section aria-label="Watch and Order" className="rod-stage relative flex h-[calc(100dvh-88px)] flex-col pb-[calc(var(--nav-h)+var(--safe-b)+34px)] md:h-[calc(100dvh-104px)] md:pb-0">
+    <section aria-label="Watch and Order" className="rod-stage relative flex h-[calc(100dvh-88px)] flex-col pb-[calc(var(--nav-h)+var(--safe-b)+44px)] md:h-[calc(100dvh-104px)] md:pb-0">
       <h1 className="sr-only">Watch &amp; Order: dekhein aur order karein</h1>
       <div className="flex items-center gap-2 py-2 pr-3">
         <div role="group" aria-label="Qism" className="no-bar flex flex-1 gap-2 overflow-x-auto pl-4">
