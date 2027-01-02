@@ -41,6 +41,17 @@ module.exports = {
     // Temporary redirects: phones never remember them, so any page can come back later.
     return moved.map(([source, destination]) => ({ source, destination, permanent: false }));
   },
+  async rewrites() {
+    // Every page is made once in each language (app/[lang]). The address stays the same; the cookie
+    // that the language button sets says which of them is sent. Files, the admin and the API have none.
+    const source = '/:path((?!api/|admin|_next/|.*\\..*).*)';
+    return {
+      beforeFiles: [
+        ...['en', 'ur'].map((lang) => ({ source, has: [{ type: 'cookie', key: 'lang', value: lang }], destination: `/${lang}/:path` })),
+        { source, missing: ['en', 'ur'].map((value) => ({ type: 'cookie', key: 'lang', value })), destination: '/ro/:path' },
+      ],
+    };
+  },
   async headers() {
     return [
       {

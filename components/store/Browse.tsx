@@ -1,6 +1,7 @@
 'use client';
 
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { usePath } from '@/lib/path';
 import { Suspense, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { isReturning, useKept } from '@/lib/back';
 import { inCategory } from '@/lib/catalog';
@@ -16,6 +17,7 @@ import { useUi } from '@/lib/ui';
 import Endless from './Endless';
 import { Wall } from './ProductCard';
 import { things } from '@/lib/text';
+import { useT } from './Lang';
 
 const PAGE = 24;
 const SORTS = { naya: 'Naya pehle', sasta: 'Sasta pehle', mehnga: 'Mehnga pehle' } as const;
@@ -31,8 +33,9 @@ type Props = {
 };
 
 export default function Browse({ first, total, category, searchable = false }: Props) {
+  const t = useT();
   const [params, setParams] = useState(() => new URLSearchParams());
-  const path = usePathname();
+  const path = usePath();
   const router = useRouter();
   const size = params.get('size') ?? '';
   const max = Number(params.get('max')) || 0;
@@ -121,32 +124,32 @@ export default function Browse({ first, total, category, searchable = false }: P
       <Suspense><ReadParams onChange={readParams} /></Suspense>
       <div className="sticky top-[60px] z-20 mt-3 border-y border-line bg-page/95 md:top-[72px]">
         <div className="no-bar mx-auto flex max-w-store items-center gap-2 overflow-x-auto px-4 py-2 md:px-8">
-          <Pick label="Size" value={size} onChange={(value) => setParam('size', value)} options={ALL_SIZES.map((item) => [item, `${item} (${sizeInfo(item).hint})`])} />
-          <Pick label="Rang" value={color} onChange={(value) => setParam('rang', value)} options={COLORS.map((item) => [item.key, item.label])} />
-          <Pick label="Budget" value={max ? String(max) : ''} onChange={(value) => setParam('max', value)} options={[['300', 'Rs 300 tak'], ['500', 'Rs 500 tak'], ['1000', 'Rs 1,000 tak'], ['2000', 'Rs 2,000 tak']]} />
-          <Pick label="Tarteeb" value={sort === 'naya' ? '' : sort} onChange={(value) => setParam('sort', value)} options={(Object.keys(SORTS) as Sort[]).filter((key) => key !== 'naya').map((key) => [key, SORTS[key]])} />
-          {filtered && <button type="button" onClick={clear} className="chip shrink-0 border-transparent px-2 text-mor">Saaf karein</button>}
-          <p aria-live="polite" className="ml-auto shrink-0 pl-2 text-sm text-muted">{waiting ? 'Dekh rahe hain...' : things(found)}</p>
+          <Pick label={t('Size')} value={size} onChange={(value) => setParam('size', value)} options={ALL_SIZES.map((item) => [item, `${item} (${t(sizeInfo(item).hint)})`])} />
+          <Pick label={t('Rang')} value={color} onChange={(value) => setParam('rang', value)} options={COLORS.map((item) => [item.key, t(item.label)])} />
+          <Pick label={t('Budget')} value={max ? String(max) : ''} onChange={(value) => setParam('max', value)} options={[['300', t('{0} tak', 'Rs 300')], ['500', t('{0} tak', 'Rs 500')], ['1000', t('{0} tak', 'Rs 1,000')], ['2000', t('{0} tak', 'Rs 2,000')]]} />
+          <Pick label={t('Tarteeb')} value={sort === 'naya' ? '' : sort} onChange={(value) => setParam('sort', value)} options={(Object.keys(SORTS) as Sort[]).filter((key) => key !== 'naya').map((key) => [key, t(SORTS[key])])} />
+          {filtered && <button type="button" onClick={clear} className="chip shrink-0 border-transparent px-2 text-mor">{t('Saaf karein')}</button>}
+          <p aria-live="polite" className="ms-auto shrink-0 ps-2 text-sm text-muted">{waiting ? t('Dekh rahe hain...') : t(things(found))}</p>
         </div>
       </div>
 
       <div className="wrap mt-4 min-h-[30vh] md:mt-6">
-        <h2 className="sr-only">Cheezein</h2>
+        <h2 className="sr-only">{t('Cheezein')}</h2>
         {failed && (
           <p role="alert" className="rounded-xl bg-mor-wash p-4">
-            Internet ruk gaya, poori list nahi khuli. <button type="button" className="font-bold text-mor underline" onClick={() => { setFailed(false); setAll(null); setShown((count) => count); void loadCards().then(setAll).catch(() => setFailed(true)); }}>Dobara koshish karein</button>
+            {t('Internet ruk gaya, poori list nahi khuli.')} <button type="button" className="font-bold text-mor underline" onClick={() => { setFailed(false); setAll(null); setShown((count) => count); void loadCards().then(setAll).catch(() => setFailed(true)); }}>{t('Dobara koshish karein')}</button>
           </p>
         )}
         {all && list.length === 0
           ? (
             <div className="mx-auto max-w-sm py-10 text-center">
-              <h2 className="font-display text-2xl">Is tarah ki cheez nahi mili</h2>
-              <p className="mt-2 text-muted">Size ya budget badal kar dekhein, ya photo dikha dein.</p>
-              <button type="button" onClick={clear} className="btn-main mt-5">Sab cheezein dikhayein</button>
+              <h2 className="font-display text-2xl">{t('Is tarah ki cheez nahi mili')}</h2>
+              <p className="mt-2 text-muted">{t('Size ya budget badal kar dekhein, ya photo dikha dein.')}</p>
+              <button type="button" onClick={clear} className="btn-main mt-5">{t('Sab cheezein dikhayein')}</button>
             </div>
           )
           : <div className={waiting && filtered ? 'opacity-40 transition-opacity' : ''}><Wall cards={page} eagerCount={4} /></div>}
-        {more && !failed && <div ref={end} className="py-10 text-center text-muted">Aur aa rahi hain...</div>}
+        {more && !failed && <div ref={end} className="py-10 text-center text-muted">{t('Aur aa rahi hain...')}</div>}
       </div>
       {searchable && filtered && all && !more && <Endless without={list.map((card) => card.id)} />}
     </>
@@ -169,12 +172,12 @@ function Pick({ label, value, options, onChange }: { label: string; value: strin
         aria-label={label}
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className={`chip h-11 max-w-[122px] cursor-pointer appearance-none truncate pr-8 ${value ? 'border-night bg-night text-white' : 'border-ink/20 bg-white'}`}
+        className={`chip h-11 max-w-[122px] cursor-pointer appearance-none truncate pe-8 ${value ? 'border-night bg-night text-white' : 'border-ink/20 bg-white'}`}
       >
         <option value="" className="bg-white text-ink">{label}</option>
         {options.map(([key, text]) => <option key={key} value={key} className="bg-white text-ink">{text}</option>)}
       </select>
-      <span aria-hidden="true" className={`pointer-events-none absolute right-3 top-1/2 size-2 -translate-y-[70%] rotate-45 border-b-2 border-r-2 ${value ? 'border-white' : 'border-ink/60'}`} />
+      <span aria-hidden="true" className={`pointer-events-none absolute end-3 top-1/2 size-2 -translate-y-[70%] rotate-45 border-b-2 border-r-2 ${value ? 'border-white' : 'border-ink/60'}`} />
     </span>
   );
 }

@@ -1,6 +1,6 @@
 'use client';
 
-import { usePathname } from 'next/navigation';
+import { usePath } from './path';
 import { useEffect, useRef, useState } from 'react';
 
 /*
@@ -91,7 +91,7 @@ export function arrived(path: string) {
 
 /** State that is still there when she comes back to the page; a fresh visit starts anew. */
 export function useKept<T>(name: string, first: T) {
-  const key = `${usePathname()} ${name}`;
+  const key = `${usePath()} ${name}`;
   const [value, setValue] = useState<T>(() => (returning && kept.has(key) ? kept.get(key) as T : first));
   useEffect(() => { kept.set(key, value); }, [key, value]);
   return [value, setValue] as const;

@@ -4,9 +4,11 @@ import { Star } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { PublicReview } from '@/app/api/reviews/route';
 import Photo from './Photo';
+import { useT } from './Lang';
 
 /** Real reviews from delivered orders only. With none yet, nothing is shown. */
 export default function Reviews({ productId }: { productId: string }) {
+  const t = useT();
   const [reviews, setReviews] = useState<PublicReview[]>([]);
   const place = useRef<HTMLDivElement>(null);
 
@@ -29,14 +31,14 @@ export default function Reviews({ productId }: { productId: string }) {
     <div ref={place}>
       {reviews.length > 0 && (
         <section aria-labelledby="reviews" className="wrap mt-14">
-          <h2 id="reviews" className="heading">Khareedne walon ki raaye</h2>
+          <h2 id="reviews" className="heading">{t('Khareedne walon ki raaye')}</h2>
           <ul className="mt-5 grid gap-6 md:grid-cols-2">
             {reviews.map((review) => (
               <li key={review.id} className="border-t border-line pt-4">
                 <Stars rating={review.rating} />
                 <p className="mt-2 whitespace-pre-line">{review.comment}</p>
-                {review.photo && <Photo src={review.photo} alt={`${review.name} ki photo`} className="mt-3 !w-40 rounded-lg" />}
-                <p className="mt-2 text-sm text-muted">{review.name}, order milne ke baad</p>
+                {review.photo && <Photo src={review.photo} alt={t('{0} ki photo', review.name)} className="mt-3 !w-40 rounded-lg" />}
+                <p className="mt-2 text-sm text-muted">{review.name}, {t('order milne ke baad')}</p>
               </li>
             ))}
           </ul>
@@ -47,8 +49,9 @@ export default function Reviews({ productId }: { productId: string }) {
 }
 
 export function Stars({ rating }: { rating: number }) {
+  const t = useT();
   return (
-    <span role="img" aria-label={`5 mein se ${rating}`} className="flex gap-0.5 text-genda">
+    <span role="img" aria-label={t('5 mein se {0}', rating)} className="flex gap-0.5 text-genda">
       {[1, 2, 3, 4, 5].map((n) => <Star key={n} size={18} fill={n <= rating ? 'currentColor' : 'none'} aria-hidden="true" />)}
     </span>
   );

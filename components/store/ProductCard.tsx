@@ -6,6 +6,7 @@ import { plainName } from '@/lib/details';
 import { useMine } from '@/lib/mine';
 import { askFor } from '@/lib/options';
 import { productPath } from '@/lib/site';
+import { isBangleSize, sizeSpan } from '@/lib/sizes';
 import type { Card } from '@/lib/types';
 import { addToCart, openOrder } from '@/lib/ui';
 import Ask from './Ask';
@@ -13,6 +14,8 @@ import DesignNo from './DesignNo';
 import { SmallTag } from './DetailTag';
 import Photo from './Photo';
 import Price from './Price';
+import { SizeLink } from './SizeGuide';
+import { useT } from './Lang';
 
 export { productPath };
 
@@ -24,8 +27,10 @@ const chip = 'grid h-9 min-w-0 flex-1 place-items-center rounded-[11px] border t
 
 /** The sizes a customer can tap on the card itself: only where there is more than one. */
 export const sizesOf = (card: Card) => (new Set(card.options.map((option) => option.short)).size > 1 ? card.sizes : []);
+/** Whether the card has the line with "Size details". */
+const sizedOf = (card: Card) => card.stock > 0 && card.sizes.some(isBangleSize);
 /** The one line of words under the price: how many, or the only size there is. */
-const wordsOf = (card: Card) => card.facts.pack || (card.sizes.length === 1 ? (/^[\d.]+$/.test(card.sizes[0]) ? `Size ${card.sizes[0]}` : card.sizes[0]) : '');
+const wordsOf = (card: Card) => card.facts.pack || (card.sizes.length === 1 && !sizedOf(card) ? (/^[\d.]+$/.test(card.sizes[0]) ? `Size ${card.sizes[0]}` : card.sizes[0]) : '');
 
 /**
  * Only the small details tag lies on the photo; everything else stands under it. The photo and the
@@ -34,6 +39,7 @@ const wordsOf = (card: Card) => card.facts.pack || (card.sizes.length === 1 ? (/
  * the buttons stand on one line.
  */
 export default function ProductCard({ card, eager = false, level = false, tags = true }: { card: Card; eager?: boolean; level?: boolean; tags?: boolean }) {
+  const t = useT();
   const mySize = useMine((state) => state.size);
   const [picked, setPicked] = useState('');
   const sizes = sizesOf(card);
@@ -56,27 +62,33 @@ export default function ProductCard({ card, eager = false, level = false, tags =
   return (
     <article className={`relative flex flex-col text-center ${level ? 'h-full' : ''}`}>
       <Link {...link} className={`group block overflow-hidden rounded-[20px] ${level ? 'level-photo grid place-items-center bg-blush' : ''}`}>
-        <Photo src={card.photo} alt={card.title} ratio={card.ratio} eager={eager} className="transition-transform duration-700 ease-out group-hover:scale-[1.02]" />
+        <Photo src={card.photo} alt={t.title(card.title)} ratio={card.ratio} eager={eager} className="transition-transform duration-700 ease-out group-hover:scale-[1.02]" />
       </Link>
       <SmallTag card={card} />
       <DesignNo id={card.id} />
       <h3 className="mt-2.5 line-clamp-2 px-1 text-[.9rem] leading-[1.25] text-ink/85">
-        <Link {...link}>{plainName(card.title)}</Link>
+        <Link {...link}>{t.title(plainName(card.title))}</Link>
       </h3>
       <Price price={card.price} was={card.was} centred />
-      {tags && hasTags(card) && <p className="mt-1.5 flex justify-center"><span className={`${tag} ${card.was > 0 ? 'bg-gulabi text-white' : 'bg-mor-wash text-mor-dark'}`}>{card.was > 0 ? `${Math.round((1 - card.price / card.was) * 100)}% OFF` : 'NEW'}</span></p>}
-      {words && <p className="mt-1.5 truncate text-[.8rem] font-semibold leading-[1.1]">{words}</p>}
+      {tags && hasTags(card) && <p className="mt-1.5 flex justify-center"><span className={`${tag} ${card.was > 0 ? 'bg-gulabi text-white' : 'bg-mor-wash text-mor-dark'}`}>{card.was > 0 ? t('{0}% OFF', Math.round((1 - card.price / card.was) * 100)) : t('NEW')}</span></p>}
+      {words && <p className="mt-1.5 truncate text-[.8rem] font-semibold leading-[1.1]">{t(words)}</p>}
       <div className="mt-auto pt-2">
         {card.stock < 1
-          ? <p className="grid min-h-[44px] place-items-center rounded-full bg-line/70 text-sm font-bold text-muted">Khatam ho gayi</p>
+          ? <p className="grid min-h-[44px] place-items-center rounded-full bg-line/70 text-sm font-bold text-muted">{t('Khatam ho gayi')}</p>
           : (
             <>
+              {sizedOf(card) && (
+                <p className="-mt-1 flex h-8 items-center justify-between gap-1 px-0.5 text-[.76rem]">
+                  <span className="truncate font-bold">{sizes.length ? t('Size') : t(sizeSpan(card.sizes))}</span>
+                  <SizeLink sizes={card.sizes} className="h-full !gap-0.5" />
+                </p>
+              )}
               {sizes.length > 0 && (
-                <div role="group" aria-label="Size" className="mb-2 flex gap-1">
-                  {sizes.map((item) => <button key={item} type="button" aria-label={`Size ${item}: ${card.title}`} aria-pressed={item === size} onClick={() => setPicked(item)} className={`${chip} ${item === size ? 'border-ink bg-ink text-white' : 'border-ink/20 bg-white hover:border-ink'}`}>{item}</button>)}
+                <div role="group" aria-label={t('Size')} className="mb-2 flex gap-1">
+                  {sizes.map((item) => <button key={item} type="button" aria-label={`${t('Size')} ${item}: ${t.title(card.title)}`} aria-pressed={item === size} onClick={() => setPicked(item === picked ? '' : item)} className={`${chip} ${item === size ? 'border-ink bg-ink text-white' : 'border-ink/20 bg-white hover:border-ink'}`}>{t(item)}</button>)}
                 </div>
               )}
-              <button type="button" onClick={add} aria-label={`${ask || 'Add to Cart'}: ${card.title}`} className={`min-h-[44px] w-full whitespace-nowrap rounded-full border text-[.92rem] font-bold transition-colors active:scale-[.98] ${size ? 'border-mor bg-mor text-white' : 'border-mor/40 bg-white text-mor hover:bg-mor hover:text-white'}`}>{ask || 'Add to Cart'}</button>
+              <button type="button" onClick={add} aria-label={`${t(ask || 'Add to Cart')}: ${t.title(card.title)}`} className={`min-h-[44px] w-full whitespace-nowrap rounded-full border text-[.92rem] font-bold transition-colors active:scale-[.98] ${size ? 'border-mor bg-mor text-white' : 'border-mor/40 bg-white text-mor hover:bg-mor hover:text-white'}`}>{t(ask || 'Add to Cart')}</button>
             </>
           )}
         <Ask card={card} className="min-h-[40px] w-full text-[.84rem] text-ink/80 hover:text-mor" />
@@ -92,7 +104,7 @@ export function Wall({ cards, eagerCount = 0 }: { cards: Card[]; eagerCount?: nu
     <div className="wall-box">
       <ul className="wall">
         {cards.map((card, index) => (
-          <li key={card.id} className={[hasTags(card) && 'sale', wordsOf(card) && 'worded', sizesOf(card).length > 0 && 'sized'].filter(Boolean).join(' ') || undefined} style={{ '--ph': photoRows(card.ratio) } as React.CSSProperties}>
+          <li key={card.id} className={[hasTags(card) && 'sale', wordsOf(card) && 'worded', sizesOf(card).length > 0 && card.stock > 0 && 'sized', sizedOf(card) && 'guided'].filter(Boolean).join(' ') || undefined} style={{ '--ph': photoRows(card.ratio) } as React.CSSProperties}>
             <ProductCard card={card} eager={index < eagerCount} />
           </li>
         ))}

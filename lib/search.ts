@@ -8,8 +8,18 @@ const SAME: Record<string, string[]> = {
   gulabi: ['pink'], sunehri: ['gold', 'golden'], sona: ['gold', 'golden'], chandi: ['silver'], silver: ['silver'], peela: ['yellow'], jamni: ['purple', 'lilac'], mehroon: ['maroon', 'burgundy', 'mehroon'],
   bachi: ['kids', 'baby', 'girl'], bachay: ['kids', 'baby'], bacho: ['kids', 'baby'], bachon: ['kids', 'baby'], dulhan: ['bridal'], shadi: ['bridal', 'wedding'], mehndi: ['mehndi', 'mehendi', 'mehandi'],
   ghari: ['watch', 'watches'], bag: ['bag', 'handbag', 'bags'], purse: ['bag', 'handbag'], haar: ['necklace', 'haar'], necklace: ['necklace', 'haar'], bali: ['earring', 'earrings'], jhumka: ['jhumka', 'jhumki', 'earring'],
+  red: ['laal', 'ruby'], pearl: ['moti'], flower: ['phool', 'floral'], purple: ['jamni'],
   moti: ['pearl', 'bead'], nag: ['stone', 'crystal'], dabba: ['box'], box: ['box'], ghungroo: ['ghungroo'], steel: ['steel', 'stainless'],
 };
+
+/** The same words typed on an Urdu keyboard, as the Roman or English word this search already knows. */
+const URDU: Record<string, string> = {
+  چوڑی: 'choori', چوڑیاں: 'choori', چوڑیوں: 'choori', کنگن: 'kangan', کڑا: 'kara', کڑے: 'kara', کانچ: 'glass', شیشہ: 'glass', گلاس: 'glass', میٹل: 'metal', سٹیل: 'steel', اسٹیل: 'steel', پلاسٹک: 'plastic', ویلوٹ: 'velvet', جیلی: 'jelly', گلٹر: 'glitter', پلین: 'plain', سادہ: 'plain', میٹ: 'matt', فینسی: 'fancy',
+  لال: 'lal', سرخ: 'lal', ہرا: 'hara', ہری: 'hara', سبز: 'hara', نیلا: 'neela', نیلی: 'neela', کالا: 'kala', کالی: 'kala', سفید: 'safaid', گلابی: 'gulabi', سنہری: 'gold', گولڈن: 'gold', گولڈ: 'gold', سلور: 'silver', پیلا: 'peela', پیلی: 'peela', جامنی: 'jamni', میرون: 'mehroon', رنگین: 'multicolor',
+  بچی: 'kids', بچیوں: 'kids', بچوں: 'kids', بچے: 'kids', دلہن: 'bridal', برائیڈل: 'bridal', شادی: 'bridal', مہندی: 'mehndi', ہار: 'necklace', لاکٹ: 'locket', بالی: 'bali', بالیاں: 'bali', جھمکا: 'jhumka', جھمکے: 'earrings', انگوٹھی: 'ring', موتی: 'moti', نگ: 'stone', نگینہ: 'stone', گجرا: 'gajra', گھنگرو: 'ghungroo', کشمیری: 'kashmiri', باکس: 'box', ڈبہ: 'box', ڈیل: 'deal', سیٹ: 'set',
+};
+/** What was typed, in small Latin words. Urdu words nobody listed are left out. */
+export const wordsIn = (query: string) => query.toLowerCase().split(/[^a-z0-9.\u0600-\u06FF]+/).map((word) => URDU[word] ?? word).filter((word) => /[a-z0-9]/.test(word));
 
 /** One wrong or missing letter is forgiven in words of five letters or more. */
 function near(a: string, b: string) {
@@ -36,8 +46,9 @@ function meanings(word: string) {
 }
 
 export function searchCards(cards: Card[], query: string) {
-  const words = query.toLowerCase().split(/[^a-z0-9.]+/).filter(Boolean);
-  if (!words.length) return cards;
+  const words = wordsIn(query);
+  // Only words we don't know: nothing fits, and the list says so.
+  if (!words.length) return query.trim() ? [] : cards;
   const wanted = words.map((word) => ({ word, options: meanings(word) }));
   const found: Array<{ card: Card; score: number }> = [];
   for (const card of cards) {
@@ -60,7 +71,8 @@ export function searchCards(cards: Card[], query: string) {
 
 /** The names, out of a short list such as the categories, that fit what is typed. */
 export function searchNames<T extends { title: string; label: string }>(items: T[], query: string) {
-  const words = query.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+  const words = wordsIn(query);
+  if (!words.length) return query.trim() ? [] : items;
   return items.filter((item) => {
     const parts = `${item.title} ${item.label}`.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
     return words.every((word) => meanings(word).some((option) => parts.some((part) => near(option, part))));

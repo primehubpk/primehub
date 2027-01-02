@@ -5,14 +5,19 @@
 export type SizeInfo = { short: string; hint: string; order: number };
 
 const KNOWN: Record<string, { hint: string; order: number }> = {
-  '2.2': { hint: 'Chota haath, 10 se 13 saal', order: 4 },
-  '2.4': { hint: 'Patla haath, ponay 2', order: 5 },
-  '2.6': { hint: 'Aam size, sawa 2', order: 6 },
-  '2.8': { hint: 'Bhara haath, dhai', order: 7 },
+  '2.2': { hint: 'Chota haath, ya 10 se 13 saal ki bachi', order: 4 },
+  '2.4': { hint: 'Patla haath', order: 5 },
+  '2.6': { hint: 'Aam size', order: 6 },
+  '2.8': { hint: 'Bhara haath', order: 7 },
   '8': { hint: 'Bachi 1 se 3 saal', order: 1 },
   '10': { hint: 'Bachi 3 se 5 saal', order: 2 },
   '12': { hint: 'Bachi 5 se 8 saal', order: 3 },
 };
+
+/** What the same size is called in the bazaar; only the size guide says it. */
+export const BAZAAR: Record<string, string> = { '2.4': 'ponay 2', '2.6': 'sawa 2', '2.8': 'dhai' };
+/** Inner width as it is read off a ruler. His other shop shows the same. */
+export const INCHES: Record<string, string> = { '2.2': '2⅛', '2.4': '2¼', '2.6': '2⅜', '2.8': '2½' };
 
 /** Inner width of each bangle in millimetres. Sizes are inches and sixteenths: 2.6 is 2 6/16", kids 8 is 1 8/16". */
 export const WIDTH_MM: Record<string, number> = { '8': 38.1, '10': 41.3, '12': 44.5, '2.2': 54, '2.4': 57.2, '2.6': 60.3, '2.8': 63.5 };
@@ -46,4 +51,6 @@ export function sizeOrder(short: string) {
 }
 
 /** "Size 2.2 se 2.8", or the one size there is. */
+export const isBangleSize = (short: string) => short in KNOWN;
+
 export const sizeSpan = (sizes: string[]) => (!sizes.length ? '' : sizes.length === 1 ? (/^[\d.]+$/.test(sizes[0]) ? `Size ${sizes[0]}` : sizes[0]) : `Size ${sizes[0]} se ${sizes[sizes.length - 1]}`);

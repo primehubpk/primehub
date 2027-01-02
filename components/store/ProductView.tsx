@@ -15,7 +15,6 @@ import type { Card, Option, Product } from '@/lib/types';
 import { useKept } from '@/lib/back';
 import { addToCart } from '@/lib/ui';
 import { useMine } from '@/lib/mine';
-import Ask from './Ask';
 import BoxChoices from './BoxChoices';
 import BoxInside from './BoxInside';
 import BangleMeter from './BangleMeter';
@@ -26,8 +25,10 @@ import Photo from './Photo';
 import { useChosen } from './useChosen';
 import Price from './Price';
 import { productPath } from './ProductCard';
+import { SizeLink } from './SizeGuide';
 import Stepper from './Stepper';
 import { useStoreInfo } from './StoreContext';
+import { useT } from './Lang';
 
 type Props = {
   product: Product;
@@ -40,6 +41,7 @@ type Props = {
 };
 
 export default function ProductView({ product, card, like, before, after }: Props) {
+  const t = useT();
   const { delivery, whatsapp } = useStoreInfo();
   const router = useRouter();
   const inCart = pieces(useCart((state) => state.lines));
@@ -79,9 +81,9 @@ export default function ProductView({ product, card, like, before, after }: Prop
 
   const price = option?.price ?? product.price;
   const { pack, count } = product.facts;
-  const spec = [pack && (count ? `${pack} (${count})` : pack), sizeSpan(product.sizes)].filter(Boolean).join(' · ');
+  const spec = [pack && (count ? `${t(pack)} (${t(count)})` : t(pack)), t(sizeSpan(product.sizes))].filter(Boolean).join(' · ');
   const note = noteFor(product.options, option);
-  const message = ['Assalam o Alaikum, ye order karna hai:', `${qty} x ${product.title}${note ? ` (${note})` : ''}`, rupees(price * qty), SITE_URL + productPath(product.id)].join('\n');
+  const message = [t('Assalam o Alaikum, ye order karna hai:'), `${qty} x ${product.title}${note ? ` (${note})` : ''}`, rupees(price * qty), SITE_URL + productPath(product.id)].join('\n');
 
   // The frame follows the first photo; taller or wider ones stand inside it whole.
   const frame = Math.max(0.9, Math.min(1.5, photos[0]?.ratio ?? 1));
@@ -93,26 +95,26 @@ export default function ProductView({ product, card, like, before, after }: Prop
         <Gallery id={product.id} title={product.title} photos={photos} at={photo} onAt={setPhoto} onPast={before || after ? past : undefined} frame={frame} className="-mx-4 md:mx-0 md:rounded-[28px]" />
         <div className="order-2 min-w-0 md:mt-3">
           <Thumbs photos={photos} at={photo} onAt={setPhoto}>
-            {!card.box && like.map((item) => <li key={item.id} className="shrink-0"><Link href={productPath(item.id)} prefetch={false} aria-label={item.title} className={`${thumb} border-transparent hover:border-ink/30`}><Photo src={item.photo} alt="" ratio={1} /></Link></li>)}
+            {!card.box && like.map((item) => <li key={item.id} className="shrink-0"><Link href={productPath(item.id)} prefetch={false} aria-label={t.title(item.title)} className={`${thumb} border-transparent hover:border-ink/30`}><Photo src={item.photo} alt="" ratio={1} /></Link></li>)}
           </Thumbs>
         </div>
       </div>
 
       <div className="contents md:block">
         <div className="order-1">
-        <h1 className="font-display text-[1.75rem] leading-[1.1] md:text-[2.75rem]">{plainName(product.title)}</h1>
+        <h1 className="font-display text-[1.75rem] leading-[1.1] md:text-[2.75rem]">{t.title(plainName(product.title))}</h1>
         {spec && <p className="mt-1.5 font-semibold text-muted">{spec}</p>}
         <div className="mt-2.5"><Price price={price} was={product.was} size="lg" unit={product.box ? 'box' : undefined} /></div>
         </div>
         <div className="order-3 min-w-0">
 
         {gone ? (
-          <p className="mt-5 rounded-2xl bg-gulabi-wash p-4 font-semibold">Ye khatam ho gayi hai. WhatsApp par pooch lein, kab aayegi.</p>
+          <p className="mt-5 rounded-2xl bg-gulabi-wash p-4 font-semibold">{t('Ye khatam ho gayi hai. WhatsApp par pooch lein, kab aayegi.')}</p>
         ) : (
           <>
             {(product.options.length > 1 || product.options[0]?.short) && (
               <div ref={picker} className="mt-1 md:mt-5">
-                <h2 className="mb-2 font-bold">{titleFor(product.options)}</h2>
+                <div className="mb-1 flex min-h-[40px] items-center justify-between gap-3 md:max-w-md"><h2 className="font-bold">{t(titleFor(product.options))}</h2><SizeLink sizes={product.sizes} className="min-h-[40px] text-[.92rem]" /></div>
                 <OptionPicker options={product.options} value={option} missing={missing} onChange={choose} />
               </div>
             )}
@@ -122,31 +124,29 @@ export default function ProductView({ product, card, like, before, after }: Prop
 
         {card.box && <BoxInside lines={card.box.inside} className="mt-4" />}
         <div className="-mx-4"><BoxChoices card={card} onPick={(next) => router.push(productPath(next.id))} /></div>
-        <Ask card={card} className="min-h-[44px] w-full rounded-full border border-ink/20 bg-white px-6 text-[.95rem] mt-4 md:w-auto" />
-
         <div className="mt-5 rounded-2xl bg-blush p-4"><BangleMeter pieces={inCart} rule={delivery} /></div>
 
-        <h2 className="mb-2.5 mt-6 font-display text-[1.7rem] leading-none">Poori details</h2>
+        <h2 className="mb-2.5 mt-6 font-display text-[1.7rem] leading-none">{t('Poori details')}</h2>
         <DetailRows card={card} />
         <dl className="divide-y divide-line border-b border-line text-[.95rem]">
-          <Fact name="Bahar">Doosre mulk bhi bhejte hain. Kharcha WhatsApp par batayenge.</Fact>
-          <Fact name="Toot jaye to">Parcel kholte waqt video banayein aur 24 ghante mein WhatsApp karein. Badal kar denge ya paise wapas.</Fact>
+          <Fact name={t('Bahar')}>{t('Doosre mulk bhi bhejte hain. Kharcha WhatsApp par batayenge.')}</Fact>
+          <Fact name={t('Toot jaye to')}>{t('Parcel kholte waqt video banayein aur 24 ghante mein WhatsApp karein. Badal kar denge ya paise wapas.')}</Fact>
         </dl>
         {product.description && (
           <details className="mt-3">
-            <summary className="cursor-pointer py-2 font-bold text-mor">Aur tafseel (English)</summary>
+            <summary className="cursor-pointer py-2 font-bold text-mor">{t('Aur tafseel (English)')}</summary>
             <p className="whitespace-pre-line pb-2 text-[.92rem] text-ink/80">{product.description}</p>
           </details>
         )}
-        {gone && <a href={whatsappLink(whatsapp, `Assalam o Alaikum, ye kab aayegi? ${product.title}`)} target="_blank" rel="noopener noreferrer" className="btn-line mt-5 w-full"><MessageCircle size={20} aria-hidden="true" /> WhatsApp par poochein</a>}
+        {gone && <a href={whatsappLink(whatsapp, `${t('Assalam o Alaikum, ye kab aayegi?')} ${product.title}`)} target="_blank" rel="noopener noreferrer" className="btn-line mt-5 w-full"><MessageCircle size={20} aria-hidden="true" /> {t('WhatsApp par poochein')}</a>}
         </div>
       </div>
 
       {!gone && (
         <div className="fixed inset-x-0 bottom-0 z-30 flex gap-2 border-t border-line bg-page px-4 pb-[calc(var(--safe-b)+.7rem)] pt-2.5 md:static md:z-auto md:col-start-2 md:-mt-2 md:border-0 md:bg-transparent md:p-0">
-          <a href={whatsappLink(whatsapp, message)} onClick={(event) => { if (!ready()) event.preventDefault(); }} target="_blank" rel="noopener noreferrer" aria-label="WhatsApp order karein" className="btn-line !min-h-[52px] shrink-0 !px-4"><MessageCircle size={22} aria-hidden="true" className="text-mor" /><span className="hidden sm:inline">WhatsApp order</span></a>
+          <a href={whatsappLink(whatsapp, message)} onClick={(event) => { if (!ready()) event.preventDefault(); }} target="_blank" rel="noopener noreferrer" aria-label={t('WhatsApp order karein')} className="btn-line !min-h-[52px] shrink-0 !px-4"><MessageCircle size={22} aria-hidden="true" className="text-mor" /><span className="hidden sm:inline">{t('WhatsApp order')}</span></a>
           <button type="button" onClick={add} className="btn-main !min-h-[52px] min-w-0 flex-1 !px-4 text-[1.05rem]">
-            {!option && askFor(product.options) ? askFor(product.options) : <><ShoppingBag size={21} aria-hidden="true" /> Add to Cart</>}
+            {!option && askFor(product.options) ? t(askFor(product.options)) : <><ShoppingBag size={21} aria-hidden="true" /> {t('Add to Cart')}</>}
             <span className="font-semibold tabular-nums">{rupees(price * qty)}</span>
           </button>
         </div>

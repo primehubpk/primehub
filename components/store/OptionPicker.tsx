@@ -5,6 +5,8 @@ import { useMine } from '@/lib/mine';
 import { choices } from '@/lib/options';
 import type { Option } from '@/lib/types';
 import Photo from './Photo';
+import { SizeLink, Width } from './SizeGuide';
+import { useT } from './Lang';
 
 type Props = {
   options: Option[];
@@ -22,6 +24,7 @@ type Props = {
 
 /** Design first (with its full photo), then size. Used on the rod, the sheet and the product page. */
 export default function OptionPicker({ options, value, onChange, missing = false, compact = false, centred = false, dark = false, start }: Props) {
+  const t = useT();
   const mySize = useMine((state) => state.size);
   const groups = choices(options);
   // A design with several sizes is only looked at until a size is tapped; the size is never guessed.
@@ -41,7 +44,7 @@ export default function OptionPicker({ options, value, onChange, missing = false
   return (
     <div className={compact ? `flex flex-wrap items-center gap-x-3 gap-y-2 ${centred ? 'justify-center' : ''}` : 'space-y-3'}>
       {groups.length > 1 && (
-        <div role="radiogroup" aria-label="Design" className={`no-bar flex gap-2 overflow-x-auto ${compact ? 'max-w-full' : '-mx-1 px-1 py-1'}`}>
+        <div role="radiogroup" aria-label={t('Design')} className={`no-bar flex gap-2 overflow-x-auto ${compact ? 'max-w-full' : '-mx-1 px-1 py-1'}`}>
           {groups.map((group) => (
             <button
               key={group.color}
@@ -52,13 +55,14 @@ export default function OptionPicker({ options, value, onChange, missing = false
               className={`${compact ? 'min-h-[44px] min-w-[60px] px-1.5' : 'w-[76px]'} shrink-0 overflow-hidden rounded-lg border-2 bg-white text-ink ${group === current ? (dark ? 'border-genda !bg-genda' : 'border-mor') : 'border-line'}`}
             >
               {group.photo && !compact && <Photo src={group.photo} alt="" className="!aspect-square" />}
-              <span className="block truncate px-1 py-1 text-xs font-semibold">{group.label}</span>
+              <span className="block truncate px-1 py-1 text-xs font-semibold">{t(group.label)}</span>
             </button>
           ))}
         </div>
       )}
+      {showSizes && dark && <SizeLink sizes={sizes.map((option) => option.short)} className="-mb-2 min-h-[32px] basis-full justify-center text-[.84rem] !text-genda" />}
       {showSizes && (
-        <div role="radiogroup" aria-label="Size" className={`flex flex-wrap gap-2 ${centred ? 'justify-center' : ''}`}>
+        <div role="radiogroup" aria-label={t('Size')} className={`flex flex-wrap gap-2 ${centred ? 'justify-center' : ''}`}>
           {sizes.map((option) => {
             const active = option === value;
             const gone = option.stock < 1;
@@ -68,7 +72,7 @@ export default function OptionPicker({ options, value, onChange, missing = false
                 type="button"
                 role="radio"
                 aria-checked={active}
-                aria-label={`Size ${option.short}${option.hint ? `, ${option.hint}` : ''}${gone ? ', khatam' : ''}`}
+                aria-label={[`${t('Size')} ${t(option.short)}`, option.hint && t(option.hint), gone && t('khatam')].filter(Boolean).join(', ')}
                 disabled={gone}
                 onClick={() => { setLooking(null); onChange(option); }}
                 className={`chip min-w-[52px] ${active
@@ -77,12 +81,12 @@ export default function OptionPicker({ options, value, onChange, missing = false
                     ? `border-line line-through opacity-60 ${dark ? 'text-white' : 'text-muted'}`
                     : `bg-white text-ink hover:border-ink ${missing ? 'border-gulabi' : 'border-ink/20'}`}`}
               >
-                {option.short}
+                {t(option.short)}
               </button>
             );
           })}
-          <p aria-live="polite" className={`${compact && !missing ? 'sr-only' : 'min-w-[84px]'} ${centred ? 'basis-full text-center' : 'flex-1'} self-center text-sm leading-tight ${missing ? `font-bold ${dark ? 'text-genda' : 'text-gulabi-dark'}` : dark ? 'text-white/75' : 'text-muted'}`}>
-            {missing ? 'Pehle size chunein' : chosen ? [chosen.short === mySize && 'Aap ka size', chosen.hint].filter(Boolean).join('. ') : ''}
+          <p aria-live="polite" className={`${centred ? 'text-center' : ''} basis-full text-sm leading-tight empty:sr-only ${missing ? `font-bold ${dark ? 'text-genda' : 'text-gulabi-dark'}` : dark ? 'text-white/75' : 'text-muted'}`}>
+            {missing ? t('Pehle size chunein') : chosen?.hint ? <><strong>{chosen.short}</strong> · {[chosen.short === mySize && t('Aap ka size'), t(chosen.hint)].filter(Boolean).join('. ')} <Width size={chosen.short} /></> : null}
           </p>
         </div>
       )}

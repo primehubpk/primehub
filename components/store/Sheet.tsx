@@ -4,9 +4,11 @@ import { X } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef } from 'react';
 import { useBackCloses } from '@/lib/back';
+import { useT } from './Lang';
 
 /** Bottom sheet on phones, centred window on bigger screens. Always above the bottom bar and never wider than the screen. */
 export default function Sheet({ title, onClose, children, footer, wide = false, bare = false }: { title: string; onClose: () => void; children: React.ReactNode; footer?: React.ReactNode; wide?: boolean; /** Without the title line and the padding; almost the whole screen. */ bare?: boolean }) {
+  const t = useT();
   const ref = useRef<HTMLDialogElement>(null);
   const close = useRef(onClose);
   useEffect(() => { close.current = onClose; });
@@ -44,9 +46,9 @@ export default function Sheet({ title, onClose, children, footer, wide = false, 
     >
       <div className="pointer-events-none flex h-full w-full items-end justify-center sm:items-center sm:p-6">
         <div className={`sheet pointer-events-auto flex ${bare ? 'h-[97dvh] rounded-t-[30px] sm:h-[min(94dvh,880px)] sm:rounded-[30px]' : 'max-h-[92dvh] rounded-t-2xl sm:rounded-2xl'} w-full flex-col overflow-hidden bg-page ${wide ? 'sm:max-w-3xl' : 'sm:max-w-md'}`}>
-          {!bare && <header className="flex items-center justify-between gap-3 border-b border-line py-2 pl-4 pr-2">
+          {!bare && <header className="flex items-center justify-between gap-3 border-b border-line py-2 ps-4 pe-2">
             <h2 className="min-w-0 truncate font-display text-lg">{title}</h2>
-            <button type="button" onClick={() => close.current()} aria-label="Band karein" className="grid size-11 shrink-0 place-items-center rounded-full hover:bg-line/60"><X size={22} aria-hidden="true" /></button>
+            <button type="button" onClick={() => close.current()} aria-label={t('Band karein')} className="grid size-11 shrink-0 place-items-center rounded-full hover:bg-line/60"><X size={22} aria-hidden="true" /></button>
           </header>}
           <div className={`min-h-0 flex-1 overflow-y-auto overscroll-contain ${bare ? 'no-bar' : 'p-4'}`}>{children}</div>
           {footer && <footer className={`border-t border-line bg-white ${bare ? 'px-4 pb-[calc(.75rem+var(--safe-b))] pt-3' : 'p-4 pb-[calc(1rem+var(--safe-b))]'}`}>{footer}</footer>}

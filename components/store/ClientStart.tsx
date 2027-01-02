@@ -1,6 +1,6 @@
 'use client';
 
-import { usePathname } from 'next/navigation';
+import { usePath } from '@/lib/path';
 import { useEffect, useLayoutEffect } from 'react';
 import { arrived, startBack } from '@/lib/back';
 import { useCart } from '@/lib/cart';
@@ -12,7 +12,7 @@ import { useUi } from '@/lib/ui';
 
 /** Things that start once in the browser: saved cart, visit count, ad pixels, app shell. */
 export default function ClientStart() {
-  const path = usePathname();
+  const path = usePath();
 
   useLayoutEffect(() => { startBack(); }, []);
   useLayoutEffect(() => { arrived(path); }, [path]);
@@ -32,7 +32,7 @@ export default function ClientStart() {
 
   useEffect(() => {
     // A new page closes any open sheet.
-    useUi.setState({ picked: [], details: null, asking: null, photoSearch: false, ...(path === '/shop' ? {} : { query: '' }) });
+    useUi.setState({ picked: [], details: null, asking: null, guide: false, photoSearch: false, ...(path === '/shop' ? {} : { query: '' }) });
     window.fbq?.('trackSingle', META_PIXEL_ID, 'PageView');
   }, [path]);
 

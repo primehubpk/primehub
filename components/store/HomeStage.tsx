@@ -13,6 +13,7 @@ import DetailTag from './DetailTag';
 import Framed from './Framed';
 import KindTags, { type Tag } from './KindTags';
 import Photo from './Photo';
+import { useT } from './Lang';
 
 const thumb = 'block size-[56px] overflow-hidden rounded-[13px] bg-white ring-2 ring-inset md:size-[82px]';
 const round = 'absolute top-1/2 grid size-10 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-ink shadow-[0_3px_12px_-3px_rgba(30,10,5,.5)]';
@@ -26,6 +27,7 @@ const SMALL = 14;
  * or of the kind chosen above it. A tap on the photo opens the design.
  */
 export default function HomeStage({ first, like, tags, total }: { first: Card[]; /** Designs like the very first one. */ like: Card[]; tags: Tag[]; total: number }) {
+  const t = useT();
   const [tag, setTag] = useKept('kind', '');
   const [at, setAt] = useKept('at', 0);
   const [all, setAll] = useState<Card[] | null>(() => (isReturning() ? cardsNow() : null));
@@ -79,26 +81,26 @@ export default function HomeStage({ first, like, tags, total }: { first: Card[];
   if (!now) return null;
 
   return (
-    <section aria-label="Design dekhein" className="mx-2 mt-2.5 md:mx-auto md:max-w-[1216px]">
-      <KindTags tags={tags} value={tag} total={total} onChange={(slug) => void choose(slug)} keep="home-kinds" className="-mr-2 md:mr-0" />
-      <div className="relative z-10 mt-2 h-[calc(100svh-366px)] max-h-[620px] min-h-[290px] rounded-[28px] bg-blush shadow-[0_18px_40px_-22px_rgba(80,35,20,.55)] md:h-[560px]">
-        <ul ref={strip} aria-label="Sab design" onScroll={onScroll} onPointerDown={load} className="no-bar flex h-full snap-x snap-mandatory overflow-x-auto rounded-[28px] overscroll-x-contain">
+    <section aria-label={t('Design dekhein')} className="mx-2 mt-2.5 md:mx-auto md:max-w-[1216px]">
+      <KindTags tags={tags} value={tag} total={total} onChange={(slug) => void choose(slug)} keep="home-kinds" className="-me-2 md:me-0" />
+      <div dir="ltr" className="relative z-10 mt-2 h-[calc(100svh-378px)] max-h-[620px] min-h-[290px] rounded-[28px] bg-blush shadow-[0_18px_40px_-22px_rgba(80,35,20,.55)] md:h-[560px]">
+        <ul ref={strip} aria-label={t('Sab design')} onScroll={onScroll} onPointerDown={load} className="no-bar flex h-full snap-x snap-mandatory overflow-x-auto rounded-[28px] overscroll-x-contain">
           {list.map((card, index) => (
             <li key={card.id} aria-hidden={index !== at} className="relative h-full w-full shrink-0 snap-center snap-always overflow-hidden">
               {Math.abs(index - at) < 3 && (
-                <button type="button" onClick={() => show(card, index === at ? chosen?.url : undefined)} aria-label={`Kholein: ${card.title}`} tabIndex={index === at ? 0 : -1} className="absolute inset-0 block w-full cursor-pointer"><Framed src={(index === at && chosen?.url) || card.photo} alt={card.title} ratio={(index === at && chosen?.ratio) || card.ratio} fill eager={index <= at + 1} /></button>
+                <button type="button" onClick={() => show(card, index === at ? chosen?.url : undefined)} aria-label={`${t('Kholein')}: ${t.title(card.title)}`} tabIndex={index === at ? 0 : -1} className="absolute inset-0 block w-full cursor-pointer"><Framed src={(index === at && chosen?.url) || card.photo} alt={t.title(card.title)} ratio={(index === at && chosen?.ratio) || card.ratio} fill eager={index <= at + 1} /></button>
               )}
             </li>
           ))}
         </ul>
-        <DesignNo id={now.id} className="bottom-3 left-3" />
-        <button type="button" onClick={() => step(-1)} aria-label="Pichla design" className={`${round} left-2`}><ChevronLeft size={23} aria-hidden="true" /></button>
-        <button type="button" onClick={() => step(1)} aria-label="Agla design" className={`${round} right-2`}><ChevronRight size={23} aria-hidden="true" /></button>
+        <DesignNo id={now.id} className="bottom-3 start-3" />
+        <button type="button" onClick={() => step(-1)} aria-label={t('Pichla design')} className={`${round} start-2`}><ChevronLeft size={23} aria-hidden="true" /></button>
+        <button type="button" onClick={() => step(1)} aria-label={t('Agla design')} className={`${round} end-2`}><ChevronRight size={23} aria-hidden="true" /></button>
         <DetailTag key={now.id} card={now} over={Boolean(now.box)} />
       </div>
-      <ul ref={small} aria-label="Is ke variants aur milte julte design" className="no-bar -mr-2 mt-2 flex h-[58px] md:mr-0 gap-1.5 overflow-x-auto overscroll-x-contain pr-2 md:h-[84px] md:gap-2.5">
-        {own.length > 1 && own.map((photo, index) => <li key={photo.url} className="shrink-0"><button type="button" aria-label={`Variant ${index + 1}: ${now.title}`} aria-current={photo.url === (chosen?.url ?? now.photo)} onClick={() => setVariant({ id: now.id, photo })} className={`${thumb} ${photo.url === (chosen?.url ?? now.photo) ? 'ring-night' : 'ring-genda'}`}><Photo src={photo.url} alt="" ratio={1} className="!bg-transparent" /></button></li>)}
-        {others.map((card) => <li key={card.id} className="shrink-0"><button type="button" aria-label={`Milta julta: ${card.title}`} onClick={() => bring(card)} className={`${thumb} ring-ink/10`}><Photo src={card.photo} alt="" ratio={1} className="!bg-transparent" /></button></li>)}
+      <ul ref={small} aria-label={t('Is ke variants aur milte julte design')} className="no-bar -me-2 mt-2 flex h-[58px] md:me-0 gap-1.5 overflow-x-auto overscroll-x-contain pe-2 md:h-[84px] md:gap-2.5">
+        {own.length > 1 && own.map((photo, index) => <li key={photo.url} className="shrink-0"><button type="button" aria-label={`${t('Variant {0}', index + 1)}: ${t.title(now.title)}`} aria-current={photo.url === (chosen?.url ?? now.photo)} onClick={() => setVariant({ id: now.id, photo })} className={`${thumb} ${photo.url === (chosen?.url ?? now.photo) ? 'ring-night' : 'ring-genda'}`}><Photo src={photo.url} alt="" ratio={1} className="!bg-transparent" /></button></li>)}
+        {others.map((card) => <li key={card.id} className="shrink-0"><button type="button" aria-label={`${t('Milta julta')}: ${t.title(card.title)}`} onClick={() => bring(card)} className={`${thumb} ring-ink/10`}><Photo src={card.photo} alt="" ratio={1} className="!bg-transparent" /></button></li>)}
       </ul>
     </section>
   );

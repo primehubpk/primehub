@@ -27,7 +27,7 @@
   .btn-dark { @apply btn bg-night text-white hover:bg-night-soft; }
   .btn-line { @apply btn border border-ink/20 bg-white text-ink hover:border-ink/50; }
   .field { @apply block min-h-[50px] w-full rounded-xl border border-ink/20 bg-white px-4 text-[1rem] text-ink placeholder:text-muted/70 focus:border-mor focus:outline-none focus:ring-2 focus:ring-mor/25; }
-  .field[aria-invalid='true'] { @apply border-mor bg-mor-wash; }
+  .field[aria-invalid='true'] { @apply border-gulabi bg-gulabi-wash; }
   .chip { @apply inline-flex min-h-[44px] items-center justify-center whitespace-nowrap rounded-full border px-4 text-[.95rem] font-semibold transition-colors; }
   .switch { @apply relative h-8 w-14 shrink-0 cursor-pointer appearance-none rounded-full bg-ink/25 transition-colors checked:bg-mor; }
   .switch::after { content: ''; @apply absolute left-1 top-1 size-6 rounded-full bg-white transition-transform; }
@@ -35,6 +35,23 @@
   .no-bar { scrollbar-width: none; }
   .no-bar::-webkit-scrollbar { display: none; }
 }
+
+/*
+ * Urdu. No letter-spacing, which would tear the joined letters apart. Headings are Nastaliq, which
+ * falls below its line and needs more room there. Both fonts hold only the letters of Urdu and load
+ * only on a page that is in Urdu; the word on the language button uses what the phone has.
+ */
+@font-face { font-family: 'Urdu Naskh'; src: url('./fonts/naskh.woff2') format('woff2'); font-weight: 400 700; font-display: swap; unicode-range: U+0600-06FF; }
+@font-face { font-family: 'Urdu Nastaliq'; src: url('./fonts/nastaliq.woff2') format('woff2'); font-weight: 400 700; font-display: swap; size-adjust: 84%; unicode-range: U+0600-06FF; }
+/* Hidden words for screen readers would otherwise stick out one pixel at the right. */
+.lang-ur { position: relative; overflow-x: clip; }
+.lang-ur { font-family: 'Figtree Variable', 'Urdu Naskh', 'Noto Naskh Arabic', 'Geeza Pro', serif; }
+.lang-ur, .lang-ur * { letter-spacing: 0 !important; }
+.lang-ur .heading, .lang-ur .font-display:not(.mark) { font-family: 'Figtree Variable', 'Urdu Nastaliq', 'Urdu Naskh', serif; line-height: 1.9; font-weight: 700; }
+.urdu-label { font-family: 'Noto Nastaliq Urdu', 'Noto Naskh Arabic', 'Geeza Pro', 'Segoe UI', serif; }
+
+/* The ends of a row that runs by itself fade out, so no name stands there cut in half. */
+.fade-ends { -webkit-mask-image: linear-gradient(to right, transparent, #000 18px calc(100% - 18px), transparent); mask-image: linear-gradient(to right, transparent, #000 18px calc(100% - 18px), transparent); }
 
 /*
  * Photo wall. Every photo keeps its own shape, so nothing is cropped and there are no blank
@@ -53,10 +70,11 @@
   grid-auto-flow: row dense;
   column-gap: var(--gap);
 }
-.wall > li { --a: 0; --b: 0; --c: 0; grid-row-end: span calc(var(--ph) + var(--tx) + var(--a) + var(--b) + var(--c)); }
+.wall > li { --a: 0; --b: 0; --c: 0; --d: 0; grid-row-end: span calc(var(--ph) + var(--tx) + var(--a) + var(--b) + var(--c) + var(--d)); }
 .wall > .sale { --a: var(--save); }
 .wall > .worded { --b: var(--word); }
 .wall > .sized { --c: var(--size); }
+.wall > .guided { --d: calc(var(--size) * .68); }
 @media (min-width: 345px) { .wall { --tx: 44; --save: 8; --word: 6; --size: 12; } }
 @media (min-width: 385px) { .wall { --tx: 39; --save: 7; --word: 5; --size: 11; } }
 @media (min-width: 405px) { .wall { --tx: 38; --save: 6; --word: 5; --size: 10; } }

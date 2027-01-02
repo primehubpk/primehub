@@ -8,6 +8,7 @@ import { useMine } from '@/lib/mine';
 import { forHer, similarTo } from '@/lib/pick';
 import type { Card } from '@/lib/types';
 import { Wall } from './ProductCard';
+import { useT } from './Lang';
 
 type Props = {
   /** The design the page is about: what is most like it comes first. */
@@ -23,6 +24,7 @@ const PAGE = 24;
 
 /** No page ends with a product: designs like it, then what suits her, then everything else. */
 export default function Endless({ like, without, withoutCategory, onlyAll = false }: Props) {
+  const t = useT();
   const [cards, setCards] = useState<Card[] | null>(() => (isReturning() ? cardsNow() : null));
   const [near, setNear] = useKept('near', false);
   const [shown, setShown] = useKept('more', PAGE);
@@ -68,13 +70,13 @@ export default function Endless({ like, without, withoutCategory, onlyAll = fals
 
   return (
     <div ref={place} className="wrap min-h-[40vh]">
-      {near && !parts && <p className="py-16 text-center text-muted">Aur design aa rahe hain...</p>}
+      {near && !parts && <p className="py-16 text-center text-muted">{t('Aur design aa rahe hain...')}</p>}
       {parts && (
         <>
-          <Part id="isi" title="Isi se milte julte" cards={parts.similar} />
-          <Part id="apke" title="Aap ke liye" cards={parts.her} />
-          <Part id="sab" title="Poori collection" cards={parts.rest.slice(0, shown)} />
-          {more && <div ref={end} className="py-8 text-center text-muted">Aur aa rahi hain...</div>}
+          <Part id="isi" title={t('Isi se milte julte')} cards={parts.similar} />
+          <Part id="apke" title={t('Aap ke liye')} cards={parts.her} />
+          <Part id="sab" title={t('Poori collection')} cards={parts.rest.slice(0, shown)} />
+          {more && <div ref={end} className="py-8 text-center text-muted">{t('Aur aa rahi hain...')}</div>}
         </>
       )}
     </div>

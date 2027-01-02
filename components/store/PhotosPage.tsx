@@ -12,6 +12,7 @@ import DesignNo from './DesignNo';
 import { SmallTag } from './DetailTag';
 import KindTags, { type Tag } from './KindTags';
 import Photo from './Photo';
+import { useT } from './Lang';
 
 type Track = { id: string; title: string; url: string };
 
@@ -19,6 +20,7 @@ const PAGE = 30;
 
 /** PrimeHub: nothing but the pictures of every design. A tap opens one large, with its variants, price and cart. */
 export default function PhotosPage({ first, tags, total }: { first: Card[]; tags: Tag[]; total: number }) {
+  const t = useT();
   const [tag, setTag] = useKept('kind', '');
   const [shown, setShown] = useKept('shown', PAGE);
   const [all, setAll] = useState<Card[] | null>(() => (isReturning() ? cardsNow() : null));
@@ -53,9 +55,9 @@ export default function PhotosPage({ first, tags, total }: { first: Card[]; tags
 
   return (
     <>
-      <h1 className="sr-only">PrimeHub: sab design ki photos</h1>
+      <h1 className="sr-only">{t('PrimeHub: sab design ki photos')}</h1>
       <div className="sticky top-[60px] z-20 bg-page py-2 md:top-[72px]">
-        <div className="mx-auto flex max-w-store items-center gap-2 pl-2 md:px-8">
+        <div className="mx-auto flex max-w-store items-center gap-2 ps-2 md:px-8">
           <KindTags tags={tags} value={tag} total={total} onChange={choose} keep="photo-kinds" className="flex-1" />
           <MusicButton />
         </div>
@@ -63,11 +65,11 @@ export default function PhotosPage({ first, tags, total }: { first: Card[]; tags
       <Grid cards={tag ? list.slice(0, Math.min(shown, own)) : list.slice(0, shown)} all={all} onOpen={open} />
       {tag && shown > own && own > 0 && (
         <>
-          <h2 className="wrap heading lined mb-5 mt-9">Baqi sab design</h2>
+          <h2 className="wrap heading lined mb-5 mt-9">{t('Baqi sab design')}</h2>
           <Grid cards={list.slice(own, shown)} all={all} onOpen={open} />
         </>
       )}
-      {more && <div ref={end} className="py-8 text-center text-muted">Aur aa rahi hain...</div>}
+      {more && <div ref={end} className="py-8 text-center text-muted">{t('Aur aa rahi hain...')}</div>}
     </>
   );
 }
@@ -79,6 +81,7 @@ const ROW = 3;
  * pictures of those, and designs like it in what is left of the line, so there is no gap.
  */
 function Grid({ cards, all, onOpen }: { cards: Card[]; all: Card[] | null; onOpen: (card: Card, photo?: string) => void }) {
+  const t = useT();
   const under = useMemo(() => new Map(cards.flatMap((card) => {
     const more = card.photos?.filter((photo) => photo.url !== card.photo) ?? [];
     if (!more.length) return [];
@@ -93,14 +96,14 @@ function Grid({ cards, all, onOpen }: { cards: Card[]; all: Card[] | null; onOpe
           return (
             <li key={card.id} style={{ '--ph': Math.round(40 / card.ratio), '--small': small?.rows ?? 0 } as React.CSSProperties}>
               <div className="relative">
-                <button type="button" onClick={() => onOpen(card)} aria-label={`Kholein: ${card.title}`} className="block w-full overflow-hidden rounded-[20px]"><Photo src={card.photo} alt="" ratio={card.ratio} eager={index < 4} /></button>
+                <button type="button" onClick={() => onOpen(card)} aria-label={`${t('Kholein')}: ${t.title(card.title)}`} className="block w-full overflow-hidden rounded-[20px]"><Photo src={card.photo} alt="" ratio={card.ratio} eager={index < 4} /></button>
                 <DesignNo id={card.id} />
                 <SmallTag card={card} />
               </div>
               {small && (
-                <ul aria-label={`Variants: ${card.title}`} className="mt-1.5 grid grid-cols-3 gap-1.5">
-                  {small.more.map((photo, nth) => <li key={photo.url}><button type="button" onClick={() => onOpen(card, photo.url)} aria-label={`Variant ${nth + 2}: ${card.title}`} className="block w-full overflow-hidden rounded-[12px] ring-[1.5px] ring-genda"><Photo src={photo.url} alt="" ratio={1} /></button></li>)}
-                  {small.like.map((item) => <li key={item.id}><button type="button" onClick={() => onOpen(item)} aria-label={`Milta julta: ${item.title}`} className="block w-full overflow-hidden rounded-[12px]"><Photo src={item.photo} alt="" ratio={1} /></button></li>)}
+                <ul aria-label={`${t('Variants')}: ${t.title(card.title)}`} className="mt-1.5 grid grid-cols-3 gap-1.5">
+                  {small.more.map((photo, nth) => <li key={photo.url}><button type="button" onClick={() => onOpen(card, photo.url)} aria-label={`${t('Variant {0}', nth + 2)}: ${t.title(card.title)}`} className="block w-full overflow-hidden rounded-[12px] ring-[1.5px] ring-genda"><Photo src={photo.url} alt="" ratio={1} /></button></li>)}
+                  {small.like.map((item) => <li key={item.id}><button type="button" onClick={() => onOpen(item)} aria-label={`${t('Milta julta')}: ${t.title(item.title)}`} className="block w-full overflow-hidden rounded-[12px]"><Photo src={item.photo} alt="" ratio={1} /></button></li>)}
                 </ul>
               )}
             </li>
@@ -113,6 +116,7 @@ function Grid({ cards, all, onOpen }: { cards: Card[]; all: Card[] | null; onOpe
 
 /** Songs and naats from the admin. Silent until the customer asks for them. */
 function MusicButton() {
+  const t = useT();
   const [tracks, setTracks] = useState<Track[]>([]);
   const [at, setAt] = useState(0);
   const [playing, setPlaying] = useState(false);
@@ -131,7 +135,7 @@ function MusicButton() {
   return (
     <>
       <audio ref={audio} src={tracks[at].url} preload="none" loop={tracks.length === 1} onEnded={() => setAt((at + 1) % tracks.length)} />
-      <button type="button" aria-pressed={playing} aria-label={playing ? 'Awaaz band karein' : `Awaaz chalayein: ${tracks[at].title}`} onClick={() => setPlaying(!playing)} className="mr-3 grid size-11 shrink-0 place-items-center rounded-full border border-ink/20 bg-white">
+      <button type="button" aria-pressed={playing} aria-label={playing ? t('Awaaz band karein') : `${t('Awaaz chalayein')}: ${tracks[at].title}`} onClick={() => setPlaying(!playing)} className="me-3 grid size-11 shrink-0 place-items-center rounded-full border border-ink/20 bg-white">
         {playing ? <Music2 size={20} aria-hidden="true" /> : <VolumeX size={20} aria-hidden="true" />}
       </button>
     </>

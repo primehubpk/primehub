@@ -1,0 +1,69 @@
+/**
+ * Three languages. The site is written in Roman Urdu; each of the other two has a list of words
+ * (en.ts, ur.ts) from the Roman line to its own. A line without a translation stays Roman, and the
+ * test in tests/lang.test.ts names it.
+ */
+export const LANGS = ['ro', 'en', 'ur'] as const;
+export type Lang = (typeof LANGS)[number];
+/** Read by the rewrites in next.config.js, so each language has ready-made pages under the same address. */
+export const LANG_COOKIE = 'lang';
+export const isLang = (value: string): value is Lang => (LANGS as readonly string[]).includes(value);
+
+/** `words`: whole lines. `names`: the single words product names are made of. */
+export type Book = { words: Record<string, string>; names: Record<string, string> };
+export type T = {
+  /** A line, with {0}, {1}... filled in. "1 bangle|{0} bangles" picks by the first number. */
+  (text: string, ...values: Array<string | number>): string;
+  /** A product's name. */
+  title: (title: string) => string;
+  lang: Lang;
+};
+
+const fill = (text: string, values: Array<string | number>) => {
+  const forms = text.split('|');
+  const form = forms.length > 1 && Number(values[0]) !== 1 ? forms[1] : forms[0];
+  return form.replace(/\{(\d)\}/g, (_, at) => String(values[Number(at)] ?? ''));
+};
+
+export function translator(lang: Lang, { words, names }: Book): T {
+  const comma = lang === 'ur' ? '، ' : ', ';
+  /** Is every word of this line in the list of single words? */
+  const spoken = (text: string) => lang === 'ur' && /[a-z]/i.test(text) && text.toLowerCase().split(/[^a-z0-9.'-]+/).every((word) => !word || !/[a-z]/.test(word) || names[word] !== undefined);
+  const say = (text: string, values: Array<string | number>): string => {
+    if (lang === 'ro' || !text) return fill(text, values);
+    if (words[text] !== undefined) return fill(words[text], values);
+    if (!values.length) {
+      // "20 darjan" and "12 darjan" are one line in the list: "{0} darjan".
+      const numbers: string[] = [];
+      const pattern = text.replace(/\d+(?:\.\d+)?/g, (number) => `{${numbers.push(number) - 1}}`);
+      if (numbers.length && words[pattern] !== undefined) return fill(words[pattern], numbers);
+      for (const [cut, glue] of [[' · ', ' · '], [': ', ': '], [', ', comma], [' + ', ' + '], [' & ', lang === 'ur' ? ' اور ' : ' & '], [' aur ', lang === 'ur' ? ' اور ' : ' and ']]) {
+        if (text.includes(cut) && (lang !== 'ur' || !spoken(text))) return text.split(cut).map((part) => { const said = say(part, []); return cut === ': ' && said === part ? title(part) : said; }).join(glue);
+      }
+      // Urdu and Roman Urdu put their words in the same order, so a line made of known words can be said word by word.
+      if (spoken(text)) return name(text).replace(/,/g, '،');
+    }
+    return fill(text, values);
+  };
+  /** "Ball-Bead" is two words of the list. */
+  function word(text: string): string {
+    const known = names[text.toLowerCase()];
+    return known ?? (text.includes('-') ? text.split('-').map((part) => names[part.toLowerCase()] ?? part).join(lang === 'ur' ? ' ' : '-') : text);
+  }
+  function name(text: string) {
+    const parts = text.split(/([^A-Za-z0-9.'-]+)/);
+    let out = '';
+    for (let at = 0; at < parts.length; at += 1) {
+      const pair = `${parts[at]}${parts[at + 1] ?? ''}${parts[at + 2] ?? ''}`.toLowerCase();
+      if (at + 2 < parts.length && names[pair] !== undefined) { out += names[pair]; at += 2; } else out += word(parts[at]);
+    }
+    return out.replace(/\s+/g, ' ').trim();
+  }
+  function title(text: string): string {
+    if (lang === 'ro' || !text) return text;
+    if (words[text] !== undefined) return words[text];
+    const [first, ...packs] = text.split(' — ');
+    return [name(first), ...packs.map((pack) => say(pack, []))].join(' — ');
+  }
+  return Object.assign((text: string, ...values: Array<string | number>) => say(text, values), { title, lang });
+}

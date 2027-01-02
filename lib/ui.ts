@@ -18,6 +18,10 @@ type UiState = {
   details: Card | null;
   /** The product a question is being written about. */
   asking: Card | null;
+  /** The question she tapped, already written in it. */
+  askWords: string;
+  /** The guide to the sizes. */
+  guide: boolean;
   /** What stands in the search box at the top; the shop page follows it. */
   query: string;
   added: Added | null;
@@ -30,12 +34,17 @@ export const useUi = create<UiState>()((set) => ({
   picked: [],
   details: null,
   asking: null,
+  askWords: '',
+  guide: false,
   query: '',
   added: null,
   photoSearch: false,
   setPhotoSearch: (photoSearch) => set({ photoSearch }),
   hideAdded: () => set({ added: null }),
 }));
+
+/** Opens the question sheet for a design. */
+export const askAbout = (card: Card, askWords = '') => useUi.setState({ asking: card, askWords });
 
 let boxes = 0;
 /** Opens a design: photo, name, price, sizes and cart button together, then its details and designs like it. */

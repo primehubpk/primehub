@@ -63,6 +63,30 @@ function packIn(text: string, rings: boolean): Pick<Facts, 'pack' | 'count'> | n
 /** The shop's own title, with the old import codes put into words. */
 const spoken = (title: string) => NAMES[title.toLowerCase().replace(/\s*jewellery collection\s*$/, '').trim()] ?? title.replace(/\s*jewellery collection\s*$/i, '');
 
+/**
+ * What the descriptions say in long English sentences ("Premium durable metal with chemical shine
+ * finish"), in the few plain words a buyer needs. Each line: what to look for, what to say.
+ */
+type Plain = Array<[RegExp, string]>;
+const MATERIALS: Plain = [
+  [/stainless|steel/i, 'Stainless steel'], [/\b(?:metal|alloy)\b/i, 'Metal'], [/jelly/i, 'Jelly kaanch'], [/\bglass\b/i, 'Kaanch'], [/acrylic/i, 'Acrylic'], [/plastic/i, 'Plastic'], [/thread/i, 'Dhaaga'], [/henna/i, 'Mehndi'], [/\bframe\b/i, 'Mazboot frame'],
+];
+const EXTRAS: Plain = [
+  [/water\s?proof/i, 'waterproof'], [/velvet/i, 'velvet'], [/glitter|shimmer|dots/i, 'glitter'], [/pearl|moti/i, 'moti'], [/mirror|kundan/i, 'sheesha'], [/stone|crystal|nag\b|studded/i, 'nag'], [/ghungroo/i, 'ghungroo'],
+];
+const USES: Plain = [
+  [/daily|every\s?day|casual/i, 'Rozana'], [/eid/i, 'Eid'], [/wedding|brid|barat|walima|engagement/i, 'Shadi'], [/mehe?ndi|dhol|mayun/i, 'Mehndi'], [/part(?:y|ies)|function|celebration|event|gathering/i, 'Party'],
+];
+const COLORS: Plain = [
+  [/multi|assort|variety|mix|spectrum|rich .*shades/i, 'Kai rang'], [/\bred\b/i, 'Laal'], [/maroon/i, 'Mehroon'], [/pink/i, 'Gulabi'], [/magenta/i, 'Magenta'], [/orange/i, 'Narangi'], [/peach/i, 'Peach'], [/yellow/i, 'Peela'], [/green|olive/i, 'Hara'], [/mint/i, 'Mint'], [/teal|turquoise|ferozi/i, 'Ferozi'], [/sky blue/i, 'Aasmani'], [/(?<!sky )\bblue\b/i, 'Neela'], [/purple/i, 'Jamni'], [/brown|copper/i, 'Brown'], [/black/i, 'Kala'], [/grey|pewter/i, 'Grey'], [/white|ivory|cream/i, 'Safaid'], [/rose gold/i, 'Rose gold'], [/(?<!rose )gold/i, 'Golden'], [/silver/i, 'Silver'],
+];
+const BOXES: Plain = [
+  [/velvet gift/i, 'Velvet gift box mein'], [/wooden/i, 'Lakri ke box mein'], [/door organizer/i, '2 darwazon wala box, lock ke sath'], [/cones/i, '6 cone'], [/\bbox\b(?! packaging)/i, 'Box mein'],
+];
+const say = (text: string, plain: Plain) => plain.filter(([look]) => look.test(text)).map(([, word]) => word);
+/** "Metal, waterproof, moti". Words nobody foresaw stay as they were written. */
+const madeOf = (text: string) => { const [first] = say(text, MATERIALS); return first ? [first, ...say(text, EXTRAS)].join(', ') : text; };
+
 const line = (description: string, name: string) => description.match(new RegExp(`^\\s*[•*-]?\\s*(?:${name})\\s*:\\s*(.+)$`, 'im'))?.[1].trim().replace(/\.$/, '') ?? '';
 /** Import codes that were saved as if they were sentences. */
 const isCode = (text: string) => /stocked for fast|\b26 2[24]\b|allsize|deal box$/i.test(text);
@@ -73,18 +97,18 @@ const POLITE = /^(?:delivered|securely?|safely|safe and|carefully|protective|pre
 export function factsOf(written: string, description: string): Facts {
   const title = spoken(written);
   const box = line(description, 'Box Packaging|Packaging');
+  const material = line(description, 'Material');
   const rings = RINGS.test(title) && !/storage|mehndi jewellery|necklace|earring/i.test(title);
   const fromTitle = packIn(title, rings), fromBox = packIn(box, rings);
   const both = fromTitle ?? fromBox;
   const facts: Facts = {
     pack: both?.pack ?? '',
     count: both?.count ?? '',
-    material: line(description, 'Material').replace(/\s+bangles?$/i, ''),
-    colors: line(description, 'Colors?'),
-    use: line(description, 'Occasions?').replace(/^(?:ideal|perfect|suitable) for\s+/i, ''),
-    box: isCode(box) || POLITE.test(box) || (fromBox && !/\bcone|organizer|multi-rod/i.test(box)) ? '' : box,
+    material: isCode(material) ? '' : madeOf(material),
+    colors: say(line(description, 'Colors?'), COLORS).join(', '),
+    use: say(line(description, 'Occasions?'), USES).join(', '),
+    box: isCode(box) || POLITE.test(box) || (fromBox && !/\bcone|organizer|multi-rod/i.test(box)) ? '' : say(box, BOXES)[0] ?? '',
   };
-  if (isCode(facts.material)) facts.material = '';
   return facts;
 }
 

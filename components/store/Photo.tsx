@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { backupPhotoUrl } from '@/lib/images';
+import { useT } from './Lang';
 
 type Props = {
   src: string;
@@ -13,6 +14,7 @@ type Props = {
 };
 
 export default function Photo({ src, alt, ratio = 1, eager = false, className = '' }: Props) {
+  const t = useT();
   const [state, setState] = useState<{ src: string; failed: boolean }>({ src, failed: false });
   // A new photo in the same place starts clean.
   const current = state.src === src || state.src === backupPhotoUrl(src) ? state : { src, failed: false };
@@ -20,7 +22,7 @@ export default function Photo({ src, alt, ratio = 1, eager = false, className = 
   if (!current.src || current.failed) {
     return (
       <span className={`grid w-full place-items-center bg-line/60 text-sm text-muted ${className}`} style={{ aspectRatio: ratio, '--ratio': ratio } as React.CSSProperties}>
-        Photo nahi khuli
+        {t('Photo nahi khuli')}
       </span>
     );
   }

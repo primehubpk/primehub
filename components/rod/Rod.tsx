@@ -14,6 +14,7 @@ import { rodOf, type RodItem, type RodShape } from '@/lib/rod';
 import { rupees } from '@/lib/text';
 import { addToCart } from '@/lib/ui';
 import { CORD, createScene, drop, type Pose, type Scene } from './scene';
+import { useT } from '@/components/store/Lang';
 
 const ROD_Y = 22;
 const MAX_LENS = 3;
@@ -49,6 +50,7 @@ type Props = { items: Array<RodItem & { shape: RodShape }>; tags: Tag[] };
  * At rest nothing is cut: every size is worked out from the room there is.
  */
 export default function Rod({ items: turning, tags }: Props) {
+  const t = useT();
   const [tag, setTag] = useState('khaas');
   const [hung, setHung] = useState<RodItem[]>(turning);
   const [state, setState] = useState<'ready' | 'loading' | 'failed'>('ready');
@@ -68,18 +70,18 @@ export default function Rod({ items: turning, tags }: Props) {
   const open = tags.find((item) => item.slug === tag);
   const chips = [{ slug: 'khaas', label: 'Khaas' }, { slug: 'all', label: 'See All' }, ...tags];
   return (
-    <section aria-label="Choorion ka rod">
-      <div ref={row} role="group" aria-label="Qism" className="no-bar flex gap-2 overflow-x-auto px-4 pb-3 pt-2.5 md:mx-auto md:max-w-store md:flex-wrap md:justify-center md:px-8">
+    <section aria-label={t('Choorion ka rod')}>
+      <div ref={row} role="group" aria-label={t('Qism')} className="no-bar flex gap-2 overflow-x-auto px-4 pb-3 pt-2.5 md:mx-auto md:max-w-store md:flex-wrap md:justify-center md:px-8">
         {chips.map((item) => (
-          <button key={item.slug} type="button" data-tag={item.slug} aria-pressed={item.slug === tag} onClick={() => void choose(item.slug)} className={`chip shrink-0 ${item.slug === tag ? 'border-ink bg-ink text-white' : 'border-ink/15 bg-white hover:border-ink'}`}>{item.label}</button>
+          <button key={item.slug} type="button" data-tag={item.slug} aria-pressed={item.slug === tag} onClick={() => void choose(item.slug)} className={`chip shrink-0 ${item.slug === tag ? 'border-ink bg-ink text-white' : 'border-ink/15 bg-white hover:border-ink'}`}>{t(item.label)}</button>
         ))}
       </div>
       <div className={`rod-stage relative isolate overflow-hidden transition-opacity ${state === 'loading' ? 'opacity-50' : ''}`}>
         <Stage key={hung[0]?.card.id + String(hung.length)} items={hung} turning={turning} />
-        {state === 'failed' && <p role="alert" className="pb-4 text-center font-semibold text-gulabi-dark">Internet ruk gaya. Tag dobara dabayein.</p>}
+        {state === 'failed' && <p role="alert" className="pb-4 text-center font-semibold text-gulabi-dark">{t('Internet ruk gaya. Tag dobara dabayein.')}</p>}
         {tag !== 'khaas' && state === 'ready' && (
           <p className="-mt-2 pb-6 text-center">
-            <Link href={tag === 'all' ? '/shop' : `/category/${tag}`} className="inline-flex min-h-[44px] items-center gap-2 font-bold text-mor underline underline-offset-4"><LayoutGrid size={18} aria-hidden="true" />{open ? `${open.label} ke sab ${open.count} design ek sath` : 'Sab design ek sath dekhein'}</Link>
+            <Link href={tag === 'all' ? '/shop' : `/category/${tag}`} className="inline-flex min-h-[44px] items-center gap-2 font-bold text-mor underline underline-offset-4"><LayoutGrid size={18} aria-hidden="true" />{open ? t('{0} ke sab {1} design ek sath', t(open.label), open.count) : t('Sab design ek sath dekhein')}</Link>
           </p>
         )}
       </div>
@@ -88,6 +90,7 @@ export default function Rod({ items: turning, tags }: Props) {
 }
 
 function Stage({ items, turning }: { items: RodItem[]; turning: Props['items'] }) {
+  const t = useT();
   const count = items.length;
   const stage = useRef<HTMLDivElement>(null);
   const photos = useRef(new Map<number, HTMLDivElement>());
@@ -355,7 +358,7 @@ function Stage({ items, turning }: { items: RodItem[]; turning: Props['items'] }
     if (hit && hit.slot !== now) go(hit.slot); else if (hit) zoom(true);
   };
 
-  if (!item) return <p className="py-20 text-center text-muted">Is qism mein abhi kuch nahi.</p>;
+  if (!item) return <p className="py-20 text-center text-muted">{t('Is qism mein abhi kuch nahi.')}</p>;
   const around = Array.from({ length: Math.min(13, count) }, (_, k) => slot - Math.floor(Math.min(13, count) / 2) + k).filter((at) => !items[wrap(at, count)].shape);
   const still = item.shape && (flat || !drawn) ? item.shape.art : '';
   return (
@@ -372,7 +375,7 @@ function Stage({ items, turning }: { items: RodItem[]; turning: Props['items'] }
           const { card } = items[wrap(at, count)];
           return (
             <div key={at} ref={(node) => { if (node) photos.current.set(at, node); else photos.current.delete(at); }} className="rod-photo" style={{ top: ROD_Y + CORD, visibility: 'hidden' }}>
-              <Photo src={card.photo} alt={at === slot ? card.title : ''} ratio={card.ratio} eager className="!h-full !bg-white" />
+              <Photo src={card.photo} alt={at === slot ? t.title(card.title) : ''} ratio={card.ratio} eager className="!h-full !bg-white" />
             </div>
           );
         })}
@@ -388,7 +391,7 @@ function Stage({ items, turning }: { items: RodItem[]; turning: Props['items'] }
               <span aria-hidden="true" className="mx-auto mb-2 block size-3 rounded-full bg-page shadow-inner" />
               <span className="block font-display text-[1.35rem] leading-none tabular-nums md:text-3xl">{rupees(item.card.price)}</span>
               {item.card.was > 0 && <s className="mt-1 block text-xs text-white/65 tabular-nums">{rupees(item.card.was)}</s>}
-              <span className="mt-2 block text-xs font-semibold underline underline-offset-4">Tafseel dekhein</span>
+              <span className="mt-2 block text-xs font-semibold underline underline-offset-4">{t('Tafseel dekhein')}</span>
             </span>
           </Link>
         )}
@@ -396,10 +399,10 @@ function Stage({ items, turning }: { items: RodItem[]; turning: Props['items'] }
           <div className="absolute bottom-1 right-3 z-10 flex flex-col overflow-hidden rounded-full border border-ink/15 bg-white/95 md:right-[max(8%,calc(50%-280px))]">
             {item.shape ? (
               <>
-                <button type="button" aria-label="Aur bara karein" disabled={lens >= MAX_LENS} onClick={() => magnify(lens + 0.7)} className="grid size-11 place-items-center disabled:opacity-30"><Plus size={20} aria-hidden="true" /></button>
-                <button type="button" aria-label="Chhota karein" disabled={lens <= 1} onClick={() => magnify(lens - 0.7)} className="grid size-11 place-items-center border-t border-line disabled:opacity-30"><Minus size={20} aria-hidden="true" /></button>
+                <button type="button" aria-label={t('Aur bara karein')} disabled={lens >= MAX_LENS} onClick={() => magnify(lens + 0.7)} className="grid size-11 place-items-center disabled:opacity-30"><Plus size={20} aria-hidden="true" /></button>
+                <button type="button" aria-label={t('Chhota karein')} disabled={lens <= 1} onClick={() => magnify(lens - 0.7)} className="grid size-11 place-items-center border-t border-line disabled:opacity-30"><Minus size={20} aria-hidden="true" /></button>
               </>
-            ) : <button type="button" aria-label="Photo bari karein" onClick={() => setViewing(true)} className="grid size-11 place-items-center"><Maximize2 size={18} aria-hidden="true" /></button>}
+            ) : <button type="button" aria-label={t('Photo bari karein')} onClick={() => setViewing(true)} className="grid size-11 place-items-center"><Maximize2 size={18} aria-hidden="true" /></button>}
           </div>
         )}
       </div>
@@ -413,6 +416,7 @@ function Stage({ items, turning }: { items: RodItem[]; turning: Props['items'] }
 const round = 'grid size-12 shrink-0 place-items-center rounded-full border border-ink/20 bg-white text-ink transition-colors hover:border-ink';
 
 function Details({ item, near, onNear, onNudge, place }: { item: RodItem; near: boolean; onNear: (open: boolean) => void; onNudge: (by: number) => void; place: string }) {
+  const t = useT();
   const { card, name } = item;
   const [option, setOption] = useChosen(card.options);
   const [missing, setMissing] = useState(false);
@@ -425,21 +429,21 @@ function Details({ item, near, onNear, onNudge, place }: { item: RodItem; near: 
         <div className="mx-auto mt-3 max-w-md text-left">
           {mustPick && <OptionPicker options={card.options} value={option} missing={missing} onChange={(next) => { setOption(next); setMissing(false); }} />}
           <div className="mt-3 flex items-center gap-2.5">
-            <button type="button" onClick={() => onNudge(-1)} aria-label="Pichli choori" className={round}><ChevronLeft size={22} aria-hidden="true" /></button>
-            <button type="button" onClick={() => (mustPick && !option ? setMissing(true) : addToCart(card, option))} className="btn-main flex-1"><ShoppingBag size={20} aria-hidden="true" /> Add to Cart</button>
-            <button type="button" onClick={() => onNudge(1)} aria-label="Agli choori" className={round}><ChevronRight size={22} aria-hidden="true" /></button>
+            <button type="button" onClick={() => onNudge(-1)} aria-label={t('Pichli choori')} className={round}><ChevronLeft size={22} aria-hidden="true" /></button>
+            <button type="button" onClick={() => (mustPick && !option ? setMissing(true) : addToCart(card, option))} className="btn-main flex-1"><ShoppingBag size={20} aria-hidden="true" /> {t('Add to Cart')}</button>
+            <button type="button" onClick={() => onNudge(1)} aria-label={t('Agli choori')} className={round}><ChevronRight size={22} aria-hidden="true" /></button>
           </div>
           <div className="mt-2 flex items-center justify-between gap-3 text-sm text-muted">
-            <button type="button" onClick={() => onNear(false)} className="inline-flex min-h-[44px] items-center gap-1.5 text-[.95rem] font-semibold text-ink"><ArrowLeft size={18} aria-hidden="true" />Wapas</button>
-            <span>{item.shape ? 'Ungli se ghumayein' : 'Photo dabayein, bari hogi'}</span>
+            <button type="button" onClick={() => onNear(false)} className="inline-flex min-h-[44px] items-center gap-1.5 text-[.95rem] font-semibold text-ink"><ArrowLeft size={18} aria-hidden="true" />{t('Wapas')}</button>
+            <span>{item.shape ? t('Ungli se ghumayein') : t('Photo dabayein, bari hogi')}</span>
             <span className="min-w-[70px] text-right tabular-nums">{place}</span>
           </div>
         </div>
       ) : (
         <div className="mt-3 flex items-center justify-center gap-3">
-          <button type="button" onClick={() => onNudge(-1)} aria-label="Pichli choori" className={round}><ChevronLeft size={22} aria-hidden="true" /></button>
-          <button type="button" onClick={() => onNear(true)} className="btn min-w-[170px] border border-ink bg-transparent hover:bg-ink hover:text-white">Qareeb se dekhein</button>
-          <button type="button" onClick={() => onNudge(1)} aria-label="Agli choori" className={round}><ChevronRight size={22} aria-hidden="true" /></button>
+          <button type="button" onClick={() => onNudge(-1)} aria-label={t('Pichli choori')} className={round}><ChevronLeft size={22} aria-hidden="true" /></button>
+          <button type="button" onClick={() => onNear(true)} className="btn min-w-[170px] border border-ink bg-transparent hover:bg-ink hover:text-white">{t('Qareeb se dekhein')}</button>
+          <button type="button" onClick={() => onNudge(1)} aria-label={t('Agli choori')} className={round}><ChevronRight size={22} aria-hidden="true" /></button>
         </div>
       )}
     </div>

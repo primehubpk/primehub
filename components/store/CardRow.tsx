@@ -22,7 +22,7 @@ export function CardRow({ cards: first, name, all, offers = true, children }: { 
   const tags = offers && first.every(hasTags);
   const onScroll = (event: React.UIEvent<HTMLUListElement>) => {
     const row = event.currentTarget;
-    if (!all || row.scrollLeft + row.clientWidth * 3 < row.scrollWidth) return;
+    if (!all || Math.abs(row.scrollLeft) + row.clientWidth * 3 < row.scrollWidth) return;
     if (!whole) void loadCards().then((list) => { setEvery(list); setShown((count) => count + MORE); }).catch(() => undefined);
     else if (shown < whole.length && cards.length >= shown) setShown(shown + MORE);
   };

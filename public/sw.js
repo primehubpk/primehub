@@ -1,7 +1,7 @@
 // PrimeHubMall PWA service worker.
 // Cache only static/app-shell assets. All navigations are network-first.
 // Never persist HTML, catalogs, prices, cart, checkout or account data.
-const VERSION = 'primehub-pwa-v9';
+const VERSION = 'primehub-pwa-v20';
 const SHELL_CACHE = `${VERSION}-shell`;
 const STATIC_CACHE = `${VERSION}-static`;
 const IMAGE_CACHE = `${VERSION}-images`;

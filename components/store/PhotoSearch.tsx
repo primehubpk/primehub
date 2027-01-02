@@ -11,6 +11,7 @@ import { learnNew, rank, readPhoto, ready, sameDesigns, warmUp } from '@/lib/vis
 import { Wall } from './ProductCard';
 import Sheet from './Sheet';
 import { useStoreInfo } from './StoreContext';
+import { useT } from './Lang';
 
 const SHOWN = 24;
 
@@ -18,6 +19,7 @@ type Result = { same: Card[]; similar: Card[] };
 type State = { step: 'start' | 'loading' | 'searching' | 'offline' | 'unreadable' } | { step: 'done'; result: Result };
 
 export default function PhotoSearch() {
+  const t = useT();
   const close = () => useUi.getState().setPhotoSearch(false);
   const { whatsapp } = useStoreInfo();
   const camera = useRef<HTMLInputElement>(null);
@@ -74,21 +76,21 @@ export default function PhotoSearch() {
   }[state.step];
 
   return (
-    <Sheet title="Photo se dhoondein" onClose={close} wide>
+    <Sheet title={t('Photo se dhoondein')} onClose={close} wide>
       <div className="grid grid-cols-2 gap-3">
-        <button type="button" className="btn-main px-3" onClick={() => camera.current?.click()}><Camera size={20} aria-hidden="true" /> Photo lein</button>
-        <button type="button" className="btn-line px-3" onClick={() => gallery.current?.click()}><Images size={20} aria-hidden="true" /> Gallery</button>
-        <input ref={camera} type="file" accept="image/*" capture="environment" hidden onChange={onFile} aria-label="Camera" />
-        <input ref={gallery} type="file" accept="image/*" hidden onChange={onFile} aria-label="Gallery" />
+        <button type="button" className="btn-main px-3" onClick={() => camera.current?.click()}><Camera size={20} aria-hidden="true" /> {t('Photo lein')}</button>
+        <button type="button" className="btn-line px-3" onClick={() => gallery.current?.click()}><Images size={20} aria-hidden="true" /> {t('Gallery')}</button>
+        <input ref={camera} type="file" accept="image/*" capture="environment" hidden onChange={onFile} aria-label={t('Camera')} />
+        <input ref={gallery} type="file" accept="image/*" hidden onChange={onFile} aria-label={t('Gallery')} />
       </div>
       <div className="mt-4 flex items-center gap-4">
         {/* eslint-disable-next-line @next/next/no-img-element -- the customer's own photo, only on this phone */}
-        {preview && <img src={preview} alt="Aap ki photo" className="max-h-32 max-w-[40%] rounded-lg" />}
-        <p role="status" className="text-muted">{status}</p>
+        {preview && <img src={preview} alt={t('Aap ki photo')} className="max-h-32 max-w-[40%] rounded-lg" />}
+        <p role="status" className="text-muted">{t(status)}</p>
       </div>
-      {result?.same.length ? <><h3 className="mb-3 mt-6 font-display text-2xl">Yehi design</h3><Wall cards={result.same} /></> : null}
-      {result?.similar.length ? <><h3 className="mb-3 mt-6 font-display text-2xl">{result.same.length ? 'Us se milti julti' : 'Sab se zyada milti julti'}</h3><Wall cards={result.similar} /></> : null}
-      {result && <a className="btn-line mt-6 w-full" href={whatsappLink(whatsapp, 'Assalam o Alaikum, mujhe is design ki choorian chahiye. Main photo bhej rahi hoon.')} target="_blank" rel="noopener noreferrer">Ye photo WhatsApp par bhejein</a>}
+      {result?.same.length ? <><h3 className="mb-3 mt-6 font-display text-2xl">{t('Yehi design')}</h3><Wall cards={result.same} /></> : null}
+      {result?.similar.length ? <><h3 className="mb-3 mt-6 font-display text-2xl">{result.same.length ? t('Us se milti julti') : t('Sab se zyada milti julti')}</h3><Wall cards={result.similar} /></> : null}
+      {result && <a className="btn-line mt-6 w-full" href={whatsappLink(whatsapp, t('Assalam o Alaikum, mujhe is design ki choorian chahiye. Main photo bhej rahi hoon.'))} target="_blank" rel="noopener noreferrer">{t('Ye photo WhatsApp par bhejein')}</a>}
     </Sheet>
   );
 }
