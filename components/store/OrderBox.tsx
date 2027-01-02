@@ -143,7 +143,7 @@ function Design({ card, from, size, way, onStep, onBox }: Props) {
       <div className="px-4 pt-2.5">
         <h2 className="font-display text-[1.55rem] leading-[1.05] [text-wrap:balance]">{t.title(plainName(card.title))}</h2>
         {line && <p className="mt-1 text-[.92rem] font-semibold text-muted">{line}</p>}
-        <div className="mt-2"><Price price={price * qty} was={card.was * qty} size="lg" unit={card.box && qty === 1 ? 'box' : undefined} /></div>
+        <div className="mt-2"><Price price={price * qty} was={card.was * qty} size="lg" unit={card.box && qty === 1 ? (card.box.half ? 'aadha packet' : 'box') : undefined} /></div>
         {(card.options.length > 1 || card.options[0]?.short) && (
           <div ref={picker} className="mt-2">
             <div className="mb-1 flex min-h-[40px] items-center justify-between gap-3"><h3 className="font-bold">{t(titleFor(card.options))}</h3><SizeLink sizes={card.sizes} className="min-h-[40px] text-[.9rem]" /></div>
@@ -155,7 +155,7 @@ function Design({ card, from, size, way, onStep, onBox }: Props) {
           <button type="button" onClick={() => void shareDesign(card)} className="inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap text-[.86rem] font-semibold text-mor"><Share2 size={17} aria-hidden="true" /> {t('Dost ko bhejein')}</button>
         </div>
         <Buy card={card} price={price * qty} onAdd={add} className="mt-2.5" />
-        {card.box && <BoxInside lines={card.box.inside} className="mt-4" />}
+        {card.box && <BoxInside box={card.box} className="mt-4" />}
       </div>
       <BoxChoices card={card} onPick={(next) => onBox(next)} />
       <section className="px-4 pt-4">

@@ -1,5 +1,5 @@
 import 'server-only';
-import { COPY_OF, dealPrices, isLive, isShown, toProduct } from './catalog';
+import { dealPrices, isLive, isShown, shownFor, toProduct } from './catalog';
 import { patch, readAll } from './db';
 import { PRICED_IDS, untilSaved } from './dealBoxes';
 import { numberOf } from './designNumbers';
@@ -35,11 +35,11 @@ const saveDeals = (main: Payload, items: Item[]) => saveSetting('main', { ...mai
 
 export async function findGaps(): Promise<Gaps> {
   const [rows, main] = await Promise.all([
-    readAll<Record<string, unknown> & { id: string }>('products', { select: `${CARD_COLUMNS},designNo:payload->designNo,priceChecked:payload->priceChecked` }, { service: true }),
+    readAll<Record<string, unknown> & { id: string }>('products', { select: `${CARD_COLUMNS},designNo:payload->designNo` }, { service: true }),
     mainSettings(),
   ]);
   const deals = dealPrices(main);
-  const shown = new Map(rows.filter((row) => isLive(row) && isShown(row) && !COPY_OF[row.id]).map((row) => [row.id, { row, product: toProduct(row, deals) }]));
+  const shown = new Map(rows.filter((row) => isLive(row) && isShown(row) && !shownFor(row.id)).map((row) => [row.id, { row, product: toProduct(row, deals) }]));
   const gap = (id: string): Gap => {
     const { row, product } = shown.get(id)!;
     return {
@@ -90,10 +90,15 @@ export async function savePrice(id: unknown, value: unknown) {
     await saveDeals(main, items.map((item) => (String(item.productId) === known ? { ...item, dealPrice: price } : item)));
     return write(known, checked);
   }
+  await writePrice(known, checked, price);
+}
+
+/** The price on the product itself and on each of its sizes. */
+async function writePrice(id: string, payload: Payload, price: number) {
   const before = Number(payload.price) || 0;
   const was = Number(payload.originalPrice) || 0;
-  await write(known, {
-    ...checked, price,
+  await write(id, {
+    ...payload, price,
     // No crossed-out price where there was none before.
     originalPrice: was > before ? Math.max(was, price) : price,
     variantMatrix: Array.isArray(payload.variantMatrix) ? payload.variantMatrix.map((row: Payload) => ({ ...row, price, salePrice: price })) : payload.variantMatrix,
@@ -102,15 +107,17 @@ export async function savePrice(id: unknown, value: unknown) {
 
 const boxesToSave = (main: Payload, rows: Array<Record<string, unknown> & { id: string }>) => {
   const deals = new Map(dealItems(main).map((item) => [String(item.productId), Number(item.dealPrice) || 0]));
-  return rows.filter((row) => PRICED_IDS.includes(row.id)).flatMap((row) => { const next = untilSaved(row.id, deals.get(row.id) ?? (Number(row.price) || 0)); return next ? [{ productId: row.id, dealPrice: next.price, referencePrice: next.was }] : []; });
+  return rows.filter((row) => PRICED_IDS.includes(row.id) && row.priceChecked !== true).flatMap((row) => { const next = untilSaved(row.id, deals.get(row.id) ?? (Number(row.price) || 0)); return next ? [{ productId: row.id, dealPrice: next.price, referencePrice: next.was }] : []; });
 };
 
 /** The deal box prices of 2 Jan 2027, which until now stand only in lib/dealBoxes.ts. */
 export async function saveBoxPrices() {
   const [main, rows] = await Promise.all([mainSettings(), loadProducts(PRICED_IDS)]);
-  const next = boxesToSave(main, rows.map(({ id, payload }) => ({ id, price: payload.price })));
+  const next = boxesToSave(main, rows.map(({ id, payload }) => ({ id, price: payload.price, priceChecked: payload.priceChecked })));
   if (!next.length) return 0;
-  const ids = new Map(next.map((item) => [item.productId, item]));
+  // One with nothing crossed out is no offer: its price goes on the product, not into the Mega Deals.
+  for (const item of next.filter((one) => !one.referencePrice)) await writePrice(item.productId, rows.find((row) => row.id === item.productId)!.payload, item.dealPrice);
+  const ids = new Map(next.filter((item) => item.referencePrice).map((item) => [item.productId, item]));
   const items = dealItems(main);
   const kept = items.map((item) => { const now = ids.get(String(item.productId)); ids.delete(String(item.productId)); return now ? { ...item, ...now } : item; });
   await saveDeals(main, [...kept, ...ids.values()]);

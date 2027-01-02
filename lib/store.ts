@@ -1,6 +1,6 @@
 import 'server-only';
 import { withLooks } from './alike';
-import { COPY_OF, dealPrices, isLive, isShown, toCard, toCategories, toProduct, toSettings } from './catalog';
+import { dealPrices, isLive, isShown, shownFor, TAKEN_OFF, toCard, toCategories, toProduct, toSettings } from './catalog';
 import { inList, read, readAll } from './db';
 import { kept, refreshKept } from './kept';
 import type { Card, Category, Product, Settings } from './types';
@@ -8,7 +8,7 @@ import type { Card, Category, Product, Settings } from './types';
 /** Only what a card needs. The description is read for its facts (pack, material, colours) and not sent on. */
 export const CARD_COLUMNS = [
   'id', 'title', 'name', 'category', 'price', 'originalPrice', 'stock', 'active', 'published', 'imageUrl', 'images',
-  'variantMatrix', 'isWholesale', 'categoryId', 'createdAt', 'bogoPreviewOnly', 'photoSizes', 'description', 'pack',
+  'variantMatrix', 'isWholesale', 'categoryId', 'createdAt', 'bogoPreviewOnly', 'photoSizes', 'description', 'pack', 'priceChecked',
 ].map((field) => (field === 'id' ? 'id' : `${field}:payload->${field}`)).join(',');
 
 type Row = Record<string, unknown> & { id: string };
@@ -38,7 +38,7 @@ export const getStore = kept(async (): Promise<Store> => {
   ]);
   const deals = dealPrices(docs.main ?? {});
   const cards = products
-    .filter((row) => isLive(row) && isShown(row) && !COPY_OF[row.id])
+    .filter((row) => isLive(row) && isShown(row) && !shownFor(row.id))
     .map((row) => withLooks(toCard(toProduct(row, deals))))
     .filter((card) => card.price > 0 && card.photo)
     .sort((a, b) => b.addedAt.localeCompare(a.addedAt));
@@ -49,7 +49,7 @@ export const getStore = kept(async (): Promise<Store> => {
     categories: toCategories(categories.map((row) => ({ ...row.payload, id: row.id })), cards),
     settings: toSettings(docs),
   };
-}, 'store-v6');
+}, 'store-v7');
 
 export const getProduct = kept(async (id: string): Promise<Product | null> => {
   const [rows, docs] = await Promise.all([
@@ -58,7 +58,7 @@ export const getProduct = kept(async (id: string): Promise<Product | null> => {
   ]);
   const row = rows[0] && { ...rows[0].payload, id: rows[0].id };
   return row && isLive(row) && isShown(row) ? withLooks(toProduct(row, dealPrices(docs.main ?? {}))) : null;
-}, 'product-v6');
+}, 'product-v7');
 
 export type ShopReview = { id: string; productId: string; name: string; rating: number; comment: string; photo: string };
 
@@ -86,7 +86,7 @@ export async function freshProducts(ids: string[]) {
   const products = new Map<string, Product>();
   for (const row of rows) {
     const full = { ...row.payload, id: row.id };
-    if (isLive(full) && isShown(full)) products.set(row.id, toProduct(full, deals));
+    if (isLive(full) && isShown(full) && !TAKEN_OFF[row.id]) products.set(row.id, toProduct(full, deals));
   }
   return { products, settings: toSettings(settings) };
 }

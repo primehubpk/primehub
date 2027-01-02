@@ -102,7 +102,7 @@ export default function ProductView({ product, card, like, before, after }: Prop
         <div className="order-1">
         <h1 className="font-display text-[1.75rem] leading-[1.1] md:text-[2.75rem]">{t.title(plainName(product.title))}</h1>
         {spec && <p className="mt-1.5 font-semibold text-muted">{spec}</p>}
-        <div className="mt-2.5"><Price price={price} was={product.was} size="lg" unit={product.box ? 'box' : undefined} /></div>
+        <div className="mt-2.5"><Price price={price} was={product.was} size="lg" unit={product.box && (product.box.half ? 'aadha packet' : 'box')} /></div>
         </div>
         <div className="order-3 min-w-0">
 
@@ -122,7 +122,7 @@ export default function ProductView({ product, card, like, before, after }: Prop
           </>
         )}
 
-        {card.box && <BoxInside lines={card.box.inside} className="mt-4" />}
+        {card.box && <BoxInside box={card.box} className="mt-4" />}
         <div className="-mx-4"><BoxChoices card={card} onPick={(next) => router.push(productPath(next.id))} /></div>
 
         <h2 className="mb-2.5 mt-6 font-display text-[1.7rem] leading-none">{t('Poori details')}</h2>

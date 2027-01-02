@@ -88,7 +88,7 @@ export function Large({ card, onClose, inline = false }: { card: Card; onClose: 
           {card.was > 0 && <s className="tabular-nums text-white/70"><span className="sr-only">{t('pehle')} </span>{rupees(card.was)}</s>}
           <Abroad rupees={price} className="text-sm text-white/80" />
         </p>
-        {card.box ? <BoxInside lines={card.box.inside} dark className="mt-2.5" /> : <ul className="mx-auto mt-2.5 w-fit max-w-full space-y-1 text-[.92rem] leading-snug">
+        {card.box ? <BoxInside box={card.box} dark className="mt-2.5" /> : <ul className="mx-auto mt-2.5 w-fit max-w-full space-y-1 text-[.92rem] leading-snug">
           {lines.map((line) => <li key={line} className="flex gap-2.5"><span aria-hidden="true" className="mt-[.42em] size-1.5 shrink-0 rounded-full bg-genda" />{line}</li>)}
         </ul>}
         {(card.options.length > 1 || card.options[0]?.short) && (

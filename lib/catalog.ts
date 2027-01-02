@@ -1,4 +1,4 @@
-import { boxOf, nameUntilSaved, untilSaved } from './dealBoxes';
+import { boxOf, nameUntilSaved, textUntilSaved, untilSaved } from './dealBoxes';
 import { photoUrl } from './images';
 import { photoRatio } from './photoRatios';
 import { factsOf, fullName, typedPack } from './details';
@@ -40,6 +40,26 @@ export const COPY_OF: Record<string, string> = {
   M1X9eFwnIkTFGM0chmxq: '6c0GORBO7guyhisg3CVV', // black stone bridal necklace
 };
 
+/**
+ * Taken off by Junaid on 2 Jan 2027: the same photo as another product at another price or under
+ * another name. The page leads to the one he kept, and an old cart can no longer order it.
+ */
+export const TAKEN_OFF: Record<string, string> = {
+  Drk9zpU2DWWFfXWcKYrY: 'X1QOfuf1f1ov6s3pvBNk', // PH-208, PH-15 stays
+  '0e48NO2aqrtMfpPXV3WT': 'jePpvwrmVf3gCHToljQK', // PH-3, PH-167 stays
+  mVkNKh2OawhAdQOciYtG: 'jePpvwrmVf3gCHToljQK', // PH-41, PH-167 stays
+  fdjFxM4miXaFL2vuTNaB: 'CCP6wolyukHoTOWmig3l', // PH-171, PH-9 stays
+  z9b49tuEZXc1ob0Wxbcy: '1CpVKUjz5Gmvpk5l0bE7', // PH-178, PH-7 stays
+  yBsNVxZiJK4sj4OIowc0: 'z2emHEFprYjXoxkgrbqp', // PH-166, PH-6 stays
+  '2gXLlPpCa7JKvRNeSPIi': 'knu1JcMxQ0htKeDAEsuf', // PH-165, PH-2 stays
+  eDVlWx7PtmJACVLCKROs: 'dDWcDSTwcXqLWRmG2tkN', // PH-243, PH-242 stays
+  SfRNo0SCdS55W1MyKqrb: 'dDWcDSTwcXqLWRmG2tkN', // PH-244, PH-242 stays
+  xsXuUCWCMeF3qxJiUN7I: 'RCk2KDqBJpNNNoGb5MZy', // PH-417, PH-303 stays
+  LaCB9PNND6TuKGMEmixL: 'HqpqSo9R5K5kgRFFgAN7', // PH-228, PH-211 stays
+};
+/** The product that is shown in place of this one, if any. */
+export const shownFor = (id: string): string | undefined => COPY_OF[id] ?? TAKEN_OFF[id];
+
 /** How long a product carries the NEW tag. */
 const NEW_DAYS = 45;
 
@@ -67,7 +87,8 @@ function photoShape(row: Row, url: string) {
 export function toProduct(row: Row, deals: DealPrices): Product {
   const id = String(row.id);
   const saved = deals.get(id);
-  const next = untilSaved(id, saved?.price ?? amount(row.price));
+  // A price he has looked at himself in the admin (the page "Baqi") is never changed here.
+  const next = row.priceChecked === true ? undefined : untilSaved(id, saved?.price ?? amount(row.price));
   const deal = next ?? saved;
   const base = deal?.price ?? amount(row.price);
   const was = deal ? deal.was : amount(row.originalPrice);
@@ -109,7 +130,9 @@ export function toProduct(row: Row, deals: DealPrices): Product {
   // What the owner typed in the admin stands above everything that was read off the old texts.
   const typed = typedPack(row.pack);
   if (typed) Object.assign(facts, typed);
-  const inside = box && (box.inside ?? (facts.pack ? [`${facts.pack} ${box.kind} bangles`, 'Kai rang'] : []));
+  const listed = box && (box.inside ?? (facts.pack ? [`${facts.pack} ${box.kind} bangles`, 'Kai rang'] : []));
+  const COUNT = /^\d+ (?:darjan|set)\b/;
+  const inside = typed && listed ? (COUNT.test(listed[0] ?? '') && !box?.half ? [listed[0].replace(COUNT, typed.pack), ...listed.slice(1)] : [typed.pack, ...(box?.half ? [] : listed)]) : listed ?? [];
   return {
     id,
     title: fullName(written, category, facts),
@@ -117,8 +140,8 @@ export function toProduct(row: Row, deals: DealPrices): Product {
     facts,
     price: base,
     was: was > base ? was : 0,
-    deal: Boolean(deal),
-    ...(box && { box: { kind: box.kind, name: box.name, inside: typed && inside ? [typed.pack, ...inside] : inside ?? [] } }),
+    deal: Boolean(saved ?? next?.was),
+    ...(box && { box: { kind: box.kind, name: box.name, inside, ...(box.half && !typed && { half: true }) } }),
     photo: photos[0]?.url ?? '',
     ratio: photos[0]?.ratio ?? 1,
     sizes: [...new Set(options.filter((option) => option.stock > 0 && option.short).map((option) => option.short))],
@@ -126,7 +149,7 @@ export function toProduct(row: Row, deals: DealPrices): Product {
     stock: options.length ? options.reduce((sum, option) => sum + Math.max(0, option.stock), 0) : row.stock === undefined || row.stock === null ? 99 : amount(row.stock),
     fresh: Date.now() - Date.parse(String(row.createdAt ?? '')) < NEW_DAYS * 86_400_000,
     addedAt: String(row.createdAt ?? ''),
-    description: cleanDescription(row.description),
+    description: cleanDescription(textUntilSaved(id, row.description)),
     photos,
   };
 }

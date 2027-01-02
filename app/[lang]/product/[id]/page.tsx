@@ -5,7 +5,7 @@ import Endless from '@/components/store/Endless';
 import { Wall } from '@/components/store/ProductCard';
 import ProductView from '@/components/store/ProductView';
 import Reviews from '@/components/store/Reviews';
-import { COPY_OF, inCategory, toCard } from '@/lib/catalog';
+import { inCategory, shownFor, toCard } from '@/lib/catalog';
 import { pageT } from '@/lib/lang/server';
 import { kindTags, liveOf, similarTo } from '@/lib/pick';
 import { SITE_URL } from '@/lib/site';
@@ -35,7 +35,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function ProductPage({ params }: Props) {
   const t = await pageT({ params });
-  const shown = COPY_OF[decodeURIComponent((await params).id).trim()];
+  const shown = shownFor(decodeURIComponent((await params).id).trim());
   if (shown) permanentRedirect(path(shown));
   const product = await load(params);
   if (!product) notFound();

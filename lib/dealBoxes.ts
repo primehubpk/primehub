@@ -11,12 +11,15 @@ type Box = {
   inside?: string[];
   /** How much is in it, where the saved title does not say it. */
   pack?: string;
+  /** Half of what the photo shows is sold as one, and the customer is told so. */
+  half?: boolean;
 };
 
 /** Ten rolls in ten colours, a darjan each (so Junaid counts them), and what lies beside them. */
 const ten = (name: string, bangles: string, beside: string, metal = true): Box => ({ name, pack: metal ? '10 darjan + metal bangles' : '10 darjan', inside: [`10 darjan ${bangles}`, '10 rang, har rang ki 1 darjan', `Sath mein: ${beside}`] });
-/** No count: the photo does not show it clearly, or he has not said it yet. */
-const mixed = (name: string, bangles: string, beside?: string): Box => ({ name, inside: [bangles, ...(beside ? [`Sath mein: ${beside}`] : [])] });
+/** As he counted them from the photo sheets: how many, of what, the colours or what is in a set, and what lies beside them. */
+const counted = (name: string, count: string, bangles: string, more: string, beside = '', plus = ''): Box => ({ name, pack: count + plus, inside: [`${count} ${bangles}`, more, ...(beside ? [`Sath mein: ${beside}`] : [])] });
+const METAL_TOO = ' + metal bangles', KAI_RANG = 'Kai rang';
 
 /**
  * A price and a name of the new design that the database does not have yet: it is shared with the
@@ -39,16 +42,16 @@ const GLASS: Record<string, Box> = {
   hduQ4h9JM8XkoLSn3i4A: ten('Silver Kangan', KANCH, '2 silver kangan, golden kangan aur rangeen moti bracelet'),
   IZZhqv1V5MLRjoO1z48T: ten('Plain aur Moti Kangan', 'plain kaanch ki bangles', '2 moti kangan, silver aur golden ghungroo kangan'),
   '2uhMKw4wPOqs9iSGxCsw': ten('Haath Phool', KANCH, 'haath phool, laal nag ka zewar aur golden bracelet', false),
-  snuIjJfa6dLY7VS8jc7j: mixed('Velvet 20 Rang', '20 rang ki velvet bangles', 'moti kangan, moti bangles, golden aur silver metal bangles'),
+  snuIjJfa6dLY7VS8jc7j: counted('Velvet 20 Rang', '20 darjan', VELVET, '20 rang, har rang ki 1 darjan', 'moti kangan, moti bangles, golden aur silver metal bangles'),
   '16CbiM9CdxtvhszzGYGu': { name: 'Slim aur Kashmiri', pack: '12 darjan + 16 kashmiri', inside: ['12 darjan slim bangles', '16 kashmiri bangles'] },
+  olyH0uP7w0c1OHqUCZvf: { name: 'Jelly aur Kashmiri', pack: '20 darjan + 8 kashmiri', inside: ['20 darjan jelly glass bangles', '8 kashmiri bangles', 'Kai rang'] },
   '5Zx0JhTAhX8MaCsn74lY': ten('Maroon Silver', KANCH, '2 moti kangan, golden aur silver kangan, silver, golden aur rangeen metal bangles'),
-  olyH0uP7w0c1OHqUCZvf: mixed('Golden Trim', 'Kai rang ki jelly glass bangles', 'golden aur silver ghungroo kangan'),
-  jxDm3Lm02JHoHKc6vXnb: mixed('Velvet Gift Box', 'Kai rang ki velvet bangles', 'moti kangan, moti bangles, silver aur golden metal bangles'),
-  Mb4RDaZVnYar3JWDVfII: mixed('Box aur Kangan', 'Kai rang ki velvet bangles', '2 silver kangan, 2 moti kangan, silver, golden aur moti wali metal bangles'),
-  AcGF5wJWc9NF8aN7OAGx: mixed('Gift Tray', '10 rang ki kaanch ki bangles', 'moti aur silver kangan, rangeen aur golden metal bangles'),
+  jxDm3Lm02JHoHKc6vXnb: counted('Velvet Gift Box', '20 darjan', VELVET, KAI_RANG, 'moti kangan, moti bangles, silver aur golden metal bangles'),
+  Mb4RDaZVnYar3JWDVfII: counted('Box aur Kangan', '20 darjan', VELVET, KAI_RANG, '2 silver kangan, 2 moti kangan, silver, golden aur moti wali metal bangles'),
+  AcGF5wJWc9NF8aN7OAGx: counted('Gift Tray', '20 darjan', KANCH, '10 rang, har rang ki 2 darjan', 'moti aur silver kangan, rangeen aur golden metal bangles', METAL_TOO),
   '4oTwMV7kOBlcU9lridAe': { name: 'Moti Gajra Box', pack: '9 set', inside: ['9 set, 9 rang', 'Har set mein kaanch ki bangles, moti bangles aur moti gajra kangan'] },
-  dyqlUy31c6NiuVMJRI1F: mixed('Jelly Moti', 'Kai rang ke kaanch ke set', 'har set mein moti bangles aur moti gajra kangan'),
-  kQ7ztQqiDnhfJURzZOww: mixed('Moti Accent', 'Kai rang ke kaanch ke set', 'har set mein moti bangles aur moti gajra kangan'),
+  dyqlUy31c6NiuVMJRI1F: { name: 'Jelly Moti', pack: '10 set', inside: ['10 set', 'Har set mein kaanch ki bangles, moti bangles aur moti gajra kangan'] },
+  kQ7ztQqiDnhfJURzZOww: { name: 'Moti Accent', pack: '10 set', inside: ['10 set jelly glass bangles', 'Har set mein moti bangles aur moti gajra kangan'] },
   YtvSg0ZwWaCWrtgAUPGN: { name: 'Velvet Gajra', pack: '10 set', inside: ['10 set, tokri mein', 'Har set mein kaanch ki bangles, moti bangles aur moti gajra kangan'] },
   nH4NgfzybnYUrB9ywB9g: ten('Glitter Box', 'glitter wali kaanch ki bangles', '2 moti kangan, moti bangles, golden, silver aur rangeen metal bangles'),
   VQMEVOnLLDjChzqDjH6g: ten('Rainbow Glitter', KANCH, 'golden, silver aur rangeen nag wali metal bangles'),
@@ -57,22 +60,22 @@ const GLASS: Record<string, Box> = {
   Nna8vYSwNrxUwR4HL2DO: ten('Velvet aur Kara', VELVET, '2 moti kangan, moti bangles, rangeen nag ke karay, silver aur golden metal bangles'),
   P1NFTpEeKoaO7kIGOY9A: ten('Rainbow Gift Box', VELVET, 'rangeen nag, silver aur golden metal bangles'),
 };
-const PLAIN = 'Kai rang ki metal bangles';
+const PLAIN = 'metal bangles';
 const METAL: Record<string, Box> = {
   AdwODGMZ8z89hgBqtFqU: { name: 'Waterproof Box', pack: '20 darjan', inside: ['20 darjan metal bangles', 'Har rang ke sath golden bangles'] },
-  '1CpVKUjz5Gmvpk5l0bE7': mixed('Matt Dhamaka', PLAIN, 'moti kangan, moti bangles, golden, silver aur rangeen bangles'),
-  fdjFxM4miXaFL2vuTNaB: mixed('Plain aur Kangan', PLAIN, 'golden, silver aur moti kangan, moti bangles, nag wale karay'),
-  z2emHEFprYjXoxkgrbqp: mixed('Matt aur Kangan', PLAIN, 'moti kangan, moti bangles, golden aur silver bangles'),
+  '1CpVKUjz5Gmvpk5l0bE7': counted('Matt Dhamaka', '18 darjan', PLAIN, KAI_RANG, 'moti kangan, moti bangles, golden, silver aur rangeen bangles', METAL_TOO),
+  CCP6wolyukHoTOWmig3l: counted('Dhamaka 24 Darjan', '24 darjan', PLAIN, KAI_RANG, 'golden, silver aur moti kangan, moti bangles, nag wale karay', METAL_TOO),
+  z2emHEFprYjXoxkgrbqp: counted('Matt aur Kangan', '12 darjan', PLAIN, KAI_RANG, 'moti kangan, moti bangles, golden aur silver bangles', METAL_TOO),
   Pmw2AVCrGdudzM23FPhO: { name: 'Pearl Style', pack: '20 set', inside: ['20 set', 'Har set mein metal aur moti wali bangles'] },
   rw6vhEsRS7n4339Dwi8N: { name: 'Pearl Gajra', inside: ['12 set', 'Har set mein metal bangles, golden karay aur moti gajra kangan'] },
   knu1JcMxQ0htKeDAEsuf: { name: 'Matt 12 Darjan' },
-  '5krozpL4XhVQQB7K58QY': mixed('Wooden Box', PLAIN, 'har rang ke sath moti aur silver bangles, aur lakri ka box'),
+  '5krozpL4XhVQQB7K58QY': counted('Wooden Box', '12 set', PLAIN, KAI_RANG, 'har rang ke sath moti aur silver bangles, aur lakri ka box'),
   t9Bm6NStBkJQF1kuUO6M: { name: 'Party Tokri', inside: ['12 set, tokri mein', 'Har set mein fancy bangles aur moti, golden ya silver kangan'] },
   TTlLGdwMZCqBQNIbG0Cq: { name: 'Golden Border', inside: ['20 darjan metal bangles', 'Har rang ke sath golden phool wale kangan'] },
-  ZL3PRhqpQJ1He2f6xWQ2: mixed('Waterproof Mix', PLAIN, 'moti aur golden kangan, moti bangles, golden, silver aur rangeen bangles'),
-  wVo5HvzSPQKRLF1mgElp: mixed('Plain Bundle', PLAIN, 'silver, moti aur golden kangan, moti bangles, wavy aur nag wale karay'),
-  pxNfka4P7hDVHt2iyZbk: mixed('Fancy aur Matt', PLAIN, 'moti gajra set, golden, silver aur nag wale sets'),
-  LcznXpvmVnwOEnvCLlhy: mixed('Plain Solid', PLAIN, 'moti bangles, golden, silver aur rangeen nag wali bangles'),
+  ZL3PRhqpQJ1He2f6xWQ2: counted('Waterproof Mix', '24 darjan', PLAIN, KAI_RANG, 'moti aur golden kangan, moti bangles, golden, silver aur rangeen bangles'),
+  wVo5HvzSPQKRLF1mgElp: counted('Plain Bundle', '18 darjan', PLAIN, KAI_RANG, 'silver, moti aur golden kangan, moti bangles, wavy aur nag wale karay', METAL_TOO),
+  pxNfka4P7hDVHt2iyZbk: counted('Fancy aur Matt', '18 darjan', PLAIN, KAI_RANG, 'moti gajra set, golden, silver aur nag wale sets', METAL_TOO),
+  LcznXpvmVnwOEnvCLlhy: counted('Plain Solid', '18 darjan', PLAIN, KAI_RANG, 'moti bangles, golden, silver aur rangeen nag wali bangles', METAL_TOO),
   VV0UWQyy5PeIgxPcFtlI: { name: 'Crystal 24 Darjan', inside: ['24 darjan metal bangles', 'Har rang ke sath golden bangles'] },
   O0tvKHvzjMUflFxu500A: { name: 'Fancy 24 Darjan', inside: ['24 darjan metal bangles', 'Har rang ke sath golden bangles'] },
   Xe9pbPmqPHOyFHkpoVhn: { name: 'Velvet 20 Darjan', inside: ['20 darjan velvet bangles', 'Kai rang'] },
@@ -82,8 +85,8 @@ const METAL: Record<string, Box> = {
   GRyGqBZZ21hmgaf5Ezis: { name: 'Matt Dot' },
   '8ChZ3HJOVZBr6Mu4o0AM': { name: 'Waterproof Dot' },
   leRPXCOyyoPuZYaM6aie: { name: 'Pearl Border', inside: ['9 set', 'Har set mein metal bangles aur kinare par moti bangles'] },
-  jePpvwrmVf3gCHToljQK: mixed('Rolls aur Kara', PLAIN, 'moti kangan, moti bangles, golden, silver aur rangeen karay'),
-  oFaJN9wq2OHJcK1hUajY: mixed('Gold Pearl', '12 rang ki dhaage wali bangles, golden kaam'),
+  jePpvwrmVf3gCHToljQK: counted('Rolls aur Kara', '12 set', PLAIN, KAI_RANG, 'moti kangan, moti bangles, golden, silver aur rangeen karay', METAL_TOO),
+  oFaJN9wq2OHJcK1hUajY: { name: 'Gold Pearl', pack: 'Aadha packet, 6 set, 6 darjan', half: true, inside: ['6 set, 6 darjan', 'Dhaage wali bangles, golden kaam', 'Photo mein poora packet hai, ye aadha packet hai'] },
 };
 
 const deal = (title: string, from = 1210): Until => ({ from, price: 2000, was: 3000, title: `${title} Glass Deal Box` });
@@ -110,6 +113,9 @@ const UNTIL: Record<string, Until> = {
   // The hidden copy of Moti Kangan aur Tops: an old cart or link must not get it at another price.
   yDZOmedwGnq3mvFZJcfn: deal('Moti Kangan aur Tops'),
   '16CbiM9CdxtvhszzGYGu': { from: 1210, price: 2000, was: 4000 },
+  // Given by him on 2 Jan with the counts: into the 2,000 deal, and half a packet for 1,500.
+  olyH0uP7w0c1OHqUCZvf: { from: 1210, price: 2000, was: 3000 },
+  oFaJN9wq2OHJcK1hUajY: { from: 1640, price: 1500, was: 0 },
   // Saved as glass, but its own description and photo say metal. The price stays.
   LcznXpvmVnwOEnvCLlhy: { from: 3300, price: 3300, was: 0, title: 'Colorful Solid Metal Bangles' },
 };
@@ -126,4 +132,6 @@ export function boxOf(id: string): (Box & { kind: BoxKind }) | undefined {
 /** The new design's price, as long as the product still has its old one. */
 export const untilSaved = (id: string, price: number) => (UNTIL[id]?.from === price && UNTIL[id].price !== price ? UNTIL[id] : undefined);
 export const nameUntilSaved = (id: string, name: string) => (OLD_NAMES[id] && OLD_NAMES[id].toLowerCase() === name.trim().toLowerCase() ? UNTIL[id]?.title : undefined);
+/** The saved text of this one still says 20 darjan; he counted 24, and so many are in its photo. */
+export const textUntilSaved = (id: string, text: unknown) => (id === 'CCP6wolyukHoTOWmig3l' ? String(text ?? '').replace('20 darjan', '24 darjan') : text);
 export const PRICED_IDS = Object.keys(UNTIL).filter((id) => UNTIL[id].price !== UNTIL[id].from);

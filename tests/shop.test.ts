@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { COPY_OF, dealPrices, isLive, isShown, toCategories, toProduct, toCard, toSettings } from '@/lib/catalog';
+import { COPY_OF, dealPrices, shownFor, TAKEN_OFF, isLive, isShown, toCategories, toProduct, toCard, toSettings } from '@/lib/catalog';
 import { hasColor } from '@/lib/colors';
 import { deliveryFor } from '@/lib/delivery';
 import { firstOption, noteFor } from '@/lib/options';
@@ -124,13 +124,28 @@ test('a deal box has the new price only while the saved one is still the old one
   assert.match(slim.title, /12 darjan \+ 16 kashmiri$/);
 });
 
+test('the counts and prices he gave on 2 Jan show, and a later word of his in the admin wins', () => {
+  const made = (id: string, more: object, deals = new Map()) => toProduct({ ...row, id, title: 'Metal Bangles', ...more }, deals);
+  const nine = made('CCP6wolyukHoTOWmig3l', { price: 4950, description: 'Dhamaka 20 darjan bangles metal' });
+  assert.deepEqual([nine.facts.pack, nine.box?.kind, nine.box?.inside[0], nine.price], ['24 darjan + metal bangles', 'metal', '24 darjan metal bangles', 4950]);
+  assert.match(nine.description, /24 darjan/);
+  const half = made('oFaJN9wq2OHJcK1hUajY', { price: 1640 });
+  assert.deepEqual([half.price, half.was, half.deal, half.box?.half], [1500, 0, false, true]);
+  assert.match(half.title, /Aadha packet, 6 set, 6 darjan$/);
+  const typed = made('oFaJN9wq2OHJcK1hUajY', { price: 1640, priceChecked: true, pack: '12 set' });
+  assert.deepEqual([typed.price, typed.facts.pack, typed.box?.inside, typed.box?.half], [1640, '12 set', ['12 set'], undefined]);
+  const jelly = 'olyH0uP7w0c1OHqUCZvf', deal = new Map([[jelly, { price: 1210, was: 1999 }]]);
+  assert.deepEqual([made(jelly, { price: 1210 }, deal).price, made(jelly, { price: 1210 }, deal).was], [2000, 3000]);
+  assert.equal(made(jelly, { pack: '18 darjan' }, deal).box?.inside[0], '18 darjan jelly glass bangles');
+});
+
 test('glass and metal boxes never stand in one row, and a copy leads to a product that is no copy', () => {
   const card = (id: string, kind: 'glass' | 'metal') => ({ ...toCard(product), id, box: { kind, name: id, inside: [] } });
   const all = [card('a', 'metal'), card('b', 'glass'), card('c', 'metal')];
   assert.deepEqual(similarTo(all, all[0], 9).map((item) => item.box?.kind).filter((kind) => kind === 'glass'), []);
   assert.deepEqual(boxesOf(all, 'metal').map((item) => item.id), ['a', 'c']);
   assert.deepEqual(boxesOf(all, 'glass').map((item) => item.id), ['b']);
-  assert.ok(Object.values(COPY_OF).every((id) => !COPY_OF[id]));
+  assert.ok([...Object.values(COPY_OF), ...Object.values(TAKEN_OFF)].every((id) => !shownFor(id)));
 });
 
 test('For You follows the searches first', () => {
