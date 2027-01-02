@@ -181,3 +181,16 @@ test('PH-211 also comes in 2.8 until its sizes are saved in the admin', () => {
   assert.deepEqual([now.options[3].price, now.options[3].stock, now.options[3].size], [1320, 60, '2.8 - Large (Dhai size / Healthy hand)']);
   assert.deepEqual(made({ sizesChecked: true }).sizes, ['2.2', '2.4', '2.6']);
 });
+
+test('a deal box added in the admin stands with the boxes, by its name alone', () => {
+  const made = (title: string, category: string, description = '') => toProduct({ ...row, id: 'ph-new', title, category, price: 1300, originalPrice: 1300, description }, new Map());
+  const text = 'Velvet glass bangles.\n\nMaterial: Glass, velvet\nBox mein: 20 darjan velvet kaanch ki bangles | 10 rang, har rang ki 2 darjan';
+  const box = made('Velvet 10 Rang Glass Deal Box — 20 Dozen', 'Glass bangles', text);
+  assert.deepEqual([box.box?.kind, box.box?.name, box.title, box.was], ['glass', 'Velvet 10 Rang', 'Velvet 10 Rang Glass Deal Box — 20 darjan', 0]);
+  assert.deepEqual(box.box?.inside, ['20 darjan velvet kaanch ki bangles', '10 rang, har rang ki 2 darjan']);
+  assert.doesNotMatch(box.description, /Box mein/);
+  const old = toCard(made('x', 'Glass bangles')), first = { ...toCard(box), id: 'ph-new' };
+  assert.deepEqual(boxesOf([{ ...old, id: 'vsc4IbWRrDO1kz2IGygZ', box: { kind: 'glass', name: 'Golden Silver', inside: [] } }, first], 'glass').map((item) => item.id), ['ph-new', 'vsc4IbWRrDO1kz2IGygZ']);
+  assert.equal(made('Kids Glass Deal Box', 'Kids Deal Box').box, undefined);
+  assert.equal(made('Wavy Glass Bangles', 'Glass bangles').box, undefined);
+});

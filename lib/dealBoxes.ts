@@ -121,13 +121,27 @@ const UNTIL: Record<string, Until> = {
 };
 
 const ORDER = new Map([...Object.keys(GLASS), ...Object.keys(METAL)].map((id, index) => [id, index]));
-export const boxOrder = (id: string) => ORDER.get(id) ?? ORDER.size;
+/** One that was added in the admin later stands before these, because it is new. */
+export const boxOrder = (id: string) => ORDER.get(id) ?? -1;
 
 export function boxOf(id: string): (Box & { kind: BoxKind }) | undefined {
   if (GLASS[id]) return { ...GLASS[id], kind: 'glass' };
   if (METAL[id]) return { ...METAL[id], kind: 'metal' };
   return undefined;
 }
+
+const MADE = /^(.{2,40}?) (Glass|Metal) Deal Box\b/i, INSIDE = /^\s*Box mein:(.+)$/im;
+/**
+ * A deal box added in the admin: a glass or metal bangle whose name reads "Velvet 10 Rang Glass Deal
+ * Box — 20 Dozen". What is in it stands in its text on a line "Box mein: one thing | the next".
+ */
+export function boxNamed(title: string, category: string, text: string): (Box & { kind: BoxKind }) | undefined {
+  const found = MADE.exec(title);
+  if (!found || !/^(?:glass bangles|metal bangles|ph metal deals)$/i.test(category)) return undefined;
+  const inside = INSIDE.exec(text)?.[1].split('|').map((line) => line.trim()).filter(Boolean);
+  return { name: found[1], kind: found[2].toLowerCase() as BoxKind, ...(inside?.length && { inside }) };
+}
+export const withoutInside = (text: unknown) => String(text ?? '').replace(INSIDE, '');
 
 /** The new design's price, as long as the product still has its old one. */
 export const untilSaved = (id: string, price: number) => (UNTIL[id]?.from === price && UNTIL[id].price !== price ? UNTIL[id] : undefined);

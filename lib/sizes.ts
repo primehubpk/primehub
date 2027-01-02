@@ -53,7 +53,12 @@ export function sizeOrder(short: string) {
 /** "Size 2.2 se 2.8", or the one size there is. */
 export const isBangleSize = (short: string) => short in KNOWN;
 
-export const sizeSpan = (sizes: string[]) => (!sizes.length ? '' : sizes.length === 1 ? (/^[\d.]+$/.test(sizes[0]) ? `Size ${sizes[0]}` : sizes[0]) : `Size ${sizes[0]} se ${sizes[sizes.length - 1]}`);
+const span = (sizes: string[]) => (!sizes.length ? '' : sizes.length === 1 ? (/^[\d.]+$/.test(sizes[0]) ? `Size ${sizes[0]}` : sizes[0]) : `Size ${sizes[0]} se ${sizes[sizes.length - 1]}`);
+/** A box in kids and in ladies sizes says both: "Size 2.2 se 2.8, bachi 8 se 12". */
+export function sizeSpan(sizes: string[]) {
+  const kids = sizes.filter((size) => KIDS_SIZES.includes(size)), rest = sizes.filter((size) => !KIDS_SIZES.includes(size));
+  return kids.length && rest.length ? `${span(rest)}, ${span(kids).replace('Size', 'bachi')}` : span(sizes);
+}
 
 /** Full labels the shop has always stored for each size; new products use the same words. */
 export const SIZE_LABELS: Record<string, string> = {

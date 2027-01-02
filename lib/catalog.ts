@@ -1,4 +1,4 @@
-import { boxOf, nameUntilSaved, textUntilSaved, untilSaved } from './dealBoxes';
+import { boxNamed, boxOf, nameUntilSaved, textUntilSaved, untilSaved, withoutInside } from './dealBoxes';
 import { KANGAN_COVER, KANGAN_SET, KANGAN_SLUG, familyOf, placeOf } from './families';
 import { photoUrl } from './images';
 import { photoRatio } from './photoRatios';
@@ -138,7 +138,7 @@ export function toProduct(row: Row, deals: DealPrices): Product {
   const written = nameUntilSaved(id, String(row.title || row.name || '')) ?? cleanTitle(row.title || row.name);
   const category = placeOf({ id, category: row.category, placed: row.placed });
   const facts = factsOf(written, String(row.description ?? ''));
-  const box = boxOf(id);
+  const box = boxOf(id) ?? boxNamed(written, category, String(row.description ?? ''));
   if (box?.pack) Object.assign(facts, { pack: box.pack, count: '' });
   // What the owner typed in the admin stands above everything that was read off the old texts.
   const typed = typedPack(row.pack);
@@ -165,7 +165,7 @@ export function toProduct(row: Row, deals: DealPrices): Product {
     stock: options.length ? options.reduce((sum, option) => sum + Math.max(0, option.stock), 0) : row.stock === undefined || row.stock === null ? 99 : amount(row.stock),
     fresh: Date.now() - Date.parse(String(row.createdAt ?? '')) < NEW_DAYS * 86_400_000,
     addedAt: String(row.createdAt ?? ''),
-    description: cleanDescription(textUntilSaved(id, row.description)),
+    description: cleanDescription(withoutInside(textUntilSaved(id, row.description))),
     photos,
   };
 }
