@@ -1,23 +1,43 @@
 import 'server-only';
 import { PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import sharp from 'sharp';
+import { FormError } from './products';
 
-const PUBLIC = (process.env.R2_PUBLIC_BASE_URL || 'https://images.primehubmall.com').replace(/\/+$/, '');
+/**
+ * Where the photos of this shop are. On Vercel these stand above its settings: some of August still
+ * name another account or bucket. An account's number is no secret; the two keys are, and only they
+ * come from the settings. R2_ENDPOINT and the rest are for a test copy on a computer.
+ */
+const ACCOUNT = '3d138c55497668187a40717efcdb0677';
+const test = (name: string) => (process.env.VERCEL ? undefined : process.env[name]?.trim());
+const PUBLIC = (test('R2_PUBLIC_BASE_URL') || 'https://images.primehubmall.com').replace(/\/+$/, '');
+const BUCKET = test('R2_BUCKET_NAME') || 'primehub';
 const MAX_PHOTO = 100_000;
 
-function env(name: string) {
+function key(name: string) {
   const value = process.env[name]?.trim();
-  if (!value) throw new Error(`${name} is not configured.`);
+  if (!value) throw new FormError(`Vercel mein ${name} nahi laga. Wahan laga kar site dobara chalayein (Redeploy).`);
   return value;
 }
 
 const client = () => new S3Client({
   region: 'auto',
-  endpoint: process.env.R2_ENDPOINT || `https://${process.env.CLOUDFLARE_ACCOUNT_ID?.trim() || env('R2_ACCOUNT_ID')}.r2.cloudflarestorage.com`,
-  forcePathStyle: Boolean(process.env.R2_ENDPOINT),
-  credentials: { accessKeyId: env('R2_ACCESS_KEY_ID'), secretAccessKey: env('R2_SECRET_ACCESS_KEY') },
+  endpoint: test('R2_ENDPOINT') || `https://${ACCOUNT}.r2.cloudflarestorage.com`,
+  forcePathStyle: Boolean(test('R2_ENDPOINT')),
+  credentials: { accessKeyId: key('R2_ACCESS_KEY_ID'), secretAccessKey: key('R2_SECRET_ACCESS_KEY') },
 });
-const bucket = () => process.env.R2_BUCKET_NAME?.trim() || 'primehub';
+
+/** What Cloudflare said no to, in words the owner can act on. Never a key or any other value. */
+function whyNot(error: unknown) {
+  const { name = '', $metadata } = error as { name?: string; $metadata?: { httpStatusCode?: number } };
+  const status = $metadata?.httpStatusCode;
+  const say = (text: string) => new FormError(`Photo Cloudflare mein nahi gayi: ${text}`);
+  if (name === 'SignatureDoesNotMatch') return say('R2_SECRET_ACCESS_KEY ghalat hai. Nayi secret key dobara lagayein.');
+  if (name === 'NoSuchBucket') return say(`"${BUCKET}" naam ka bucket nahi mila.`);
+  if (name === 'AccessDenied' || status === 403) return say(`is key ko "${BUCKET}" bucket mein likhne ki ijazat nahi. Token "Object Read & Write" wala banayein.`);
+  if (name === 'InvalidAccessKeyId' || name === 'Unauthorized' || name === 'InvalidArgument' || status === 401 || status === 400) return say('R2_ACCESS_KEY_ID nahi mani gayi. Nayi Access Key ID dobara lagayein.');
+  return say('Cloudflare se jawab nahi aaya. Thori der baad dobara karein.');
+}
 
 const safeName = (name: string) => name.replace(/\.[^.]+$/, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'photo';
 
@@ -33,7 +53,11 @@ export async function shrinkPhoto(source: Buffer) {
 }
 
 export async function store(folder: 'products' | 'player-music', name: string, ext: string, body: Buffer, type: string) {
-  const key = `${folder}/${Date.now()}-${safeName(name)}.${ext}`;
-  await client().send(new PutObjectCommand({ Bucket: bucket(), Key: key, Body: body, ContentType: type, CacheControl: 'public, max-age=31536000, immutable' }));
-  return { key, url: `${PUBLIC}/${key}` };
+  const path = `${folder}/${Date.now()}-${safeName(name)}.${ext}`;
+  const r2 = client();
+  await r2.send(new PutObjectCommand({ Bucket: BUCKET, Key: path, Body: body, ContentType: type, CacheControl: 'public, max-age=31536000, immutable' })).catch((error: unknown) => {
+    console.error('[r2]', (error as Error).name);
+    throw whyNot(error);
+  });
+  return { key: path, url: `${PUBLIC}/${path}` };
 }

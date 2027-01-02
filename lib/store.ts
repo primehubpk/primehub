@@ -8,7 +8,7 @@ import type { Card, Category, Product, Settings } from './types';
 /** Only what a card needs. The description is read for its facts (pack, material, colours) and not sent on. */
 export const CARD_COLUMNS = [
   'id', 'title', 'name', 'category', 'price', 'originalPrice', 'stock', 'active', 'published', 'imageUrl', 'images',
-  'variantMatrix', 'isWholesale', 'categoryId', 'createdAt', 'bogoPreviewOnly', 'photoSizes', 'description', 'pack', 'priceChecked',
+  'variantMatrix', 'isWholesale', 'categoryId', 'createdAt', 'bogoPreviewOnly', 'photoSizes', 'description', 'pack', 'priceChecked', 'sizesChecked', 'placed',
 ].map((field) => (field === 'id' ? 'id' : `${field}:payload->${field}`)).join(',');
 
 type Row = Record<string, unknown> & { id: string };
@@ -49,7 +49,7 @@ export const getStore = kept(async (): Promise<Store> => {
     categories: toCategories(categories.map((row) => ({ ...row.payload, id: row.id })), cards),
     settings: toSettings(docs),
   };
-}, 'store-v7');
+}, 'store-v8');
 
 export const getProduct = kept(async (id: string): Promise<Product | null> => {
   const [rows, docs] = await Promise.all([
@@ -58,7 +58,7 @@ export const getProduct = kept(async (id: string): Promise<Product | null> => {
   ]);
   const row = rows[0] && { ...rows[0].payload, id: rows[0].id };
   return row && isLive(row) && isShown(row) ? withLooks(toProduct(row, dealPrices(docs.main ?? {}))) : null;
-}, 'product-v7');
+}, 'product-v8');
 
 export type ShopReview = { id: string; productId: string; name: string; rating: number; comment: string; photo: string };
 

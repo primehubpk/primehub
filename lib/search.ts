@@ -64,6 +64,8 @@ export function searchCards(cards: Card[], query: string) {
       else if (card.sizes.includes(word)) score += 1;
       else { all = false; break; }
     }
+    // The name of a kind typed in full ("kangan set") brings that kind first.
+    if (all && words.length > 1 && words.every((word) => category.includes(word))) score += 2 * words.length;
     if (all) found.push({ card, score });
   }
   return found.sort((a, b) => b.score - a.score).map((item) => item.card);

@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { admin } from '@/lib/adminRoute';
 import { readAll, remove, upsert } from '@/lib/db';
+import { placeOf } from '@/lib/families';
 import { deleteProducts, FormError, moveProducts, productsInCategory, type Stored } from '@/lib/products';
 import { refreshStore } from '@/lib/store';
 import { slugify } from '@/lib/text';
@@ -22,7 +23,8 @@ async function save(id: string, payload: Stored['payload']) {
 }
 
 export const GET = admin(async () => {
-  const [rows, products] = await Promise.all([load(), readAll<{ id: string; category: string | null }>('products', { select: 'id,category:payload->>category' }, { service: true })]);
+  const [rows, saved] = await Promise.all([load(), readAll<{ id: string; category: string | null; placed: boolean | null }>('products', { select: 'id,category:payload->>category,placed:payload->placed' }, { service: true })]);
+  const products = saved.map((row) => ({ id: row.id, category: placeOf(row) }));
   const counts = new Map<string, number>();
   for (const product of products) counts.set(slugify(product.category ?? ''), (counts.get(slugify(product.category ?? '')) ?? 0) + 1);
   const known = new Set(rows.map((row) => slugify(titleOf(row))));

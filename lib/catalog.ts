@@ -1,8 +1,9 @@
 import { boxOf, nameUntilSaved, textUntilSaved, untilSaved } from './dealBoxes';
+import { KANGAN_COVER, KANGAN_SET, KANGAN_SLUG, familyOf, placeOf } from './families';
 import { photoUrl } from './images';
 import { photoRatio } from './photoRatios';
 import { factsOf, fullName, typedPack } from './details';
-import { sizeInfo, sizeOrder } from './sizes';
+import { SIZE_LABELS, sizeInfo, sizeOrder } from './sizes';
 import { cleanDescription, cleanTitle, slugify } from './text';
 import type { Card, Category, Option, Photo, Product, Settings } from './types';
 import { DELIVERY_CHARGE, FREE_DELIVERY_FROM } from './delivery';
@@ -60,6 +61,18 @@ export const TAKEN_OFF: Record<string, string> = {
 /** The product that is shown in place of this one, if any. */
 export const shownFor = (id: string): string | undefined => COPY_OF[id] ?? TAKEN_OFF[id];
 
+/**
+ * A size he says it comes in that its row does not have yet (PH-211, 2 Jan 2027). Once the product
+ * is saved in the admin, the sizes ticked there are the sizes.
+ */
+const SIZE_TOO: Record<string, string> = { HqpqSo9R5K5kgRFFgAN7: '2.8' };
+export function sizeRows(row: Row): Row[] {
+  const rows: Row[] = Array.isArray(row.variantMatrix) ? row.variantMatrix : [];
+  const more = SIZE_TOO[String(row.id)];
+  if (!more || !rows.length || row.sizesChecked === true || rows.some((variant) => sizeInfo(String(variant?.size ?? '')).short === more)) return rows;
+  return [...rows, { ...rows[0], size: SIZE_LABELS[more], label: `${rows[0].color} / ${SIZE_LABELS[more]}` }];
+}
+
 /** How long a product carries the NEW tag. */
 const NEW_DAYS = 45;
 
@@ -95,7 +108,7 @@ export function toProduct(row: Row, deals: DealPrices): Product {
 
   const seen = new Set<string>();
   const options: Option[] = [];
-  for (const variant of Array.isArray(row.variantMatrix) ? row.variantMatrix : []) {
+  for (const variant of sizeRows(row)) {
     if (variant?.active === false || variant?.hidden === true) continue;
     const color = String(variant?.color ?? '').trim();
     const size = String(variant?.size ?? '').trim();
@@ -123,7 +136,7 @@ export function toProduct(row: Row, deals: DealPrices): Product {
   const photos: Photo[] = [...urls].map((url) => ({ url, ratio: photoShape(row, url) }));
 
   const written = nameUntilSaved(id, String(row.title || row.name || '')) ?? cleanTitle(row.title || row.name);
-  const category = String(row.category ?? '').trim();
+  const category = placeOf({ id, category: row.category, placed: row.placed });
   const facts = factsOf(written, String(row.description ?? ''));
   const box = boxOf(id);
   if (box?.pack) Object.assign(facts, { pack: box.pack, count: '' });
@@ -133,15 +146,18 @@ export function toProduct(row: Row, deals: DealPrices): Product {
   const listed = box && (box.inside ?? (facts.pack ? [`${facts.pack} ${box.kind} bangles`, 'Kai rang'] : []));
   const COUNT = /^\d+ (?:darjan|set)\b/;
   const inside = typed && listed ? (COUNT.test(listed[0] ?? '') && !box?.half ? [listed[0].replace(COUNT, typed.pack), ...listed.slice(1)] : [typed.pack, ...(box?.half ? [] : listed)]) : listed ?? [];
+  const title = fullName(written, category, facts);
+  const family = box ? undefined : familyOf(id, category, title);
   return {
     id,
-    title: fullName(written, category, facts),
+    title,
     category,
     facts,
     price: base,
     was: was > base ? was : 0,
     deal: Boolean(saved ?? next?.was),
     ...(box && { box: { kind: box.kind, name: box.name, inside, ...(box.half && !typed && { half: true }) } }),
+    ...(family && { family }),
     photo: photos[0]?.url ?? '',
     ratio: photos[0]?.ratio ?? 1,
     sizes: [...new Set(options.filter((option) => option.stock > 0 && option.short).map((option) => option.short))],
@@ -178,6 +194,11 @@ export function toCategories(rows: Row[], cards: Card[]): Category[] {
       };
     })
     .filter((category) => category.title && !LEFT_OUT.includes(category.slug));
+  // His new kind has no row of its own until he saves one in the admin.
+  const sets = cards.filter((card) => sameCategory(card.category, KANGAN_SET));
+  if (sets.length && !categories.some((category) => category.slug === KANGAN_SLUG)) {
+    categories.push({ id: KANGAN_SLUG, title: KANGAN_SET, slug: KANGAN_SLUG, photo: sets.find((card) => card.id === KANGAN_COVER)?.photo ?? '', order: 0, hidden: false, count: sets.length });
+  }
   // The same name twice is one category for the customer.
   const unique = [...new Map(categories.map((category) => [category.slug, category])).values()];
   return unique.sort((a, b) => a.order - b.order || b.count - a.count);

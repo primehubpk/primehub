@@ -4,7 +4,7 @@ import { COPY_OF, dealPrices, shownFor, TAKEN_OFF, isLive, isShown, toCategories
 import { hasColor } from '@/lib/colors';
 import { deliveryFor } from '@/lib/delivery';
 import { firstOption, noteFor } from '@/lib/options';
-import { boxesOf, forYou, similarTo } from '@/lib/pick';
+import { boxesOf, choicesFor, forYou, similarTo } from '@/lib/pick';
 import { exactOption, readLines } from '@/lib/orders';
 import { searchCards } from '@/lib/search';
 import { sizeInfo } from '@/lib/sizes';
@@ -152,4 +152,32 @@ test('For You follows the searches first', () => {
   const card = (id: string, title: string) => ({ ...toCard(product), id, title });
   const all = [card('1', 'Red Glass Bangles'), card('2', 'Green Glass Bangles'), card('3', 'Pearl Necklace')];
   assert.equal(forYou(all, { seen: [], searched: ['haar'] }, 3)[0].id, '3');
+});
+
+test('a kangan set moves to its own kind and offers the others; a kind saved in the admin wins', () => {
+  const made = (id: string, more: object = {}) => toCard(toProduct({ ...row, id, title: 'Velvet Metal Bangles', category: 'Metal bangles', ...more }, new Map()));
+  const first = made('nYMAhke3ztkxFUNW4PJC'), second = made('19KDgZopuaHXHTz2mRPg'), plain = made('plain');
+  assert.deepEqual([first.category, second.family?.key, plain.category, plain.family], ['Fancy Kangan Set', 'kangan', 'Metal bangles', undefined]);
+  assert.deepEqual(choicesFor([plain, second, first], second).map((card) => card.id), [first.id, second.id]);
+  assert.equal(made('19KDgZopuaHXHTz2mRPg', { placed: true }).category, 'Metal bangles');
+  const added = made('new-one', { category: 'Fancy Kangan Set', placed: true });
+  assert.equal(added.family?.key, 'kangan');
+  const kinds = toCategories([{ id: 'm', title: 'Metal bangles' }], [first, second, plain]);
+  assert.deepEqual(kinds.map((kind) => [kind.slug, kind.count]).sort(), [['fancy-kangan-set', 2], ['metal-bangles', 1]]);
+});
+
+test('one design in two colours: each is a choice in the other, and nothing else is', () => {
+  const made = (id: string) => toCard(toProduct({ ...row, id, title: 'Bridal Chura', category: 'Bridal collection' }, new Map()));
+  const red = made('ph-new-20261124-bridal-kalire'), maroon = made('ph-new-20261124-bridal-kalire-mehroon'), other = made('x');
+  assert.deepEqual(choicesFor([other, maroon, red], maroon).map((card) => card.family?.name), ['Laal', 'Mehroon']);
+  assert.deepEqual(choicesFor([other, maroon, red], other), []);
+});
+
+test('PH-211 also comes in 2.8 until its sizes are saved in the admin', () => {
+  const sizes = ['2.2', '2.4', '2.6'].map((size) => ({ color: 'As shown', size, price: 1320, stock: 60 }));
+  const made = (more: object) => toProduct({ ...row, id: 'HqpqSo9R5K5kgRFFgAN7', price: 1320, variantMatrix: sizes, ...more }, new Map());
+  const now = made({});
+  assert.deepEqual(now.sizes, ['2.2', '2.4', '2.6', '2.8']);
+  assert.deepEqual([now.options[3].price, now.options[3].stock, now.options[3].size], [1320, 60, '2.8 - Large (Dhai size / Healthy hand)']);
+  assert.deepEqual(made({ sizesChecked: true }).sizes, ['2.2', '2.4', '2.6']);
 });

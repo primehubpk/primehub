@@ -1,5 +1,6 @@
 import { inCategory } from './catalog';
 import { boxOrder } from './dealBoxes';
+import { familyOrder } from './families';
 import { searchCards } from './search';
 import type { BoxKind, Card, Category } from './types';
 
@@ -7,7 +8,7 @@ import type { BoxKind, Card, Category } from './types';
 const SHORT: Record<string, string> = {
   'glass-bangles': 'Glass', 'metal-bangles': 'Metal', 'jewellery-collection': 'Jewellery',
   'kids-metal-bangles': 'Bachi metal', 'kids-bangles': 'Bachi', 'stainless-steel-bangles': 'Steel', 'ph-metal-deals': 'Metal box',
-  'plastic-deal-box': 'Plastic box', 'bridal-collection': 'Dulhan', 'bridal-mehendi': 'Mehndi', 'bangles-storage-boxs': 'Storage box',
+  'plastic-deal-box': 'Plastic box', 'bridal-collection': 'Dulhan', 'bridal-mehendi': 'Mehndi', 'bangles-storage-boxs': 'Storage box', 'fancy-kangan-set': 'Kangan Set',
 };
 export const shortName = (category: Category) => SHORT[category.slug] ?? category.title;
 
@@ -40,6 +41,12 @@ const offersOf = (cards: Card[]) => liveOf(cards).filter((card) => card.deal && 
 
 /** The deal boxes of one kind in their own order. Glass and metal never stand in one row. */
 export const boxesOf = (cards: Card[], kind: BoxKind) => liveOf(cards).filter((card) => card.box?.kind === kind).sort((a, b) => boxOrder(a.id) - boxOrder(b.id));
+
+/** Everything offered beside this one: the boxes of its kind, the kangan sets, or its own design in other colours. */
+export const choicesFor = (cards: Card[], card: Card) => {
+  if (card.box) return boxesOf(cards, card.box.kind);
+  return card.family ? liveOf(cards).filter((item) => item.family?.key === card.family!.key).sort((a, b) => familyOrder(a.id) - familyOrder(b.id)) : [];
+};
 
 /** One of each kind in turn, so walking through everything never shows twenty of the same kind in a row. */
 export function mixed(cards: Card[]) {

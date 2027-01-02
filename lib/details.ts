@@ -39,7 +39,7 @@ const SCENE = [
   /\s+(?:wide|twin|upright|layered|double|triple|shop)?\s*(?:stacks?|assortment|coil)$/i,
 ];
 const KIND: Record<string, string> = {
-  'metal-bangles': 'Metal', 'glass-bangles': 'Glass', 'stainless-steel-bangles': 'Stainless Steel', 'ph-metal-deals': 'Metal', 'plastic-deal-box': 'Plastic', 'kids-metal-bangles': 'Kids Metal', 'kids-bangles': 'Kids',
+  'metal-bangles': 'Metal', 'glass-bangles': 'Glass', 'stainless-steel-bangles': 'Stainless Steel', 'ph-metal-deals': 'Metal', 'plastic-deal-box': 'Plastic', 'kids-metal-bangles': 'Kids Metal', 'kids-bangles': 'Kids', 'fancy-kangan-set': 'Metal',
 };
 const MADE_OF = /\b(metal|glass|steel|plastic|jelly|acrylic)\b/i;
 const RINGS = /\b(bangles?|kangan|kadas?|kara|cuff)\b/i;

@@ -1,6 +1,8 @@
 import { randomBytes } from 'node:crypto';
 import { admin } from '@/lib/adminRoute';
+import { sizeRows } from '@/lib/catalog';
 import { readAll } from '@/lib/db';
+import { placeOf } from '@/lib/families';
 import { photoUrl } from '@/lib/images';
 import { photoRatio } from '@/lib/photoRatios';
 import { buildPayload, deleteProducts, FormError, loadProducts, moveProducts, saveProducts, type ProductForm } from '@/lib/products';
@@ -13,7 +15,7 @@ export type AdminProduct = {
   id: string; title: string; category: string; price: number; oldPrice: number; stock: number; hidden: boolean; wholesale: boolean; photo: string; addedAt: string;
 };
 
-type Row = { id: string; title: string | null; category: string | null; price: number | null; originalPrice: number | null; stock: number | null; published: boolean | null; active: boolean | null; isWholesale: boolean | null; imageUrl: string | null; createdAt: string | null };
+type Row = { id: string; title: string | null; category: string | null; price: number | null; originalPrice: number | null; stock: number | null; published: boolean | null; active: boolean | null; isWholesale: boolean | null; imageUrl: string | null; createdAt: string | null; placed: boolean | null };
 
 const text = (value: unknown) => String(value ?? '');
 const idList = (value: unknown) => {
@@ -29,16 +31,16 @@ export const GET = admin(async (request) => {
     if (!row) throw new FormError('Product nahi mila.');
     const p = row.payload;
     const form: ProductForm = {
-      id, title: text(p.title ?? p.name), category: text(p.category), price: Number(p.price) || 0, oldPrice: Number(p.originalPrice) || 0, stock: Number(p.stock) || 0, description: text(p.description), hidden: p.published === false || p.active === false,
+      id, title: text(p.title ?? p.name), category: placeOf({ id, category: p.category, placed: p.placed }), price: Number(p.price) || 0, oldPrice: Number(p.originalPrice) || 0, stock: Number(p.stock) || 0, description: text(p.description), hidden: p.published === false || p.active === false,
       photos: [...new Set([p.imageUrl, ...(p.images ?? []), ...(p.variantMatrix ?? []).map((variant: { imageUrl?: string }) => variant.imageUrl)].map(photoUrl).filter(Boolean))].map((url) => ({ url, ...(p.photoSizes?.[url] ? { width: p.photoSizes[url][0], height: p.photoSizes[url][1] } : { width: Math.round(photoRatio(url) * 1000), height: 1000 }) })),
-      sizes: ALL_SIZES.filter((size) => (p.variantMatrix ?? []).some((variant: { size?: string }) => sizeInfo(text(variant.size)).short === size)),
+      sizes: ALL_SIZES.filter((size) => sizeRows({ ...p, id }).some((variant) => sizeInfo(text(variant.size)).short === size)),
     };
     return { product: form };
   }
-  const columns = ['title', 'category', 'price', 'originalPrice', 'stock', 'published', 'active', 'isWholesale', 'imageUrl', 'createdAt'].map((name) => `${name}:payload->${name}`).join(',');
+  const columns = ['title', 'category', 'price', 'originalPrice', 'stock', 'published', 'active', 'isWholesale', 'imageUrl', 'createdAt', 'placed'].map((name) => `${name}:payload->${name}`).join(',');
   const rows = await readAll<Row>('products', { select: `id,${columns}` }, { service: true });
   const products = rows.map((row): AdminProduct => ({
-    id: row.id, title: text(row.title), category: text(row.category), price: Number(row.price) || 0, oldPrice: Number(row.originalPrice) || 0, stock: Number(row.stock) || 0,
+    id: row.id, title: text(row.title), category: placeOf(row), price: Number(row.price) || 0, oldPrice: Number(row.originalPrice) || 0, stock: Number(row.stock) || 0,
     hidden: row.published === false || row.active === false, wholesale: row.isWholesale === true || /wholesale/i.test(text(row.category)), photo: photoUrl(row.imageUrl), addedAt: text(row.createdAt),
   })).sort((a, b) => b.addedAt.localeCompare(a.addedAt));
   return { products };

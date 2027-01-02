@@ -12,9 +12,9 @@ import { sizeSpan } from '@/lib/sizes';
 import { track } from '@/lib/track';
 import type { Card, Option } from '@/lib/types';
 import { addToCart, closeOrder, type Picked, useUi } from '@/lib/ui';
-import BoxChoices from './BoxChoices';
 import BoxInside from './BoxInside';
 import Buy from './Buy';
+import Choices from './Choices';
 import DesignNo from './DesignNo';
 import DetailRows from './DetailRows';
 import DetailTag from './DetailTag';
@@ -38,15 +38,17 @@ export default function OrderBox() {
   return picked.map(({ key, ...item }) => <Box key={key} {...item} />);
 }
 
-/** The window stays while its design changes: by the arrows, or by another deal box. */
+/** The window stays while its design changes: by the arrows, or by another box, set or colour, which keeps the size. */
 function Box({ card: first, photo, size, among = [], onMove }: Omit<Picked, 'key'>) {
   const t = useT();
   const [card, setCard] = useState(first);
   const [way, setWay] = useState(0);
+  const [wanted, setWanted] = useState(size);
   const body = useRef<HTMLDivElement>(null);
   const at = among.findIndex((item) => item.id === card.id);
-  const show = (next: Card, by = 0) => {
+  const show = (next: Card, by = 0, keep = '') => {
     setWay(by);
+    setWanted(keep);
     setCard(next);
     onMove?.(next);
     body.current?.parentElement?.scrollTo({ top: 0 });
@@ -55,7 +57,7 @@ function Box({ card: first, photo, size, among = [], onMove }: Omit<Picked, 'key
   return (
     <Sheet title={`${t('Order karein')}: ${t.title(plainName(card.title))}`} bare onClose={closeOrder}>
       <div ref={body} className="flex min-h-full flex-col pb-[calc(1rem+var(--safe-b))]">
-        <Design key={card.id} card={card} from={card === first ? photo : undefined} size={card === first ? size : undefined} way={way} onStep={at >= 0 && among.length > 1 ? step : undefined} onBox={show} />
+        <Design key={card.id} card={card} from={card === first ? photo : undefined} size={wanted} way={way} onStep={at >= 0 && among.length > 1 ? step : undefined} onOther={(next, keep) => show(next, 0, keep)} />
       </div>
     </Sheet>
   );
@@ -63,9 +65,9 @@ function Box({ card: first, photo, size, among = [], onMove }: Omit<Picked, 'key
 
 const arrow = 'absolute top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-ink shadow-[0_4px_16px_-4px_rgba(40,20,15,.4)]';
 
-type Props = { card: Card; from?: string; size?: string; way: number; onStep?: (by: 1 | -1) => void; onBox: (card: Card) => void };
+type Props = { card: Card; from?: string; size?: string; way: number; onStep?: (by: 1 | -1) => void; onOther: (card: Card, size?: string) => void };
 
-function Design({ card, from, size, way, onStep, onBox }: Props) {
+function Design({ card, from, size, way, onStep, onOther }: Props) {
   const t = useT();
   const mySize = useMine((state) => state.size);
   const photos = card.photos ?? [{ url: card.photo, ratio: card.ratio }];
@@ -144,6 +146,7 @@ function Design({ card, from, size, way, onStep, onBox }: Props) {
         <h2 className="font-display text-[1.55rem] leading-[1.05] [text-wrap:balance]">{t.title(plainName(card.title))}</h2>
         {line && <p className="mt-1 text-[.92rem] font-semibold text-muted">{line}</p>}
         <div className="mt-2"><Price price={price * qty} was={card.was * qty} size="lg" unit={card.box && qty === 1 ? (card.box.half ? 'aadha packet' : 'box') : undefined} /></div>
+        <Choices card={card} place="top" onPick={(next) => onOther(next, option?.short)} className="-mx-4" />
         {(card.options.length > 1 || card.options[0]?.short) && (
           <div ref={picker} className="mt-2">
             <div className="mb-1 flex min-h-[40px] items-center justify-between gap-3"><h3 className="font-bold">{t(titleFor(card.options))}</h3><SizeLink sizes={card.sizes} className="min-h-[40px] text-[.9rem]" /></div>
@@ -157,7 +160,7 @@ function Design({ card, from, size, way, onStep, onBox }: Props) {
         <Buy card={card} price={price * qty} onAdd={add} className="mt-2.5" />
         {card.box && <BoxInside box={card.box} className="mt-4" />}
       </div>
-      <BoxChoices card={card} onPick={(next) => onBox(next)} />
+      <Choices card={card} place="below" onPick={(next) => onOther(next, option?.short)} />
       <section className="px-4 pt-4">
         <h3 className="mb-2 font-display text-2xl">{t('Poori details')}</h3>
         <DetailRows card={card} />

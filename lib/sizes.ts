@@ -54,3 +54,14 @@ export function sizeOrder(short: string) {
 export const isBangleSize = (short: string) => short in KNOWN;
 
 export const sizeSpan = (sizes: string[]) => (!sizes.length ? '' : sizes.length === 1 ? (/^[\d.]+$/.test(sizes[0]) ? `Size ${sizes[0]}` : sizes[0]) : `Size ${sizes[0]} se ${sizes[sizes.length - 1]}`);
+
+/** Full labels the shop has always stored for each size; new products use the same words. */
+export const SIZE_LABELS: Record<string, string> = {
+  '2.2': '2.2 - Small inch (Bareek hand / 10-13 year baby girl)',
+  '2.4': '2.4 - Ponay 2 / Apda 2 size',
+  '2.6': '2.6 - Sawa 2 (Regular standard size)',
+  '2.8': '2.8 - Large (Dhai size / Healthy hand)',
+  '8': '8 number — 1–2 year baby, normal hand',
+  '10': '10 number — 2–5 year baby, normal hand',
+  '12': '12 number — 5–8 year baby, normal hand',
+};

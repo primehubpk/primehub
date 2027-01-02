@@ -41,7 +41,7 @@ const words: Record<string, string> = {
   'Order karein': 'Place order', 'Select size': 'Select size', 'Select design': 'Select design', 'Design chunein': 'Choose a design', 'Size chunein': 'Choose a size', 'Design aur size chunein': 'Choose design and size', 'Pehle size chunein': 'Choose a size first', 'Aap ka size': 'Your size',
   'Ye khatam ho gayi hai. WhatsApp par pooch lein, kab aayegi.': 'This is sold out. Ask us on WhatsApp when it comes back.', 'Assalam o Alaikum, ye kab aayegi?': 'Assalam o Alaikum, when will this come back?', 'WhatsApp par poochein': 'Ask on WhatsApp', 'WhatsApp order': 'WhatsApp order', 'WhatsApp order karein': 'Order on WhatsApp',
   'Khareedne walon ki raaye': 'What buyers say', 'order milne ke baad': 'after receiving the order', '{0} ki photo': 'Photo by {0}', '5 mein se {0}': '{0} out of 5',
-  'Box mein kya hai': 'What is in the box', 'Jaisa photo mein hai, waisa hi milega': 'You get exactly what the photo shows', 'Kaun sa box?': 'Which box?', 'Kaun sa metal box?': 'Which metal box?', 'Kaun sa kaanch ka box?': 'Which glass box?',
+  'Box mein kya hai': 'What is in the box', 'Jaisa photo mein hai, waisa hi milega': 'You get exactly what the photo shows', 'Kaun sa box?': 'Which box?', 'Kaun sa metal box?': 'Which metal box?', 'Kaun sa kangan set?': 'Which kangan set?', 'Kaun sa rang?': 'Which colour?', 'Kaun sa kaanch ka box?': 'Which glass box?',
   // Questions
   'Sawal poochein': 'Ask a question', 'Koi bhi sawal ho, poochein': 'Any question? Just ask', 'Hum WhatsApp par jawab dete hain. Sawal dabayein ya apna likhein.': 'We answer on WhatsApp. Tap a question or write your own.', 'Apna sawal likhein': 'Write my own', 'Aap ka sawal': 'Your question', 'Ya apna sawal yahan likhein': 'Or write your question here',
   'Is mein kaun kaun se rang hain?': 'Which colours are in it?', 'Is mein kitni choorian hain?': 'How many bangles are in it?', 'Mera size kaunsa hoga?': 'Which size would fit me?', 'Doosre rang mil jayenge?': 'Can I get other colours?', 'Delivery kitne din mein hogi?': 'How many days does delivery take?',
@@ -83,7 +83,7 @@ const words: Record<string, string> = {
   // The turning rod
   'Choorion ka rod': 'The bangle rod', Khaas: 'Special', 'Internet ruk gaya. Tag dobara dabayein.': 'The internet stopped. Tap the tag again.', '{0} ke sab {1} design ek sath': 'All {1} {0} designs together', 'Sab design ek sath dekhein': 'See all designs together', 'Is qism mein abhi kuch nahi.': 'Nothing of this kind yet.', 'Tafseel dekhein': 'See details', 'Pichli choori': 'Previous bangle', 'Agli choori': 'Next bangle', 'Ungli se ghumayein': 'Turn it with your finger', 'Photo dabayein, bari hogi': 'Tap the photo to enlarge it', 'Qareeb se dekhein': 'Look closer',
   // Kinds and countries
-  Jewellery: 'Jewellery', 'Bachi metal': 'Girls metal', Bachi: 'Girls', Steel: 'Steel', 'Metal box': 'Metal boxes', 'Plastic box': 'Plastic boxes', Dulhan: 'Bridal', Mehndi: 'Mehndi', 'Storage box': 'Storage boxes', 'Koi aur mulk': 'Another country',
+  Jewellery: 'Jewellery', 'Bachi metal': 'Girls metal', Bachi: 'Girls', Steel: 'Steel', 'Metal box': 'Metal boxes', 'Plastic box': 'Plastic boxes', Dulhan: 'Bridal', Mehndi: 'Mehndi', 'Storage box': 'Storage boxes', 'Kangan Set': 'Kangan sets', 'Fancy Kangan Set': 'Fancy kangan sets', 'Koi aur mulk': 'Another country',
   'Bangles storage boxs': 'Bangle storage boxes', 'Ph Metal deals': 'PH metal deals', 'Plastic deal box': 'Plastic deal boxes',
   // Colours, materials, uses
   Lal: 'Red', Laal: 'Red', Mehroon: 'Maroon', Gulabi: 'Pink', Hara: 'Green', Neela: 'Blue', Sunehri: 'Golden', Kala: 'Black', Rangeen: 'Multicolour', Narangi: 'Orange', Peela: 'Yellow', Ferozi: 'Turquoise', Aasmani: 'Sky blue', Jamni: 'Purple', Safaid: 'White', Peach: 'Peach', 'Kai rang': 'Many colours',
@@ -108,7 +108,7 @@ const words: Record<string, string> = {
 
 /** Roman Urdu words inside product names; the rest of a name is English already. */
 const names: Record<string, string> = {
-  'haath phool': 'Hand Flower', moti: 'Pearl', aur: 'and', laal: 'Red', lal: 'Red', phool: 'Flower', jamni: 'Purple', bali: 'Earrings', rang: 'Colours', tokri: 'Basket', darjan: 'Dozen', karay: 'Kara', mehroon: 'Maroon', pathar: 'Stone', gola: 'Ball', nagina: 'Stone', dhamaka: 'Dhamaka', mehandi: 'Mehndi', mehendi: 'Mehndi', mena: 'Meena', boxs: 'Boxes',
+  'haath phool': 'Hand Flower', moti: 'Pearl', aur: 'and', laal: 'Red', lal: 'Red', safaid: 'White', kala: 'Black', sada: 'Plain', nag: 'Stone', latkan: 'Tassel', phool: 'Flower', jamni: 'Purple', bali: 'Earrings', rang: 'Colours', tokri: 'Basket', darjan: 'Dozen', karay: 'Kara', mehroon: 'Maroon', pathar: 'Stone', gola: 'Ball', nagina: 'Stone', dhamaka: 'Dhamaka', mehandi: 'Mehndi', mehendi: 'Mehndi', mena: 'Meena', boxs: 'Boxes',
 };
 
 export const EN: Book = { words, names };

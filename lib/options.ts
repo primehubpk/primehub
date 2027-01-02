@@ -55,7 +55,8 @@ export function startOption(options: Option[], from: { photo?: string; size?: st
   const live = options.filter((option) => option.stock > 0);
   const shown = live.filter((option) => option.photo === from.photo);
   const near = shown.length && shown.length < live.length ? shown : live;
-  if (from.size) return near.find((option) => option.short === from.size) ?? live.find((option) => option.short === from.size) ?? null;
+  const same = from.size && (near.find((option) => option.short === from.size) ?? live.find((option) => option.short === from.size));
+  if (same) return same;
   return near.length === 1 ? near[0] : near.find((option) => mySize && option.short === mySize) ?? firstOption(options, mySize);
 }
 

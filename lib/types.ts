@@ -43,6 +43,8 @@ export type Card = {
   photos?: Photo[];
   /** A deal box: its kind, its short name among the boxes of that kind, and what is in it. */
   box?: { kind: BoxKind; name: string; inside: string[]; half?: boolean };
+  /** What it is a choice of beside others: the kangan sets, or one design in its colours (lib/families.ts). */
+  family?: { key: string; name: string };
   /** Its place in the list of looks, and the places of the designs that look most like it (see lib/alike.ts). */
   look?: string;
   near?: string;

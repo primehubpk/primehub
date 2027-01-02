@@ -14,9 +14,9 @@ import type { Card, Option, Product } from '@/lib/types';
 import { useKept } from '@/lib/back';
 import { addToCart } from '@/lib/ui';
 import { useMine } from '@/lib/mine';
-import BoxChoices from './BoxChoices';
 import BoxInside from './BoxInside';
 import Buy from './Buy';
+import Choices from './Choices';
 import DetailRows from './DetailRows';
 import Gallery, { Thumbs, thumb } from './Gallery';
 import OptionPicker from './OptionPicker';
@@ -69,6 +69,7 @@ export default function ProductView({ product, card, like, before, after }: Prop
     if (index >= 0) setPhoto(index);
   };
 
+  const go = (next: Card) => router.push(productPath(next.id));
   const ready = () => {
     if (!mustPick || option) return true;
     setMissing(true);
@@ -110,6 +111,7 @@ export default function ProductView({ product, card, like, before, after }: Prop
           <p className="mt-5 rounded-2xl bg-gulabi-wash p-4 font-semibold">{t('Ye khatam ho gayi hai. WhatsApp par pooch lein, kab aayegi.')}</p>
         ) : (
           <>
+            <Choices card={card} place="top" onPick={go} className="-mx-4" />
             {(product.options.length > 1 || product.options[0]?.short) && (
               <div ref={picker} className="mt-1 md:mt-5">
                 <div className="mb-1 flex min-h-[40px] items-center justify-between gap-3 md:max-w-md"><h2 className="font-bold">{t(titleFor(product.options))}</h2><SizeLink sizes={product.sizes} className="min-h-[40px] text-[.92rem]" /></div>
@@ -123,7 +125,7 @@ export default function ProductView({ product, card, like, before, after }: Prop
         )}
 
         {card.box && <BoxInside box={card.box} className="mt-4" />}
-        <div className="-mx-4"><BoxChoices card={card} onPick={(next) => router.push(productPath(next.id))} /></div>
+        <div className="-mx-4"><Choices card={card} place="below" onPick={go} /></div>
 
         <h2 className="mb-2.5 mt-6 font-display text-[1.7rem] leading-none">{t('Poori details')}</h2>
         <DetailRows card={card} />

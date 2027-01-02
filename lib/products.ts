@@ -1,8 +1,9 @@
 import 'server-only';
 import { randomBytes } from 'node:crypto';
 import { inList, read, readAll, remove, upsert } from './db';
+import { placeOf } from './families';
 import { photoUrl } from './images';
-import { ALL_SIZES, sizeInfo } from './sizes';
+import { ALL_SIZES, SIZE_LABELS, sizeInfo } from './sizes';
 import { refreshStore, settingRows } from './store';
 import { nextNumber, STATIC_NUMBERS } from './designNumbers';
 import { slugify } from './text';
@@ -10,17 +11,6 @@ import { slugify } from './text';
 /* eslint-disable @typescript-eslint/no-explicit-any -- payload is schemaless jsonb shared with the uploader bot */
 export type Payload = Record<string, any>;
 export type Stored = { id: string; payload: Payload };
-
-/** Full labels the shop has always stored for each size; new products use the same words. */
-const LABELS: Record<string, string> = {
-  '2.2': '2.2 - Small inch (Bareek hand / 10-13 year baby girl)',
-  '2.4': '2.4 - Ponay 2 / Apda 2 size',
-  '2.6': '2.6 - Sawa 2 (Regular standard size)',
-  '2.8': '2.8 - Large (Dhai size / Healthy hand)',
-  '8': '8 number — 1–2 year baby, normal hand',
-  '10': '10 number — 2–5 year baby, normal hand',
-  '12': '12 number — 5–8 year baby, normal hand',
-};
 
 const amount = (value: unknown) => {
   const parsed = Number(value);
@@ -108,7 +98,7 @@ export function buildPayload(form: ProductForm, before: Payload = {}): Payload {
     .map((row) => ({ ...row, price, salePrice: price, stock, imageUrl: urls.includes(photoUrl(row.imageUrl)) || urls.includes(row.imageUrl) ? row.imageUrl : urls[0] }));
   const added = sizes
     .filter((size) => !oldShorts.has(size))
-    .flatMap((size) => (colors.length ? colors : ['As shown']).map((color) => ({ size: LABELS[size] ?? size, color, price, salePrice: price, stock, active: true, hidden: false, imageUrl: urls[0] })));
+    .flatMap((size) => (colors.length ? colors : ['As shown']).map((color) => ({ size: SIZE_LABELS[size] ?? size, color, price, salePrice: price, stock, active: true, hidden: false, imageUrl: urls[0] })));
   // Every row gets its own id. The old site shared one id between all sizes of a product.
   const variantMatrix = [...kept, ...added].map((row: Payload) => ({ ...row, id: slugify(`${row.color || 'one'} ${sizeInfo(String(row.size ?? '')).short || 'one'}`) || 'one' }))
     .map((row, index, all) => (all.findIndex((other) => other.id === row.id) === index ? row : { ...row, id: `${row.id}-${index + 1}` }));
@@ -130,6 +120,9 @@ export function buildPayload(form: ProductForm, before: Payload = {}): Payload {
     photoSizes: Object.fromEntries(photos.filter((photo) => photo.width && photo.height).map((photo) => [photo.url, [photo.width, photo.height]])),
     variantMatrix,
     variantSizes: [...new Set(variantMatrix.map((row: Payload) => row.size))],
+    // From now on the sizes and the category are the ones of this form, not of the lists in the code.
+    sizesChecked: true,
+    placed: true,
     hasVariants: variantMatrix.length > 0,
     isWholesale: false,
     active: true,
@@ -179,13 +172,13 @@ export async function deleteProducts(ids: string[]) {
 
 /** Ids of every product in a category, found by its name the same way the shop groups them. */
 export async function productsInCategory(title: string) {
-  const rows = await readAll<{ id: string; category: string | null }>('products', { select: 'id,category:payload->>category' }, { service: true });
-  return rows.filter((row) => slugify(row.category ?? '') === slugify(title)).map((row) => row.id);
+  const rows = await readAll<{ id: string; category: string | null }>('products', { select: 'id,category:payload->>category,placed:payload->placed' }, { service: true });
+  return rows.filter((row) => slugify(placeOf(row)) === slugify(title)).map((row) => row.id);
 }
 
 export async function moveProducts(ids: string[], category: string) {
   for (let i = 0; i < ids.length; i += 50) {
     const rows = await loadProducts(ids.slice(i, i + 50));
-    await saveProducts(rows.map(({ id, payload }) => ({ id, payload: { ...payload, category, categoryId: null } })));
+    await saveProducts(rows.map(({ id, payload }) => ({ id, payload: { ...payload, category, categoryId: null, placed: true } })));
   }
 }
