@@ -31,6 +31,8 @@ module.exports = {
   poweredByHeader: false,
   // The photos of prepared posts travel with the one route that puts them on the site.
   outputFileTracingIncludes: { '/api/admin/posts': ['./public/posts/**/*'] },
+  // Names this version, so what it keeps from the database is never read by another one.
+  env: { VERSION: process.env.VERCEL_GIT_COMMIT_SHA ?? 'local' },
   // A page may wait for a slow database while it is built.
   staticPageGenerationTimeout: 240,
   // One worker keeps the build gentle on the database.
