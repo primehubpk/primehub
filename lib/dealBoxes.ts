@@ -58,7 +58,7 @@ const GLASS: Record<string, Box> = {
 };
 const PLAIN = 'Kai rang ki metal bangles';
 const METAL: Record<string, Box> = {
-  AdwODGMZ8z89hgBqtFqU: { name: 'Waterproof Box', pack: '20 darjan' },
+  AdwODGMZ8z89hgBqtFqU: { name: 'Waterproof Box', pack: '20 darjan', inside: ['20 darjan metal bangles', 'Har rang ke sath golden bangles'] },
   '1CpVKUjz5Gmvpk5l0bE7': mixed('Matt Dhamaka', PLAIN, 'moti kangan, moti bangles, golden, silver aur rangeen bangles'),
   fdjFxM4miXaFL2vuTNaB: mixed('Plain aur Kangan', PLAIN, 'golden, silver aur moti kangan, moti bangles, nag wale karay'),
   z2emHEFprYjXoxkgrbqp: mixed('Matt aur Kangan', PLAIN, 'moti kangan, moti bangles, golden aur silver bangles'),
@@ -67,14 +67,14 @@ const METAL: Record<string, Box> = {
   knu1JcMxQ0htKeDAEsuf: { name: 'Matt 12 Darjan' },
   '5krozpL4XhVQQB7K58QY': mixed('Wooden Box', PLAIN, 'har rang ke sath moti aur silver bangles, aur lakri ka box'),
   t9Bm6NStBkJQF1kuUO6M: { name: 'Party Tokri', inside: ['12 set, tokri mein', 'Har set mein fancy bangles aur moti, golden ya silver kangan'] },
-  TTlLGdwMZCqBQNIbG0Cq: { name: 'Golden Border' },
+  TTlLGdwMZCqBQNIbG0Cq: { name: 'Golden Border', inside: ['20 darjan metal bangles', 'Har rang ke sath golden phool wale kangan'] },
   ZL3PRhqpQJ1He2f6xWQ2: mixed('Waterproof Mix', PLAIN, 'moti aur golden kangan, moti bangles, golden, silver aur rangeen bangles'),
   wVo5HvzSPQKRLF1mgElp: mixed('Plain Bundle', PLAIN, 'silver, moti aur golden kangan, moti bangles, wavy aur nag wale karay'),
   pxNfka4P7hDVHt2iyZbk: mixed('Fancy aur Matt', PLAIN, 'moti gajra set, golden, silver aur nag wale sets'),
   LcznXpvmVnwOEnvCLlhy: mixed('Plain Solid', PLAIN, 'moti bangles, golden, silver aur rangeen nag wali bangles'),
-  VV0UWQyy5PeIgxPcFtlI: { name: 'Crystal 24 Darjan' },
-  O0tvKHvzjMUflFxu500A: { name: 'Fancy 24 Darjan' },
-  Xe9pbPmqPHOyFHkpoVhn: { name: 'Velvet 20 Darjan' },
+  VV0UWQyy5PeIgxPcFtlI: { name: 'Crystal 24 Darjan', inside: ['24 darjan metal bangles', 'Har rang ke sath golden bangles'] },
+  O0tvKHvzjMUflFxu500A: { name: 'Fancy 24 Darjan', inside: ['24 darjan metal bangles', 'Har rang ke sath golden bangles'] },
+  Xe9pbPmqPHOyFHkpoVhn: { name: 'Velvet 20 Darjan', inside: ['20 darjan velvet bangles', 'Kai rang'] },
   SDgNXytFIhUFNgpJETT8: { name: 'Plain Matt' },
   t76SK06fKLX65PCMENPV: { name: 'Bright Plain' },
   S5xa4cdxiCy5jWgmoLSr: { name: 'Plain 20 Darjan' },
