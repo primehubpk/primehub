@@ -6,6 +6,7 @@ import ts from 'typescript';
 import { translator } from '@/lib/lang/index';
 import { EN } from '@/lib/lang/en';
 import { UR } from '@/lib/lang/ur';
+import { cleanTitle } from '@/lib/text';
 
 /** Every line that the store puts through t('...'), with the file it is in. */
 function lines() {
@@ -53,6 +54,23 @@ test('names, counts and box contents are said in each language, prices and sizes
   assert.equal(ro('10 darjan kaanch ki bangles'), '10 darjan kaanch ki bangles');
   assert.equal(en('10 darjan kaanch ki bangles'), '10 dozen glass bangles');
   assert.equal(ur('10 darjan kaanch ki bangles'), '10 درجن کانچ کی چوڑیاں');
-  assert.equal(ur.title('Golden Ball-Bead Metal Bangles — 2 darjan'), 'گولڈن گولا موتی میٹل چوڑیاں — 2 درجن');
+  assert.equal(ur.title('Golden Ball-Bead Metal Bangles — 2 darjan'), 'گولڈن گول موتیوں والی میٹل چوڑیاں — 2 درجن');
   assert.equal(ur.title('Red Bangles 2.6'), 'لال چوڑیاں 2.6');
+});
+
+test('an Urdu name reads like Urdu: no word twice, the right form, kids first', () => {
+  const ur = translator('ur', UR);
+  const said: Record<string, string> = {
+    'Colorful Stone-Studded Metal Bangles': 'رنگین نگوں والی میٹل چوڑیاں',
+    'Blush Pink Stainless Steel Bangles Bundle — 2 darjan': 'ہلکی گلابی سٹین لیس سٹیل چوڑیوں کا بنڈل — 2 درجن',
+    'Black Clover Necklace and Matching Stud Earrings': 'کالا کلوور ہار اور میچنگ ٹاپس',
+    'Gold-Tone Fine Glitter Bangles for Kids': 'بچیوں کی گولڈن باریک گلٹر چوڑیاں',
+    'Fancy Metal Bangles Set with Pearl Kangan': 'فینسی میٹل چوڑیوں کا سیٹ، ساتھ موتیوں والے کنگن',
+    'Silver Rhinestone Metal Bangles in Red Gift Box': 'سلور نگینوں والی میٹل چوڑیاں، لال گفٹ باکس میں',
+    'Glitter Wavy Glass Bangles in Gold Blue Red and Green': 'گلٹر لہریا کانچ چوڑیاں، گولڈن نیلے لال اور ہرے رنگوں میں',
+    'Four Color Options for Velvet Pearl Border Metal Kadas': 'ویلوٹ موتی بارڈر والے میٹل کڑے، 4 رنگ',
+  };
+  for (const [name, urdu] of Object.entries(said)) assert.equal(ur.title(name), urdu);
+  assert.equal(cleanTitle('Gold-Tone Wavy Metal Kangan Bangles'), 'Gold-Tone Wavy Metal Kangan');
+  assert.equal(cleanTitle('Rainbow Multicolor Metal Metal Bangles'), 'Rainbow Metal Bangles');
 });

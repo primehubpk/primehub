@@ -1,3 +1,5 @@
+import { urduName } from './urdu';
+
 /**
  * Three languages. The site is written in Roman Urdu; each of the other two has a list of words
  * (en.ts, ur.ts) from the Roman line to its own. A line without a translation stays Roman, and the
@@ -9,7 +11,7 @@ export type Lang = (typeof LANGS)[number];
 export const LANG_COOKIE = 'lang';
 export const isLang = (value: string): value is Lang => (LANGS as readonly string[]).includes(value);
 
-/** `words`: whole lines. `names`: the single words product names are made of. */
+/** `words`: whole lines. `names`: the single words product names are made of; lib/lang/urdu.ts says what a | in one means. */
 export type Book = { words: Record<string, string>; names: Record<string, string> };
 export type T = {
   /** A line, with {0}, {1}... filled in. "1 bangle|{0} bangles" picks by the first number. */
@@ -41,21 +43,21 @@ export function translator(lang: Lang, { words, names }: Book): T {
         if (text.includes(cut) && (lang !== 'ur' || !spoken(text))) return text.split(cut).map((part) => { const said = say(part, []); return cut === ': ' && said === part ? title(part) : said; }).join(glue);
       }
       // Urdu and Roman Urdu put their words in the same order, so a line made of known words can be said word by word.
-      if (spoken(text)) return name(text).replace(/,/g, '،');
+      if (spoken(text)) return name(text).replace(/,/g, '،').replace(/ & /g, ' اور ');
     }
     return fill(text, values);
   };
   /** "Ball-Bead" is two words of the list. */
   function word(text: string): string {
-    const known = names[text.toLowerCase()];
-    return known ?? (text.includes('-') ? text.split('-').map((part) => names[part.toLowerCase()] ?? part).join(lang === 'ur' ? ' ' : '-') : text);
+    const known = names[text.toLowerCase()]?.split('|')[0];
+    return known ?? (text.includes('-') ? text.split('-').map((part) => names[part.toLowerCase()]?.split('|')[0] ?? part).join(lang === 'ur' ? ' ' : '-') : text);
   }
   function name(text: string) {
     const parts = text.split(/([^A-Za-z0-9.'-]+)/);
     let out = '';
     for (let at = 0; at < parts.length; at += 1) {
       const pair = `${parts[at]}${parts[at + 1] ?? ''}${parts[at + 2] ?? ''}`.toLowerCase();
-      if (at + 2 < parts.length && names[pair] !== undefined) { out += names[pair]; at += 2; } else out += word(parts[at]);
+      if (at + 2 < parts.length && names[pair] !== undefined) { out += names[pair].split('|')[0]; at += 2; } else out += word(parts[at]);
     }
     return out.replace(/\s+/g, ' ').trim();
   }
@@ -63,7 +65,7 @@ export function translator(lang: Lang, { words, names }: Book): T {
     if (lang === 'ro' || !text) return text;
     if (words[text] !== undefined) return words[text];
     const [first, ...packs] = text.split(' — ');
-    return [name(first), ...packs.map((pack) => say(pack, []))].join(' — ');
+    return [words[first] ?? (lang === 'ur' && /[a-z]/i.test(first) ? urduName(first, names) : name(first)), ...packs.map((pack) => say(pack, []))].join(' — ');
   }
   return Object.assign((text: string, ...values: Array<string | number>) => say(text, values), { title, lang });
 }

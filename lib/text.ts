@@ -1,8 +1,14 @@
 /** Old campaign words that must not reach a customer of this store. */
 const RETIRED = /\b(wholesale|resale|resell(?:er|ing)?|bogo|buy\s*1\s*get\s*1|buy one get one|free (?:pack|dozen|dabba))\b/i;
 
+/** The same thing said twice, or a word that says nothing. */
+const TWICE: Array<[RegExp, string]> = [
+  [/\bkangan bangles\b/gi, 'Kangan'], [/\btops earrings\b/gi, 'Tops'], [/\bmehandi henna\b/gi, 'Mehandi'], [/\bfine slim\b/gi, 'Slim'], [/\bhigher velvety\b/gi, 'Velvet'],
+  [/\brainbow multicolou?r\b|\bmulticolou?r rainbow\b/gi, 'Rainbow'], [/\bshop pack\b/gi, 'Pack'], [/\bbundle selection\b/gi, 'Bundle'], [/\bcolou?r shade chart\b/gi, 'Color Range'], [/\b(\w{3,}) \1\b/gi, '$1'],
+];
+
 export function cleanTitle(value: unknown) {
-  return String(value ?? '')
+  return TWICE.reduce((title, [twice, once]) => title.replace(twice, once), String(value ?? ''))
     .replace(/\bwholesale\b/gi, '')
     .replace(/\s*-\s*Jewellery Collection\s*$/i, '')
     .replace(/\s+/g, ' ')
