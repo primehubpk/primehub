@@ -74,12 +74,14 @@ const METAL: Record<string, Box> = {
 };
 
 const deal = (title: string, from = 1210): Until => ({ from, price: 2000, was: 3000, title: `${title} Glass Deal Box` });
-/** The same boxes that Prime Wholesale Market sells at Rs 1,500; here one box alone can be ordered. */
+/** The prices he gave for this shop, where one box alone can be ordered. */
 const UNTIL: Record<string, Until> = {
   ...Object.fromEntries(Object.entries(GLASS).slice(0, 12).map(([id, box]) => [id, deal(box.name, id === '2uhMKw4wPOqs9iSGxCsw' ? 1100 : 1210)])),
   // The hidden copy of Moti Kangan aur Tops: an old cart or link must not get it at another price.
   yDZOmedwGnq3mvFZJcfn: deal('Moti Kangan aur Tops'),
   '16CbiM9CdxtvhszzGYGu': { from: 1210, price: 2000, was: 4000 },
+  // Saved as glass, but its own description and photo say metal. The price stays.
+  LcznXpvmVnwOEnvCLlhy: { from: 3300, price: 3300, was: 0, title: 'Colorful Solid Metal Bangles' },
 };
 
 const ORDER = new Map([...Object.keys(GLASS), ...Object.keys(METAL)].map((id, index) => [id, index]));
