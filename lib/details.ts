@@ -112,6 +112,16 @@ export function factsOf(written: string, description: string): Facts {
   return facts;
 }
 
+/** The ways a pack is counted, in the admin and on the card. */
+export const UNITS = ['choorian', 'darjan', 'set', 'jore', 'pieces'] as const;
+
+/** "6 choorian" as the owner typed it in the admin, or null when he has not. */
+export function typedPack(value: unknown): Pick<Facts, 'pack' | 'count'> | null {
+  const found = /^([1-9]\d{0,2}) (choorian|darjan|set|jora|jore|pieces)$/.exec(String(value ?? ''));
+  if (!found) return null;
+  return { pack: found[0], count: found[2] === 'darjan' ? `${Number(found[1]) * 12} choorian` : '' };
+}
+
 /** What the title and the description disagree about; the owner gets these as a list. */
 export function packClash(written: string, description: string) {
   const title = spoken(written);

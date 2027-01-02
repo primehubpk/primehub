@@ -1,7 +1,7 @@
-import { boxOf, untilSaved } from './dealBoxes';
+import { boxOf, nameUntilSaved, untilSaved } from './dealBoxes';
 import { photoUrl } from './images';
 import { photoRatio } from './photoRatios';
-import { factsOf, fullName } from './details';
+import { factsOf, fullName, typedPack } from './details';
 import { sizeInfo, sizeOrder } from './sizes';
 import { cleanDescription, cleanTitle, slugify } from './text';
 import type { Card, Category, Option, Photo, Product, Settings } from './types';
@@ -101,11 +101,15 @@ export function toProduct(row: Row, deals: DealPrices): Product {
   }
   const photos: Photo[] = [...urls].map((url) => ({ url, ratio: photoShape(row, url) }));
 
-  const written = next?.title ?? cleanTitle(row.title || row.name);
+  const written = nameUntilSaved(id, String(row.title || row.name || '')) ?? cleanTitle(row.title || row.name);
   const category = String(row.category ?? '').trim();
   const facts = factsOf(written, String(row.description ?? ''));
   const box = boxOf(id);
   if (box?.pack) Object.assign(facts, { pack: box.pack, count: '' });
+  // What the owner typed in the admin stands above everything that was read off the old texts.
+  const typed = typedPack(row.pack);
+  if (typed) Object.assign(facts, typed);
+  const inside = box && (box.inside ?? (facts.pack ? [`${facts.pack} ${box.kind} bangles`, 'Kai rang'] : []));
   return {
     id,
     title: fullName(written, category, facts),
@@ -114,7 +118,7 @@ export function toProduct(row: Row, deals: DealPrices): Product {
     price: base,
     was: was > base ? was : 0,
     deal: Boolean(deal),
-    ...(box && { box: { kind: box.kind, name: box.name, inside: box.inside ?? (facts.pack ? [`${facts.pack} ${box.kind} bangles`, 'Kai rang'] : []) } }),
+    ...(box && { box: { kind: box.kind, name: box.name, inside: typed && inside ? [typed.pack, ...inside] : inside ?? [] } }),
     photo: photos[0]?.url ?? '',
     ratio: photos[0]?.ratio ?? 1,
     sizes: [...new Set(options.filter((option) => option.stock > 0 && option.short).map((option) => option.short))],

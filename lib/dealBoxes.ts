@@ -20,8 +20,9 @@ const mixed = (name: string, bangles: string, beside?: string): Box => ({ name, 
 
 /**
  * A price and a name of the new design that the database does not have yet: it is shared with the
- * live shop, so nothing is written there before this design goes live. They only apply while the
- * product still has its old price; once the admin has the new one, these lines do nothing and can go.
+ * live shop, so nothing is written there before this design goes live. The price applies while the
+ * product still has its old one, the name while it still has its old name; once the admin has the
+ * new ones, these lines do nothing and can go.
  */
 type Until = { from: number; price: number; was: number; title?: string };
 
@@ -86,6 +87,23 @@ const METAL: Record<string, Box> = {
 };
 
 const deal = (title: string, from = 1210): Until => ({ from, price: 2000, was: 3000, title: `${title} Glass Deal Box` });
+/** The names these still have in the database. */
+const OLD_NAMES: Record<string, string> = {
+  vsc4IbWRrDO1kz2IGygZ: 'Bright Pink Blue and Green Glass Bangles Gift Box',
+  WPbJ0espDZc5fqEBZEja: 'Blue Red and Silver Glass Bangles Gift Tray',
+  kDCUTfgmjLsSg2PuMLSP: 'Emerald Coral and Pink Glitter Glass Bangles Box',
+  '1qABfsZcsw66eDYTmeMJ': 'Festive Rainbow Glass Bangles Gift Box with White Accessories',
+  '1T2BYTBsgyw88m1UhoPT': 'Yellow Orange and Pink Glass Bangles Party Box',
+  viPEssg9r6M72zjcSMoV: 'Burgundy Pink and Blue Glitter Glass Bangles Gift Box',
+  '4IvjLG6PXhwmExSe0I0G': 'Turquoise Pink and Black Glitter Glass Bangles Gift Box',
+  jHsvs5C46CzAmoBNr89K: 'Pink Turquoise and Maroon Glass Bangles Gift Tray',
+  hduQ4h9JM8XkoLSn3i4A: 'Crimson Teal and Gold Glass Bangles Gift Tray',
+  IZZhqv1V5MLRjoO1z48T: 'Purple Blue and Gold Rainbow Glass Bangles Gift Tray',
+  '2uhMKw4wPOqs9iSGxCsw': 'Pastel Rainbow Glass Bangles Gift Box with Mint and Peach',
+  snuIjJfa6dLY7VS8jc7j: 'Pastel Color Glass Bangles Gift Tray with Gold Accents',
+  yDZOmedwGnq3mvFZJcfn: 'Emerald Red and Gold Glitter Glass Bangles Gift Tray',
+  LcznXpvmVnwOEnvCLlhy: 'Colorful Solid Glass Bangles Roll Display on Green Grass',
+};
 /** The prices he gave for this shop, where one box alone can be ordered. */
 const UNTIL: Record<string, Until> = {
   ...Object.fromEntries(Object.entries(GLASS).slice(0, 12).map(([id, box]) => [id, deal(box.name, id === '2uhMKw4wPOqs9iSGxCsw' ? 1100 : 1210)])),
@@ -105,5 +123,7 @@ export function boxOf(id: string): (Box & { kind: BoxKind }) | undefined {
   return undefined;
 }
 
-/** The new design's price and name, as long as the product still has its old price. */
-export const untilSaved = (id: string, price: number) => (UNTIL[id]?.from === price ? UNTIL[id] : undefined);
+/** The new design's price, as long as the product still has its old one. */
+export const untilSaved = (id: string, price: number) => (UNTIL[id]?.from === price && UNTIL[id].price !== price ? UNTIL[id] : undefined);
+export const nameUntilSaved = (id: string, name: string) => (OLD_NAMES[id] && OLD_NAMES[id].toLowerCase() === name.trim().toLowerCase() ? UNTIL[id]?.title : undefined);
+export const PRICED_IDS = Object.keys(UNTIL).filter((id) => UNTIL[id].price !== UNTIL[id].from);
