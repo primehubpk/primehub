@@ -12,7 +12,11 @@ function env(...names: string[]) {
   return '';
 }
 
-export class DatabaseError extends Error {}
+export class DatabaseError extends Error {
+  /** `passing`: the same call may well work a moment later. */
+  passing: boolean;
+  constructor(message: string, passing = false) { super(message); this.passing = passing; }
+}
 
 function config(service: boolean) {
   const url = env('SUPABASE_URL', 'NEXT_PUBLIC_SUPABASE_URL').replace(/\/+$/, '');
@@ -27,17 +31,30 @@ async function call(path: string, init: RequestInit = {}, service = true) {
   const { url, key } = config(service);
   const response = await fetch(`${url}/rest/v1/${path}`, {
     cache: 'no-store',
-    signal: AbortSignal.timeout(8000),
+    signal: AbortSignal.timeout(10000),
     ...init,
     headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', ...init.headers },
   });
-  if (!response.ok) throw new DatabaseError(`Database ${init.method ?? 'GET'} ${path.split('?')[0]} failed (${response.status}).`);
+  if (!response.ok) throw new DatabaseError(`Database ${init.method ?? 'GET'} ${path.split('?')[0]} failed (${response.status}).`, response.status >= 500 || response.status === 429 || response.status === 408);
   return response;
 }
 
+/** Waits between tries. A build has time; a visitor does not. */
+const building = process.env.NEXT_PHASE === 'phase-production-build';
+const WAITS = building ? [1000, 3000, 6000, 10000, 15000] : [500];
+const pause = (ms: number) => new Promise((resolve) => { setTimeout(resolve, ms); });
+
+/** The database is slow or away for a moment now and then, so a read that failed is tried again. */
 export async function read<T = Row>(table: string, query: Record<string, string>, options: ReadOptions = {}): Promise<T[]> {
-  const response = await call(`${table}?${new URLSearchParams(query)}`, {}, options.service ?? false);
-  return (await response.json()) as T[];
+  for (let tried = 0; ; tried += 1) {
+    try {
+      const response = await call(`${table}?${new URLSearchParams(query)}`, building ? { signal: AbortSignal.timeout(20000) } : {}, options.service ?? false);
+      return (await response.json()) as T[];
+    } catch (error) {
+      if ((error instanceof DatabaseError && !error.passing) || tried >= WAITS.length) throw error;
+      await pause(WAITS[tried]);
+    }
+  }
 }
 
 /** Reads in steps, because one answer never holds more than 1000 rows. */

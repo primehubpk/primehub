@@ -1,7 +1,7 @@
 import 'server-only';
-import { unstable_cache } from 'next/cache';
 import { read, readAll, remove, upsert } from './db';
 import { photoUrl } from './images';
+import { kept } from './kept';
 
 /** A Prime Skills service: a Quran class or a website. Asked for on WhatsApp, never put in the cart. */
 export type Skill = { id: string; title: string; text: string; whatsapp: string; photo: string; active: boolean };
@@ -40,10 +40,7 @@ function toSkill({ id, payload }: Row): SkillForm {
 
 const sorted = (rows: Row[]) => rows.map(toSkill).filter((skill) => skill.title).sort((a, b) => a.order - b.order || a.title.localeCompare(b.title));
 
-const cached = unstable_cache(async () => sorted(await readAll<Row>('prime_skills', { select: 'id,payload' })).filter((skill) => skill.active), ['skills-v1'], { tags: ['store'], revalidate: 3600 });
-
-/** A problem here must never take the shop down with it. */
-export const getSkills = (): Promise<Skill[]> => cached().catch(() => []);
+export const getSkills = kept(async (): Promise<Skill[]> => sorted(await readAll<Row>('prime_skills', { select: 'id,payload' })).filter((skill) => skill.active), 'skills-v2');
 
 export const allSkills = async () => sorted(await readAll<Row>('prime_skills', { select: 'id,payload' }, { service: true }));
 

@@ -52,7 +52,7 @@ export default function CategoryRow({ tags, total }: { tags: Tag[]; total: numbe
           </button>
         )}
         {whole ? <>{found.map((tag) => <Kind key={tag.slug} tag={tag} />)}{open && !words.trim() && <All total={total} />}</> : <Rail tags={tags} />}
-        {!found.length && <p className="p-3 text-[.95rem]">Is naam ki category nahi mili. <Link href={`/shop?q=${encodeURIComponent(words.trim())}`} className="inline-flex min-h-[44px] items-center font-bold text-mor underline underline-offset-4">Sab designs mein dhoondein</Link></p>}
+        {words.trim() && !found.length && <p className="p-3 text-[.95rem]">Is naam ki category nahi mili. <Link href={`/shop?q=${encodeURIComponent(words.trim())}`} className="inline-flex min-h-[44px] items-center font-bold text-mor underline underline-offset-4">Sab designs mein dhoondein</Link></p>}
       </div>
     </>
   );
