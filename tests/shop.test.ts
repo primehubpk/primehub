@@ -4,7 +4,7 @@ import { COPY_OF, dealPrices, isLive, isShown, toCategories, toProduct, toCard, 
 import { hasColor } from '@/lib/colors';
 import { deliveryFor } from '@/lib/delivery';
 import { firstOption, noteFor } from '@/lib/options';
-import { boxesOf, forYou } from '@/lib/pick';
+import { boxesOf, forYou, similarTo } from '@/lib/pick';
 import { exactOption, readLines } from '@/lib/orders';
 import { searchCards } from '@/lib/search';
 import { sizeInfo } from '@/lib/sizes';
@@ -127,6 +127,7 @@ test('a deal box has the new price only while the saved one is still the old one
 test('glass and metal boxes never stand in one row, and a copy leads to a product that is no copy', () => {
   const card = (id: string, kind: 'glass' | 'metal') => ({ ...toCard(product), id, box: { kind, name: id, inside: [] } });
   const all = [card('a', 'metal'), card('b', 'glass'), card('c', 'metal')];
+  assert.deepEqual(similarTo(all, all[0], 9).map((item) => item.box?.kind).filter((kind) => kind === 'glass'), []);
   assert.deepEqual(boxesOf(all, 'metal').map((item) => item.id), ['a', 'c']);
   assert.deepEqual(boxesOf(all, 'glass').map((item) => item.id), ['b']);
   assert.ok(Object.values(COPY_OF).every((id) => !COPY_OF[id]));

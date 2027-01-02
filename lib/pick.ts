@@ -54,7 +54,7 @@ export function mixed(cards: Card[]) {
 const COMMON = new Set(['with', 'and', 'in', 'for', 'of', 'the', 'set', 'bangles', 'bangle', 'darjan', 'choorian', 'pieces', 'gold', 'tone', 'silver', 'multicolor', 'rainbow']);
 const wordsOf = (title: string) => new Set(title.toLowerCase().split(/[^a-z0-9]+/).filter((word) => word.length > 1));
 
-type Design = Pick<Card, 'id' | 'title' | 'category' | 'price' | 'near'>;
+type Design = Pick<Card, 'id' | 'title' | 'category' | 'price' | 'near' | 'box'>;
 /** How far down the list of looks a design stands: 1 for the most alike, 0 for one that is not in it. */
 const alike = (to: Design, card: Card) => {
   if (!to.near || !card.look) return 0;
@@ -63,11 +63,14 @@ const alike = (to: Design, card: Card) => {
 };
 const isKids = (category: string) => /kids/i.test(category);
 
-/** Designs most like this one: first by how they look, then by the words of the name, the kind and a near price. */
+/**
+ * Designs most like this one: first by how they look, then by the words of the name, the kind and a
+ * near price. Beside a glass box stands no metal box, and the other way round.
+ */
 export function similarTo(cards: Card[], to: Design, size: number) {
   const mine = wordsOf(to.title);
   return cards
-    .filter((card) => card.stock > 0 && card.id !== to.id)
+    .filter((card) => card.stock > 0 && card.id !== to.id && !(to.box && card.box && card.box.kind !== to.box.kind))
     .map((card) => {
       let words = 0;
       for (const word of wordsOf(card.title)) if (mine.has(word)) words += COMMON.has(word) ? 0.5 : 2;
