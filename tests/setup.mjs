@@ -14,7 +14,8 @@ registerHooks({
     if (name === 'next/cache') return { url: CACHE, shortCircuit: true };
     if (name === 'next/server') return next('next/server.js', context);
     const base = name.startsWith('@/') ? path.join(root, name.slice(2)) : name.startsWith('.') && context.parentURL?.startsWith('file:') ? path.resolve(path.dirname(fileURLToPath(context.parentURL)), name) : '';
-    if (base && !path.extname(base) && existsSync(`${base}.ts`)) return next(pathToFileURL(`${base}.ts`).href, context);
+    const file = base && !path.extname(base) && [`${base}.ts`, path.join(base, 'index.ts')].find((one) => existsSync(one));
+    if (file) return next(pathToFileURL(file).href, context);
     return next(name, context);
   },
 });

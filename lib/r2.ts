@@ -1,6 +1,9 @@
 import 'server-only';
 import { PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
+import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
+import { randomBytes } from 'node:crypto';
 import sharp from 'sharp';
+import { DUO } from './images';
 import { FormError } from './products';
 
 /**
@@ -24,6 +27,7 @@ const client = () => new S3Client({
   region: 'auto',
   endpoint: test('R2_ENDPOINT') || `https://${ACCOUNT}.r2.cloudflarestorage.com`,
   forcePathStyle: Boolean(test('R2_ENDPOINT')),
+  requestChecksumCalculation: 'WHEN_REQUIRED',
   credentials: { accessKeyId: key('R2_ACCESS_KEY_ID'), secretAccessKey: key('R2_SECRET_ACCESS_KEY') },
 });
 
@@ -52,10 +56,32 @@ export async function shrinkPhoto(source: Buffer) {
   throw new Error('Photo could not be made small enough.');
 }
 
+/** What a browser may send straight to the photo store, and the ending each gets. */
+const SENT: Record<string, string> = { 'image/webp': 'webp', 'image/jpeg': 'jpg' };
+const FOR_EVER = 'public, max-age=31536000, immutable';
+export type Ticket = { url: string; full: string; small: string; headers: Record<string, string> };
+
+/**
+ * Addresses, good for a quarter of an hour, with which the signed-in owner's browser puts one photo and
+ * its small copy for the cards straight into the photo store. The name is chosen here, and only a
+ * photo of the named kind fits it, so nothing that is there can be written over.
+ */
+export async function photoTickets(photos: Array<{ name: string; type: string }>): Promise<Ticket[]> {
+  const r2 = client();
+  return Promise.all(photos.map(async ({ name, type }) => {
+    const ext = SENT[type];
+    if (!ext) throw new FormError('Ye photo nahi khuli. Doosri photo dein.');
+    const path = `products/${DUO}/${Date.now()}-${randomBytes(4).toString('hex')}-${safeName(name)}`;
+    const sign = (Key: string) => getSignedUrl(r2, new PutObjectCommand({ Bucket: BUCKET, Key, ContentType: type, CacheControl: FOR_EVER }), { expiresIn: 900, signableHeaders: new Set(['content-type', 'cache-control', 'host']), unhoistableHeaders: new Set(['cache-control']) });
+    const [full, small] = await Promise.all([sign(`${path}.${ext}`), sign(`${path}-s.${ext}`)]);
+    return { url: `${PUBLIC}/${path}.${ext}`, full, small, headers: { 'Content-Type': type, 'Cache-Control': FOR_EVER } };
+  }));
+}
+
 export async function store(folder: 'products' | 'player-music', name: string, ext: string, body: Buffer, type: string) {
   const path = `${folder}/${Date.now()}-${safeName(name)}.${ext}`;
   const r2 = client();
-  await r2.send(new PutObjectCommand({ Bucket: BUCKET, Key: path, Body: body, ContentType: type, CacheControl: 'public, max-age=31536000, immutable' })).catch((error: unknown) => {
+  await r2.send(new PutObjectCommand({ Bucket: BUCKET, Key: path, Body: body, ContentType: type, CacheControl: FOR_EVER })).catch((error: unknown) => {
     console.error('[r2]', (error as Error).name);
     throw whyNot(error);
   });

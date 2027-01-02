@@ -6,7 +6,7 @@ import { UNITS } from '@/lib/details';
 import type { Gap, Gaps } from '@/lib/gaps';
 import { rupees } from '@/lib/text';
 import { call, say } from './api';
-import { Notice } from './ui';
+import { Said } from './ui';
 
 const STEP = 30;
 type Done = { text: string; undo?: string };
@@ -57,10 +57,7 @@ export default function GapsTab() {
           <button key={key} type="button" aria-pressed={view === key} onClick={() => { setView(key); setDone(null); setError(''); }} className={`min-h-[48px] rounded-xl px-2 text-[.95rem] font-bold leading-tight ${view === key ? 'bg-night text-white' : 'text-ink/75'}`}>{label}{count !== undefined && ` (${count})`}</button>
         ))}
       </div>
-      <div className="sticky top-2 z-20 space-y-2 empty:hidden md:top-16">
-        {done && <div role="status" className="flex items-center justify-between gap-3 rounded-xl bg-night p-3 font-semibold text-white shadow-lg"><span>{done.text}</span>{done.undo && <button type="button" disabled={Boolean(busy)} onClick={() => back(done.undo!)} className="min-h-[40px] shrink-0 rounded-lg bg-white/15 px-3 font-bold">Wapas lein</button>}</div>}
-        <Notice text={error} bad />
-      </div>
+      <Said text={done?.text ?? ''} error={error} busy={Boolean(busy)} undo={done?.undo ? () => back(done.undo!) : undefined} />
       {!gaps && !error && <p className="py-10 text-center text-muted">List aa rahi hai...</p>}
 
       {gaps && view === 'counts' && (
@@ -115,9 +112,9 @@ function CountForm({ item, start, busy, onSave }: { item: Gap; start: string; bu
   const [chosen, setChosen] = useState('');
   const unit = chosen || start;
   return (
-    <form className="grid grid-cols-[4.2rem_1fr] gap-2" onSubmit={(event) => { event.preventDefault(); onSave(Number(count), unit); }}>
+    <form className="grid grid-cols-[4.7rem_1fr] gap-2" onSubmit={(event) => { event.preventDefault(); onSave(Number(count), unit); }}>
       <input type="number" inputMode="numeric" min={1} max={999} required aria-label={`PH-${item.no}: kitni`} placeholder="Kitni" value={count} onChange={(event) => setCount(event.target.value)} className={INPUT} />
-      <select aria-label={`PH-${item.no}: kis hisaab se`} value={unit} onChange={(event) => setChosen(event.target.value)} className={INPUT}>{UNITS.map((name) => <option key={name}>{name}</option>)}</select>
+      <select aria-label={`PH-${item.no}: kis hisaab se`} value={unit} onChange={(event) => setChosen(event.target.value)} className={`${INPUT} !px-1.5 !text-base`}>{UNITS.map((name) => <option key={name}>{name}</option>)}</select>
       <button type="submit" disabled={busy || !count} className="btn-main col-span-2">Save</button>
     </form>
   );

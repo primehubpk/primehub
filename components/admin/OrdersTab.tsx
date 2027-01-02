@@ -4,12 +4,22 @@ import { MessageCircle, Phone } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import type { AdminOrder } from '@/app/api/admin/orders/route';
 import Photo from '@/components/store/Photo';
+import { useNumbers } from '@/lib/adminNumbers';
 import { rupees, whatsappLink } from '@/lib/text';
 import { call, say } from './api';
-import { Notice } from './ui';
+import { Said } from './ui';
 
 const STATUS = { pending: 'Naya', processing: 'Pack ho raha', shipped: 'Bhej diya', delivered: 'Pohanch gaya', cancelled: 'Cancel' } as const;
 type Status = keyof typeof STATUS;
+/** What he would write on WhatsApp at each step. */
+const SAY: Record<Status, string> = {
+  pending: 'mila hai. Kya ye order pakka hai?',
+  processing: 'pack ho raha hai.',
+  shipped: 'bhej diya hai. 3 se 5 din mein pohanch jayega.',
+  delivered: 'pohanch gaya? Sab theek mila?',
+  cancelled: 'cancel kar diya hai.',
+};
+const codeOf = (order: AdminOrder) => order.id.slice(0, 8).toUpperCase();
 type Stats = { visitsToday: number | null; visitsWeek: number | null; newOrders: number };
 
 export default function OrdersTab() {
@@ -18,6 +28,7 @@ export default function OrdersTab() {
   const [more, setMore] = useState(false);
   const [page, setPage] = useState(0);
   const [error, setError] = useState('');
+  const [done, setDone] = useState<{ text: string; undo: () => void } | null>(null);
   const [stats, setStats] = useState<Stats | null>(null);
 
   useEffect(() => { call<Stats>('stats').then(setStats).catch(() => undefined); }, [orders]);
@@ -35,9 +46,11 @@ export default function OrdersTab() {
 
   const change = async (order: AdminOrder, next: Status) => {
     setError('');
+    setDone(null);
     try {
       await call('orders', 'PATCH', { id: order.id, status: next });
       setOrders((list) => list?.map((item) => (item.id === order.id ? { ...item, status: next } : item)) ?? null);
+      setDone({ text: `Order ${codeOf(order)}: ${STATUS[next]}. Save ho gaya.`, undo: () => void change({ ...order, status: next }, order.status as Status) });
     } catch (problem) { setError(say(problem)); }
   };
 
@@ -53,10 +66,10 @@ export default function OrdersTab() {
       )}
       <div role="radiogroup" aria-label="Kaun se orders" className="no-bar -mx-4 flex gap-2 overflow-x-auto px-4">
         {(['', ...Object.keys(STATUS)] as Array<Status | ''>).map((key) => (
-          <button key={key} type="button" role="radio" aria-checked={status === key} onClick={() => { setOrders(null); setStatus(key); }} className={`chip shrink-0 ${status === key ? 'border-night bg-night text-white' : 'border-ink/20 bg-white'}`}>{key ? STATUS[key] : 'Sab'}</button>
+          <button key={key} type="button" role="radio" aria-checked={status === key} onClick={() => { setOrders(null); setDone(null); setStatus(key); }} className={`chip shrink-0 ${status === key ? 'border-night bg-night text-white' : 'border-ink/20 bg-white'}`}>{key ? STATUS[key] : 'Sab'}</button>
         ))}
       </div>
-      <Notice text={error} bad />
+      <Said text={done?.text ?? ''} error={error} undo={done?.undo} />
       {!orders && !error && <p className="py-10 text-center text-muted">Orders aa rahe hain...</p>}
       {orders?.length === 0 && <p className="py-10 text-center text-muted">Yahan abhi koi order nahi.</p>}
       <ul className="space-y-4">{orders?.map((order) => <Order key={order.id} order={order} onChange={change} />)}</ul>
@@ -67,9 +80,10 @@ export default function OrdersTab() {
 
 function Order({ order, onChange }: { order: AdminOrder; onChange: (order: AdminOrder, next: Status) => void }) {
   const { customer } = order;
+  const numbers = useNumbers((state) => state.numbers);
   const phone = customer.phone ?? '';
-  const code = order.id.slice(0, 8).toUpperCase();
-  const message = `Assalam o Alaikum ${customer.name ?? ''}, PrimeHubMall se. Aap ka order ${code} (${rupees(order.total)}) mila hai. Kya ye order pakka hai?`;
+  const code = codeOf(order);
+  const message = `Assalam o Alaikum ${customer.name ?? ''}, PrimeHubMall se. Aap ka order ${code} (${rupees(order.total)}) ${SAY[order.status as Status] ?? SAY.pending}`;
   return (
     <li className="rounded-2xl bg-white p-4 ring-1 ring-line">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -94,7 +108,7 @@ function Order({ order, onChange }: { order: AdminOrder; onChange: (order: Admin
         {order.items.map((item, index) => (
           <li key={index} className="flex items-center gap-3 py-3">
             {item.image && <Photo src={item.image} alt="" ratio={1} className="!w-16 shrink-0 rounded-lg" />}
-            <p className="min-w-0 flex-1 text-[.95rem] leading-snug">{item.title}<strong className="block text-sm">{[item.variant?.color, item.variant?.size].filter((part) => part && part !== 'As shown').join(', ')}</strong></p>
+            <p className="min-w-0 flex-1 text-[.95rem] leading-snug">{item.productId && numbers?.[item.productId] && <strong className="text-mor-dark">PH-{numbers[item.productId]} </strong>}{item.title}<strong className="block text-sm">{[item.variant?.color, item.variant?.size].filter((part) => part && part !== 'As shown').join(', ')}</strong></p>
             <p className="shrink-0 text-right font-bold tabular-nums">{item.quantity} x {rupees(item.price ?? 0)}</p>
           </li>
         ))}

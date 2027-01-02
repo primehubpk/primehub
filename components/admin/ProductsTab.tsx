@@ -1,17 +1,19 @@
 'use client';
 
-import { Eye, EyeOff, FolderInput, Plus, Trash2 } from 'lucide-react';
+import { Eye, EyeOff, FolderInput, Images, Plus, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { AdminCategory } from '@/app/api/admin/categories/route';
-import type { WaitingPost } from '@/app/api/admin/posts/route';
 import type { AdminProduct } from '@/app/api/admin/products/route';
 import Photo from '@/components/store/Photo';
 import Sheet from '@/components/store/Sheet';
 import type { ProductForm } from '@/lib/products';
+import { typedNumber } from '@/lib/adminNumbers';
 import { rupees, slugify } from '@/lib/text';
 import { call, say } from './api';
+import BulkUpload from './BulkUpload';
+import Inbox from './Inbox';
 import ProductEditor from './ProductEditor';
-import { Confirm, Notice } from './ui';
+import { Confirm, counted, Said } from './ui';
 
 const STEP = 40;
 const NEW: ProductForm = { title: '', category: '', price: 0, oldPrice: 0, stock: 30, description: '', photos: [], sizes: [], hidden: false };
@@ -24,6 +26,7 @@ export default function ProductsTab() {
   const [shown, setShown] = useState(STEP);
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [editing, setEditing] = useState<ProductForm | null>(null);
+  const [many, setMany] = useState(false);
   const [asking, setAsking] = useState<'delete' | 'move' | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
@@ -41,8 +44,11 @@ export default function ProductsTab() {
 
   const list = useMemo(() => {
     const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+    const no = typedNumber(query);
+    // A number finds its design wherever it is.
+    if (no) return (products ?? []).filter((product) => product.no === no);
     return (products ?? []).filter((product) =>
-      (category === 'chupi' ? product.hidden : category === 'wholesale' ? product.wholesale : !product.wholesale && (!category || slugify(product.category) === category))
+      (category === 'chupi' ? product.hidden : category === 'double' ? product.off === 'copy' : category === 'wholesale' ? product.wholesale : !product.wholesale && (!category || slugify(product.category) === category))
       && words.every((word) => product.title.toLowerCase().includes(word)));
   }, [products, query, category]);
 
@@ -69,28 +75,32 @@ export default function ProductsTab() {
   };
 
   const ids = [...picked];
+  const titles = categories.map((item) => item.title).filter((title) => !/wholesale/i.test(title));
+  const chosen = categories.find((item) => slugify(item.title) === category)?.title ?? '';
+  const doubles = (products ?? []).filter((product) => product.off === 'copy').length;
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-3">
         <h1 className="heading">Products</h1>
-        <button type="button" className="btn-main" onClick={() => setEditing({ ...NEW, category: categories.find((item) => slugify(item.title) === category)?.title ?? '' })}><Plus size={20} aria-hidden="true" />Naya product</button>
+        <button type="button" className="btn-main" onClick={() => setEditing({ ...NEW, category: chosen })}><Plus size={20} aria-hidden="true" />Naya product</button>
       </div>
-      <WaitingPosts onDone={load} />
+      <button type="button" className="btn-line w-full" onClick={() => setMany(true)}><Images size={20} aria-hidden="true" />Bohat si photos ek saath lagayein</button>
+      {products && <Inbox known={products} onDone={(text) => { setMessage(text); void load(); }} />}
       <div className="grid gap-2 sm:grid-cols-2">
-        <input type="search" aria-label="Product dhoondein" placeholder="Naam se dhoondein" value={query} onChange={(event) => { setQuery(event.target.value); setShown(STEP); }} className="field" />
+        <input type="search" aria-label="Product dhoondein" placeholder="PH number ya naam" value={query} onChange={(event) => { setQuery(event.target.value); setShown(STEP); setPicked(new Set()); }} className="field" />
         <select aria-label="Category" value={category} onChange={(event) => { setCategory(event.target.value); setShown(STEP); setPicked(new Set()); }} className="field">
           <option value="">Sab categories</option>
           {categories.filter((item) => !/wholesale/i.test(item.title)).map((item) => <option key={item.title} value={slugify(item.title)}>{item.title} ({item.count})</option>)}
           <option value="chupi">Chupi hui</option>
+          {doubles > 0 && <option value="double">Double cheezein ({doubles})</option>}
           <option value="wholesale">Wholesale (site par nahi dikhti)</option>
         </select>
       </div>
-      <Notice text={message} />
-      <Notice text={error} bad />
+      <Said text={message} error={error} />
       {!products && !error && <p className="py-10 text-center text-muted">Products aa rahe hain...</p>}
       {products && (
         <div className="flex items-center justify-between text-sm">
-          <p className="text-muted">{list.length} products</p>
+          <p className="text-muted">{counted(list.length, 'product', 'products')}</p>
           {list.length > 0 && <button type="button" className="px-2 py-2 font-bold text-mor" onClick={() => setPicked(picked.size === list.length ? new Set() : new Set(list.map((product) => product.id)))}>{picked.size === list.length ? 'Koi na chunein' : `Sab ${list.length} chunein`}</button>}
         </div>
       )}
@@ -101,8 +111,9 @@ export default function ProductsTab() {
             <button type="button" onClick={() => edit(product.id)} className="flex min-w-0 flex-1 items-center gap-3 py-1 text-left">
               <Photo src={product.photo} alt="" ratio={1} className={`!w-14 shrink-0 rounded-lg ${product.hidden ? 'opacity-40' : ''}`} />
               <span className="min-w-0 flex-1">
-                <span className="line-clamp-2 text-[.95rem] leading-snug">{product.title}</span>
-                <span className="block text-sm text-muted">{product.category}{product.hidden && ', chupi hui'}{product.stock < 1 && ', khatam'}</span>
+                <span className="line-clamp-2 text-[.95rem] leading-snug">{product.no > 0 && <strong className="text-mor-dark">PH-{product.no} </strong>}{product.title}</span>
+                <span className="block text-sm text-muted">{product.category}{product.deal && ', Mega Deal'}{product.hidden && ', chupi hui'}{product.stock < 1 && ', khatam'}</span>
+                {product.off && <span className="block text-sm font-semibold text-mor-dark">{product.off === 'copy' ? `Double: PH-${product.copyOf} ki copy` : 'Site par nahi dikhti'}</span>}
               </span>
               <strong className="shrink-0 tabular-nums">{rupees(product.price)}</strong>
             </button>
@@ -117,8 +128,8 @@ export default function ProductsTab() {
             <p className="mb-2 font-bold">{picked.size} chune hue</p>
             <div className="grid grid-cols-4 gap-2 text-sm">
               <BulkButton icon={FolderInput} label="Category badlein" onClick={() => setAsking('move')} />
-              <BulkButton icon={EyeOff} label="Chupayein" onClick={() => run(() => call('products', 'PATCH', { ids, hidden: true }), `${ids.length} products chup gayi.`)} />
-              <BulkButton icon={Eye} label="Dikhayein" onClick={() => run(() => call('products', 'PATCH', { ids, hidden: false }), `${ids.length} products dikhne lagi.`)} />
+              <BulkButton icon={EyeOff} label="Chupayein" onClick={() => run(() => call('products', 'PATCH', { ids, hidden: true }), `${counted(ids.length, 'product', 'products')} ab site par nahi.`)} />
+              <BulkButton icon={Eye} label="Dikhayein" onClick={() => run(() => call('products', 'PATCH', { ids, hidden: false }), `${counted(ids.length, 'product', 'products')} ab site par hai.`)} />
               <BulkButton icon={Trash2} label="Delete" danger onClick={() => setAsking('delete')} />
             </div>
           </div>
@@ -133,37 +144,9 @@ export default function ProductsTab() {
           </ul>
         </Sheet>
       )}
-      {editing && <ProductEditor start={editing} categories={categories.map((item) => item.title).filter((title) => !/wholesale/i.test(title))} onClose={() => setEditing(null)} onSaved={(text) => { setEditing(null); setMessage(text); void load(); }} />}
+      {editing && <ProductEditor start={editing} categories={titles} onClose={() => setEditing(null)} onSaved={(text) => { setEditing(null); setMessage(text); void load(); }} />}
+      {many && <BulkUpload categories={titles} start={chosen} onClose={() => setMany(false)} onSaved={(text) => { setMany(false); setMessage(text); void load(); }} />}
     </div>
-  );
-}
-
-/** Posts that Claude prepared in the code, waiting for the owner's press. */
-function WaitingPosts({ onDone }: { onDone: () => void }) {
-  const [posts, setPosts] = useState<WaitingPost[]>([]);
-  const [busy, setBusy] = useState('');
-  const [error, setError] = useState('');
-  useEffect(() => { call<{ posts: WaitingPost[] }>('posts').then((data) => setPosts(data.posts)).catch(() => undefined); }, []);
-  if (!posts.length) return null;
-  const publish = async () => {
-    setError('');
-    for (const [index, post] of posts.entries()) {
-      setBusy(`${index + 1} / ${posts.length} lag rahi hai...`);
-      try {
-        await call('posts', 'POST', { id: post.id });
-        setPosts((left) => left.filter((item) => item !== post));
-      } catch (problem) { setError(say(problem)); break; }
-    }
-    setBusy('');
-    onDone();
-  };
-  return (
-    <section aria-label="Taiyar posts" className="space-y-3 rounded-2xl bg-mor-wash p-4">
-      <p className="font-bold">{posts.length} {posts.length > 1 ? 'nayi posts taiyar hain' : 'nayi post taiyar hai'}</p>
-      <ul className="no-bar flex gap-3 overflow-x-auto">{posts.map((post) => <li key={post.id} className="w-24 shrink-0 text-sm"><Photo src={post.photo} alt={post.title} ratio={1} className="rounded-lg" /><span className="line-clamp-2">{post.title}</span><strong>{rupees(post.price)}</strong></li>)}</ul>
-      <Notice text={error} bad />
-      <button type="button" className="btn w-full bg-mor text-white" disabled={Boolean(busy)} onClick={publish}>{busy || 'Site par lagayein'}</button>
-    </section>
   );
 }
 

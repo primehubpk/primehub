@@ -3,7 +3,7 @@ import TextPage from '@/components/store/TextPage';
 import { getStore } from '@/lib/store';
 import { whatsappLink } from '@/lib/text';
 
-export const revalidate = 3600;
+export const revalidate = 86400;
 export const metadata: Metadata = { title: 'Delete your account and data', robots: { index: false }, alternates: { canonical: '/delete-account' } };
 
 /** Google Play asks for this page. It stays in English because the Play team reads it. */

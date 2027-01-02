@@ -5,9 +5,9 @@ import { useRef, useState } from 'react';
 import Photo from '@/components/store/Photo';
 import Sheet from '@/components/store/Sheet';
 import type { ProductForm } from '@/lib/products';
-import { KIDS_SIZES, LADIES_SIZES } from '@/lib/sizes';
-import { call, say, uploadPhoto } from './api';
-import { Confirm, Label, Notice } from './ui';
+import { call, fewAtOnce, say, type UploadedPhoto, uploadPhoto } from './api';
+import SizePicker from './SizePicker';
+import { Confirm, counted, Label, Notice } from './ui';
 
 export default function ProductEditor({ start, categories, onClose, onSaved }: { start: ProductForm; categories: string[]; onClose: () => void; onSaved: (message: string) => void }) {
   const [form, setForm] = useState(start);
@@ -19,14 +19,14 @@ export default function ProductEditor({ start, categories, onClose, onSaved }: {
   const number = (name: 'price' | 'oldPrice' | 'stock') => ({ type: 'number', inputMode: 'numeric' as const, min: 0, value: form[name] || (name === 'stock' ? form.stock : ''), onChange: (event: React.ChangeEvent<HTMLInputElement>) => set({ [name]: Number(event.target.value) }), className: 'field tabular-nums' });
 
   const addPhotos = async (list: FileList | null) => {
+    const chosen = [...(list ?? [])];
+    if (!chosen.length) return;
     setError('');
-    for (const [index, file] of [...(list ?? [])].entries()) {
-      setBusy(`Photo ${index + 1} ja rahi hai...`);
-      try {
-        const photo = await uploadPhoto(file);
-        setForm((before) => ({ ...before, photos: [...before.photos, photo] }));
-      } catch (problem) { setError(say(problem)); }
-    }
+    setBusy(`${counted(chosen.length, 'photo', 'photos')} ja rahi hain...`);
+    const sent: Array<UploadedPhoto | undefined> = [];
+    await fewAtOnce(chosen, async (file, index) => { try { sent[index] = await uploadPhoto(file); } catch (problem) { setError(say(problem)); } });
+    // In the order he chose them, however fast each one went.
+    setForm((before) => ({ ...before, photos: [...before.photos, ...sent.filter((photo) => photo !== undefined)] }));
     setBusy('');
   };
 
@@ -35,8 +35,6 @@ export default function ProductEditor({ start, categories, onClose, onSaved }: {
     setError('');
     try { await call('products', 'POST', form); onSaved('Product save ho gayi.'); } catch (problem) { setError(say(problem)); setBusy(''); }
   };
-
-  const toggleSizes = (sizes: string[]) => set({ sizes: sizes.every((size) => form.sizes.includes(size)) ? form.sizes.filter((size) => !sizes.includes(size)) : [...new Set([...form.sizes, ...sizes])] });
 
   return (
     <Sheet title={form.id ? 'Product badlein' : 'Naya product'} onClose={onClose} wide footer={<button type="button" className="btn-main w-full" disabled={Boolean(busy)} onClick={save}>{busy || 'Save karein'}</button>}>
@@ -65,15 +63,9 @@ export default function ProductEditor({ start, categories, onClose, onSaved }: {
           <Label text="Purani"><input {...number('oldPrice')} /></Label>
           <Label text="Stock"><input {...number('stock')} /></Label>
         </div>
-        <div>
-          <p className="mb-1.5 font-bold">Sizes <span className="ml-1 text-sm font-normal text-muted">Jewellery ya bag par khali chhor dein.</span></p>
-          {[{ name: 'Ladies sab', sizes: LADIES_SIZES }, { name: 'Bachi sab', sizes: KIDS_SIZES }].map((group) => (
-            <div key={group.name} className="mt-2 flex flex-wrap gap-2">
-              <button type="button" onClick={() => toggleSizes(group.sizes)} className="chip border-transparent px-1 text-mor underline underline-offset-4">{group.name}</button>
-              {group.sizes.map((size) => <button key={size} type="button" aria-pressed={form.sizes.includes(size)} onClick={() => toggleSizes([size])} className={`chip min-w-[52px] ${form.sizes.includes(size) ? 'border-mor bg-mor text-white' : 'border-ink/25 bg-white'}`}>{size}</button>)}
-            </div>
-          ))}
-        </div>
+        {form.deal && <p className="!mt-2 text-sm text-muted">Ye Mega Deal par hai. Yahan deal ki qeemat badlegi, jo customer deta hai.</p>}
+        {form.oldPrice > 0 && form.oldPrice < form.price && <p className="!mt-2 text-sm text-mor-dark">Purani qeemat kam hai, is liye site par nahi dikhegi.</p>}
+        <SizePicker sizes={form.sizes} onChange={(sizes) => set({ sizes })} />
         <Label text="Tafseel" hint="Zaroori nahi"><textarea rows={4} value={form.description} onChange={(event) => set({ description: event.target.value })} className="field py-3" /></Label>
         <label className="flex min-h-[44px] items-center gap-3 font-bold"><input type="checkbox" checked={form.hidden} onChange={(event) => set({ hidden: event.target.checked })} className="size-5 accent-mor" />Abhi site par na dikhayein</label>
         {form.id && <button type="button" onClick={() => setAsking(true)} className="btn w-full text-mor-dark"><Trash2 size={18} aria-hidden="true" />Ye product delete karein</button>}

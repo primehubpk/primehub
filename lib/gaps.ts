@@ -2,10 +2,11 @@ import 'server-only';
 import { dealPrices, isLive, isShown, shownFor, toProduct } from './catalog';
 import { patch, readAll } from './db';
 import { PRICED_IDS, untilSaved } from './dealBoxes';
+import { changeDeal, dealItems, mainSettings, saveDeals } from './deals';
 import { numberOf } from './designNumbers';
 import { typedPack, UNITS } from './details';
-import { FormError, loadProducts, type Payload, productRow, saveSetting } from './products';
-import { CARD_COLUMNS, refreshStore, settingRows } from './store';
+import { FormError, loadProducts, type Payload, productRow } from './products';
+import { CARD_COLUMNS, refreshStore } from './store';
 import type { Product } from './types';
 
 /** One photo saved as more than one product, at different prices. He says which price is right. */
@@ -27,11 +28,6 @@ export function lacksCount(product: Pick<Product, 'facts' | 'box' | 'category' |
   if (/storage/i.test(product.category)) return false;
   return !/jewel|mehe?nd/i.test(product.category) || /bangle|kangan|kada|chura/i.test(product.title);
 }
-
-const mainSettings = async () => ((await settingRows(['main'], true))[0]?.payload ?? {}) as Payload;
-type Item = { productId?: string; dealPrice?: number; referencePrice?: number };
-const dealItems = (main: Payload): Item[] => (Array.isArray(main.glassDealShowcase?.items) ? main.glassDealShowcase.items : []);
-const saveDeals = (main: Payload, items: Item[]) => saveSetting('main', { ...main, glassDealShowcase: { ...main.glassDealShowcase, items } });
 
 export async function findGaps(): Promise<Gaps> {
   const [rows, main] = await Promise.all([
@@ -83,13 +79,8 @@ export async function savePrice(id: unknown, value: unknown) {
   const price = Math.round(Number(value));
   if (!(price >= 10 && price <= 100_000)) throw new FormError('Qeemat theek likhein.');
   const { id: known, payload } = await one(id);
-  const main = await mainSettings();
-  const items = dealItems(main);
   const checked = { ...payload, priceChecked: true };
-  if (items.some((item) => String(item.productId) === known)) {
-    await saveDeals(main, items.map((item) => (String(item.productId) === known ? { ...item, dealPrice: price } : item)));
-    return write(known, checked);
-  }
+  if (await changeDeal(known, { dealPrice: price })) return write(known, checked);
   await writePrice(known, checked, price);
 }
 

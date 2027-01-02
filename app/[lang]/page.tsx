@@ -17,7 +17,7 @@ import { getSkills } from '@/lib/skills';
 import { getReviews, getStore, ratingOf } from '@/lib/store';
 import { type LangParams, pageT } from '@/lib/lang/server';
 
-export const revalidate = 3600;
+export const revalidate = 86400;
 
 export default async function HomePage(props: LangParams) {
   const t = await pageT(props);

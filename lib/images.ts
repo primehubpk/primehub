@@ -12,3 +12,12 @@ export function photoUrl(value: unknown): string {
 export function backupPhotoUrl(url: string) {
   return url.startsWith(`${CDN}/`) ? OLD_CDN + url.slice(CDN.length) : '';
 }
+
+/** Photos in this folder were sent by the admin page in two sizes: name.webp, and name-s.webp for the cards. */
+export const DUO = 'duo';
+const PAIR = new RegExp(`(/products/${DUO}/[^/?#]+)\\.(webp|jpg)$`);
+
+/** The small copy of a photo for a card on a phone, when there is one. Else the photo itself. */
+export const smallPhoto = (url: string) => url.replace(PAIR, '$1-s.$2');
+/** The photo that a small copy was made from. */
+export const fullPhoto = (url: string) => url.replace(new RegExp(`(/products/${DUO}/[^/?#]+)-s\\.(webp|jpg)$`), '$1.$2');

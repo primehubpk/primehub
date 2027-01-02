@@ -8,6 +8,7 @@ import Footer from '@/components/store/Footer';
 import Header from '@/components/store/Header';
 import { LangProvider } from '@/components/store/Lang';
 import OrderBox from '@/components/store/OrderBox';
+import OwnerTools from '@/components/edit/OwnerTools';
 import PhotoSearchHost from '@/components/store/PhotoSearchHost';
 import SizeGuide from '@/components/store/SizeGuide';
 import { StoreProvider } from '@/components/store/StoreContext';
@@ -23,11 +24,11 @@ export default async function StoreLayout({ children, params }: LangParams & { c
   const { lang } = await params;
   if (!isLang(lang)) notFound();
   const t = await pageT({ params });
-  const { settings, categories, cards } = await getStore();
+  const { settings, categories, cards, texts } = await getStore();
   // Real names that take turns in the search box, shortened so that each is read whole.
   const names = [...new Set(bestMix(cards, categories, 80).map((card) => searchName(card.title)).filter((name) => name.includes(' ')))].slice(0, 16);
   return (
-    <LangProvider lang={lang} book={bookOf(lang)}>
+    <LangProvider lang={lang} book={bookOf(lang)} own={texts[lang]}>
     <StoreProvider value={{ whatsapp: settings.whatsapp, delivery: settings.delivery }}>
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:start-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-white focus:px-4 focus:py-3">{t('Seedha cheezon par jayein')}</a>
       <Header announcement={settings.announcement} names={names} />
@@ -41,6 +42,7 @@ export default async function StoreLayout({ children, params }: LangParams & { c
       <AddedBar />
       <PhotoSearchHost />
       <ClientStart />
+      <OwnerTools lines={[settings.announcement, ...categories.map((category) => category.title)]} />
     </StoreProvider>
     </LangProvider>
   );

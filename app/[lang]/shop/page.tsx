@@ -5,7 +5,7 @@ import { type LangParams, pageT } from '@/lib/lang/server';
 import { kindTags, liveOf } from '@/lib/pick';
 import { getStore } from '@/lib/store';
 
-export const revalidate = 3600;
+export const revalidate = 86400;
 export const metadata: Metadata = { title: 'Sab choorian aur jewellery', alternates: { canonical: '/shop' } };
 
 export default async function ShopPage(props: LangParams) {

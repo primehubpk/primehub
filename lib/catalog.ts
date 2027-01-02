@@ -100,14 +100,23 @@ function photoShape(row: Row, url: string) {
   return photoRatio(url);
 }
 
+/** What the customer pays and what is crossed out beside it: of the Mega Deal when there is one. */
+export function priceOf(row: Row, deals: DealPrices) {
+  const saved = deals.get(String(row.id));
+  // A price he has looked at himself in the admin is never changed here.
+  const next = row.priceChecked === true ? undefined : untilSaved(String(row.id), saved?.price ?? amount(row.price));
+  const deal = next ?? saved;
+  const price = deal?.price ?? amount(row.price);
+  const was = deal ? deal.was : amount(row.originalPrice);
+  return { price, was: was > price ? was : 0, offer: deal, deal: Boolean(saved ?? next?.was) };
+}
+
+/** The name as the shop knows it, before the site adds the pack to it. */
+export const nameOf = (row: Row) => nameUntilSaved(String(row.id), String(row.title || row.name || '')) ?? String(row.title || row.name || '');
+
 export function toProduct(row: Row, deals: DealPrices): Product {
   const id = String(row.id);
-  const saved = deals.get(id);
-  // A price he has looked at himself in the admin (the page "Baqi") is never changed here.
-  const next = row.priceChecked === true ? undefined : untilSaved(id, saved?.price ?? amount(row.price));
-  const deal = next ?? saved;
-  const base = deal?.price ?? amount(row.price);
-  const was = deal ? deal.was : amount(row.originalPrice);
+  const { price: base, was, offer: deal, deal: onDeal } = priceOf(row, deals);
 
   const seen = new Set<string>();
   const options: Option[] = [];
@@ -163,8 +172,8 @@ export function toProduct(row: Row, deals: DealPrices): Product {
     category,
     facts,
     price: base,
-    was: was > base ? was : 0,
-    deal: Boolean(saved ?? next?.was),
+    was,
+    deal: onDeal,
     ...(box && { box: { kind: box.kind, name: box.name, inside, ...(box.half && !typed && { half: true }) } }),
     ...(family && { family }),
     photo: photos[0]?.url ?? '',

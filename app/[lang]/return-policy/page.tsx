@@ -5,7 +5,7 @@ import { whatsappLink } from '@/lib/text';
 import { policy } from '@/lib/lang/policies';
 import { type LangParams, pageT } from '@/lib/lang/server';
 
-export const revalidate = 3600;
+export const revalidate = 86400;
 export const metadata: Metadata = { title: 'Wapsi aur toot phoot', alternates: { canonical: '/return-policy' } };
 
 const STEPS = ['Parcel kholte waqt shuru se video banayein.', 'Kuch toota ho to 24 ghante ke andar WhatsApp par video bhejein.', 'Hum badal kar bhejte hain ya paise wapas karte hain.'];

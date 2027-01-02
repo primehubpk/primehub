@@ -3,7 +3,7 @@ import PhotosPage from '@/components/store/PhotosPage';
 import { bestMix, kindTags, liveOf } from '@/lib/pick';
 import { getStore } from '@/lib/store';
 
-export const revalidate = 3600;
+export const revalidate = 86400;
 export const metadata: Metadata = { title: 'PrimeHub: sab design ki photos', alternates: { canonical: '/dekhein' } };
 
 export default async function Page() {

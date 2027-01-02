@@ -13,6 +13,9 @@ export const isLang = (value: string): value is Lang => (LANGS as readonly strin
 
 /** `words`: whole lines. `names`: the single words product names are made of; lib/lang/urdu.ts says what a | in one means. */
 export type Book = { words: Record<string, string>; names: Record<string, string> };
+/** Lines the owner wrote over with the Edit button, by their Roman line. They stand above the lists, in all three languages. */
+export type Own = Record<string, string>;
+export type Texts = Record<Lang, Own>;
 export type T = {
   /** A line, with {0}, {1}... filled in. "1 bangle|{0} bangles" picks by the first number. */
   (text: string, ...values: Array<string | number>): string;
@@ -27,17 +30,27 @@ const fill = (text: string, values: Array<string | number>) => {
   return form.replace(/\{(\d)\}/g, (_, at) => String(values[Number(at)] ?? ''));
 };
 
-export function translator(lang: Lang, { words, names }: Book): T {
+/** "20 darjan" is the line "{0} darjan" with a 20 in it. */
+const withoutNumbers = (text: string) => {
+  const numbers: string[] = [];
+  return { pattern: text.replace(/\d+(?:\.\d+)?/g, (number) => `{${numbers.push(number) - 1}}`), numbers };
+};
+
+export function translator(lang: Lang, { words, names }: Book, own: Own = {}): T {
+  const changed = Object.keys(own).length > 0;
   const comma = lang === 'ur' ? '، ' : ', ';
   /** Is every word of this line in the list of single words? */
   const spoken = (text: string) => lang === 'ur' && /[a-z]/i.test(text) && text.toLowerCase().split(/[^a-z0-9.'-]+/).every((word) => !word || !/[a-z]/.test(word) || names[word] !== undefined);
   const say = (text: string, values: Array<string | number>): string => {
+    if (changed && text) {
+      if (own[text] !== undefined) return fill(own[text], values);
+      const { pattern, numbers } = withoutNumbers(text);
+      if (!values.length && numbers.length && own[pattern] !== undefined) return fill(own[pattern], numbers);
+    }
     if (lang === 'ro' || !text) return fill(text, values);
     if (words[text] !== undefined) return fill(words[text], values);
     if (!values.length) {
-      // "20 darjan" and "12 darjan" are one line in the list: "{0} darjan".
-      const numbers: string[] = [];
-      const pattern = text.replace(/\d+(?:\.\d+)?/g, (number) => `{${numbers.push(number) - 1}}`);
+      const { pattern, numbers } = withoutNumbers(text);
       if (numbers.length && words[pattern] !== undefined) return fill(words[pattern], numbers);
       for (const [cut, glue] of [[' · ', ' · '], [': ', ': '], [', ', comma], [' + ', ' + '], [' & ', lang === 'ur' ? ' اور ' : ' & '], [' aur ', lang === 'ur' ? ' اور ' : ' and ']]) {
         if (text.includes(cut) && (lang !== 'ur' || !spoken(text))) return text.split(cut).map((part) => { const said = say(part, []); return cut === ': ' && said === part ? title(part) : said; }).join(glue);
@@ -62,9 +75,11 @@ export function translator(lang: Lang, { words, names }: Book): T {
     return out.replace(/\s+/g, ' ').trim();
   }
   function title(text: string): string {
+    if (own[text] !== undefined) return own[text];
+    const [first, ...packs] = text.split(' — ');
+    if (own[first] !== undefined) return [own[first], ...packs.map((pack) => say(pack, []))].join(' — ');
     if (lang === 'ro' || !text) return text;
     if (words[text] !== undefined) return words[text];
-    const [first, ...packs] = text.split(' — ');
     return [words[first] ?? (lang === 'ur' && /[a-z]/i.test(first) ? urduName(first, names) : name(first)), ...packs.map((pack) => say(pack, []))].join(' — ');
   }
   return Object.assign((text: string, ...values: Array<string | number>) => say(text, values), { title, lang });

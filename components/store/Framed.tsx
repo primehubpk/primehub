@@ -4,7 +4,7 @@ import Photo from './Photo';
 export default function Framed({ src, alt, ratio, frame = 1, fill = false, eager = false, className = '' }: { src: string; alt: string; ratio: number; frame?: number; /** Takes the height of the box around it instead of a shape of its own. */ fill?: boolean; eager?: boolean; className?: string }) {
   return (
     <span className={`relative block w-full overflow-hidden bg-blush ${className}`} style={fill ? { height: '100%' } : { aspectRatio: frame }}>
-      <span className="fit absolute inset-0"><Photo src={src} alt={alt} ratio={ratio} eager={eager} className="!bg-transparent" /></span>
+      <span className="fit absolute inset-0"><Photo full src={src} alt={alt} ratio={ratio} eager={eager} className="!bg-transparent" /></span>
     </span>
   );
 }

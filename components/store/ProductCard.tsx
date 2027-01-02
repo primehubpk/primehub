@@ -27,6 +27,8 @@ const chip = 'grid h-9 min-w-0 flex-1 place-items-center rounded-[11px] border t
 
 /** The sizes a customer can tap on the card itself: only where there is more than one. */
 export const sizesOf = (card: Card) => (new Set(card.options.map((option) => option.short)).size > 1 ? card.sizes : []);
+/** Ladies and kids sizes together do not fit beside each other on a phone. */
+const twoRows = (card: Card) => sizesOf(card).length > 4;
 /** Whether the card has the line with "Size details". */
 const sizedOf = (card: Card) => card.stock > 0 && card.sizes.some(isBangleSize);
 /** The one line of words under the price: how many, or the only size there is. */
@@ -60,7 +62,7 @@ export default function ProductCard({ card, eager = false, level = false, tags =
   };
   const link = { href: productPath(card.id), prefetch: false, onClick: open, 'data-order': '' };
   return (
-    <article className={`relative flex flex-col text-center ${level ? 'h-full' : ''}`}>
+    <article data-product={card.id} className={`relative flex flex-col text-center ${level ? 'h-full' : ''}`}>
       <Link {...link} className={`group block overflow-hidden rounded-[20px] ${level ? 'level-photo grid place-items-center bg-blush' : ''}`}>
         <Photo src={card.photo} alt={t.title(card.title)} ratio={card.ratio} eager={eager} className="transition-transform duration-700 ease-out group-hover:scale-[1.02]" />
       </Link>
@@ -84,7 +86,7 @@ export default function ProductCard({ card, eager = false, level = false, tags =
                 </p>
               )}
               {sizes.length > 0 && (
-                <div role="group" aria-label={t('Size')} className="mb-2 flex gap-1">
+                <div role="group" aria-label={t('Size')} className={`mb-2 gap-1 ${twoRows(card) ? 'grid grid-cols-4' : 'flex'}`}>
                   {sizes.map((item) => <button key={item} type="button" aria-label={`${t('Size')} ${item}: ${t.title(card.title)}`} aria-pressed={item === size} onClick={() => setPicked(item === picked ? '' : item)} className={`${chip} ${item === size ? 'border-ink bg-ink text-white' : 'border-ink/20 bg-white hover:border-ink'}`}>{t(item)}</button>)}
                 </div>
               )}
@@ -104,7 +106,7 @@ export function Wall({ cards, eagerCount = 0 }: { cards: Card[]; eagerCount?: nu
     <div className="wall-box">
       <ul className="wall">
         {cards.map((card, index) => (
-          <li key={card.id} className={[hasTags(card) && 'sale', wordsOf(card) && 'worded', sizesOf(card).length > 0 && card.stock > 0 && 'sized', sizedOf(card) && 'guided'].filter(Boolean).join(' ') || undefined} style={{ '--ph': photoRows(card.ratio) } as React.CSSProperties}>
+          <li key={card.id} className={[hasTags(card) && 'sale', wordsOf(card) && 'worded', sizesOf(card).length > 0 && card.stock > 0 && 'sized', twoRows(card) && card.stock > 0 && 'twice', sizedOf(card) && 'guided'].filter(Boolean).join(' ') || undefined} style={{ '--ph': photoRows(card.ratio) } as React.CSSProperties}>
             <ProductCard card={card} eager={index < eagerCount} />
           </li>
         ))}

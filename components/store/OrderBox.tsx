@@ -56,7 +56,7 @@ function Box({ card: first, photo, size, among = [], onMove }: Omit<Picked, 'key
   const step = (by: 1 | -1) => show(among[(at + by + among.length) % among.length], by);
   return (
     <Sheet title={`${t('Order karein')}: ${t.title(plainName(card.title))}`} bare onClose={closeOrder}>
-      <div ref={body} className="flex min-h-full flex-col pb-[calc(1rem+var(--safe-b))]">
+      <div ref={body} data-product={card.id} className="flex min-h-full flex-col pb-[calc(1rem+var(--safe-b))]">
         <Design key={card.id} card={card} from={card === first ? photo : undefined} size={wanted} way={way} onStep={at >= 0 && among.length > 1 ? step : undefined} onOther={(next, keep) => show(next, 0, keep)} />
       </div>
     </Sheet>

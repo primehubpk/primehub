@@ -69,6 +69,8 @@ export type ProductForm = {
   photos: Array<{ url: string; width?: number; height?: number }>;
   sizes: string[];
   hidden: boolean;
+  /** Only for reading: it is on a live Mega Deal, and `price` is the price of the deal. */
+  deal?: boolean;
 };
 
 export class FormError extends Error {}

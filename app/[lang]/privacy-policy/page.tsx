@@ -4,7 +4,7 @@ import { getStore } from '@/lib/store';
 import { policy } from '@/lib/lang/policies';
 import { type LangParams, pageT } from '@/lib/lang/server';
 
-export const revalidate = 3600;
+export const revalidate = 86400;
 export const metadata: Metadata = { title: 'Privacy', alternates: { canonical: '/privacy-policy' } };
 
 export default async function Page(props: LangParams) {

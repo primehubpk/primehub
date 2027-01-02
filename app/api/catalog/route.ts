@@ -1,12 +1,13 @@
 import { NextResponse } from 'next/server';
 import { getStore } from '@/lib/store';
 
-/** Everything the search and filters need, served from Vercel's edge so it costs almost no function time. */
+// Made once and then given out by Vercel's edge like a file, so a search costs no function and no
+// database. A save in the admin makes it anew; if the database is down then, the last one stays.
+export const dynamic = 'force-static';
+export const revalidate = 86400;
+
+/** Everything the search and filters need. */
 export async function GET() {
-  try {
-    const { cards } = await getStore();
-    return NextResponse.json({ cards }, { headers: { 'Cache-Control': 'public, max-age=60, s-maxage=600, stale-while-revalidate=86400' } });
-  } catch {
-    return NextResponse.json({ error: 'Abhi list nahi khul rahi.' }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
-  }
+  const { cards } = await getStore();
+  return NextResponse.json({ cards });
 }

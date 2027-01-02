@@ -20,7 +20,7 @@ export default function SettingsTab() {
     call<{ settings: Settings; tracks: Track[] }>('settings').then((data) => { setSettings(data.settings); setTracks(data.tracks); }).catch((problem) => setError(say(problem)));
   }, []);
 
-  if (!settings) return <><h1 className="heading">Settings</h1><div className="mt-4"><Notice text={error} bad /></div></>;
+  if (!settings) return <><h1 className="heading">Settings</h1><div className="mt-4"><Notice text={error} bad />{!error && <p className="py-10 text-center text-muted">Settings aa rahi hain...</p>}</div></>;
   const set = (change: Partial<Settings>) => { setSettings({ ...settings, ...change }); setMessage(''); };
   const policy = (name: keyof Settings['policies']) => ({ value: settings.policies[name], onChange: (event: React.ChangeEvent<HTMLTextAreaElement>) => set({ policies: { ...settings.policies, [name]: event.target.value } }), rows: 6, className: 'field py-3' });
 

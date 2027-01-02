@@ -78,7 +78,7 @@ export function Large({ card, onClose, inline = false }: { card: Card; onClose: 
     onClose();
   };
   return (
-    <div role="dialog" dir={t.lang === 'ur' ? 'rtl' : 'ltr'} aria-label={`${t('Details')}: ${t.title(plainName(card.title))}`} className={`tag-open on-night ${inline ? 'relative max-h-[86dvh] w-[calc(100%-1.5rem)]' : 'absolute inset-x-3 top-3 z-10 max-h-[calc(100%+3rem)]'} mx-auto flex max-w-[400px] flex-col rounded-[20px] bg-ink/95 text-white shadow-[0_26px_50px_-14px_rgba(0,0,0,.8)] backdrop-blur-sm`}>
+    <div role="dialog" data-product={card.id} dir={t.lang === 'ur' ? 'rtl' : 'ltr'} aria-label={`${t('Details')}: ${t.title(plainName(card.title))}`} className={`tag-open on-night ${inline ? 'relative max-h-[86dvh] w-[calc(100%-1.5rem)]' : 'absolute inset-x-3 top-3 z-10 max-h-[calc(100%+3rem)]'} mx-auto flex max-w-[400px] flex-col rounded-[20px] bg-ink/95 text-white shadow-[0_26px_50px_-14px_rgba(0,0,0,.8)] backdrop-blur-sm`}>
       <span aria-hidden="true" className={`${hole} top-2.5`} />
       <button ref={close} type="button" onClick={onClose} aria-label={t('Details band karein')} className="absolute end-2 top-2 z-10 grid size-10 place-items-center rounded-full border border-white/30 bg-ink"><X size={20} aria-hidden="true" /></button>
       <div className="no-bar min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-7">

@@ -4,7 +4,7 @@ import { type LangParams, pageT } from '@/lib/lang/server';
 import { getSkills } from '@/lib/skills';
 import { getStore } from '@/lib/store';
 
-export const revalidate = 3600;
+export const revalidate = 86400;
 export const metadata: Metadata = { title: 'Prime Skills', description: 'Online Quran class aur apni website.', alternates: { canonical: '/skills' } };
 
 export default async function SkillsPage(props: LangParams) {

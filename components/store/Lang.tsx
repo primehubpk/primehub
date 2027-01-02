@@ -1,17 +1,21 @@
 'use client';
 
 import { createContext, useContext, useEffect, useMemo } from 'react';
-import { type Book, type Lang, LANG_COOKIE, type T, translator } from '@/lib/lang';
+import { type Book, type Lang, LANG_COOKIE, type Own, type T, translator } from '@/lib/lang';
 
 const Language = createContext<T>(translator('ro', { words: {}, names: {} }));
 
 /** What turns a Roman Urdu line into the language this customer chose. */
 export const useT = () => useContext(Language);
 
-export function LangProvider({ lang, book, children }: { lang: Lang; book: Book; children: React.ReactNode }) {
-  const t = useMemo(() => translator(lang, book), [lang, book]);
+const Written = createContext<Own>({});
+/** The lines the owner has written over, for his Edit button. */
+export const useOwn = () => useContext(Written);
+
+export function LangProvider({ lang, book, own, children }: { lang: Lang; book: Book; own: Own; children: React.ReactNode }) {
+  const t = useMemo(() => translator(lang, book, own), [lang, book, own]);
   useEffect(() => { document.documentElement.lang = { ro: 'ur-Latn-PK', en: 'en', ur: 'ur' }[lang]; }, [lang]);
-  return <Language.Provider value={t}><div dir={lang === 'ur' ? 'rtl' : 'ltr'} className={`lang-${lang}`}>{children}</div></Language.Provider>;
+  return <Written.Provider value={own}><Language.Provider value={t}><div dir={lang === 'ur' ? 'rtl' : 'ltr'} className={`lang-${lang}`}>{children}</div></Language.Provider></Written.Provider>;
 }
 
 /** Kept for a year. The same page then comes again in the new language; the cart is not touched. */

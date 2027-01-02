@@ -51,7 +51,7 @@ export default function Viewer({ title, photos, start = 0, onClose }: { title: s
     <dialog ref={dialog} dir="ltr" aria-label={`${t.title(title)}, photo`} onCancel={(event) => { event.preventDefault(); close.current(); }} className="shade fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none bg-page p-0 text-ink">
       <div ref={pane} onClick={tap} className={`no-bar h-full w-full overflow-auto overscroll-contain ${level === STEPS.length - 1 ? 'cursor-zoom-out' : 'cursor-zoom-in'}`}>
         <div className="fit" style={{ width: `${STEPS[level] * 100}%`, height: `${STEPS[level] * 100}%` }}>
-          <Photo src={shot.url} alt={t.title(title)} ratio={shot.ratio} eager className="!bg-transparent" />
+          <Photo full src={shot.url} alt={t.title(title)} ratio={shot.ratio} eager className="!bg-transparent" />
         </div>
       </div>
       <button type="button" onClick={onClose} aria-label={t('Band karein')} className={`${button} absolute right-3 top-3`}><X size={22} aria-hidden="true" /></button>

@@ -4,7 +4,7 @@ import { getStore } from '@/lib/store';
 import { whatsappLink } from '@/lib/text';
 import { type LangParams, pageT } from '@/lib/lang/server';
 
-export const revalidate = 3600;
+export const revalidate = 86400;
 export const metadata: Metadata = { title: 'Raabta', alternates: { canonical: '/contact' } };
 
 export default async function Page(props: LangParams) {

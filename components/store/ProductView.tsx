@@ -89,7 +89,7 @@ export default function ProductView({ product, card, like, before, after }: Prop
 
   // On a phone the name and price come right under the photo, before the small pictures.
   return (
-    <div className="wrap grid grid-cols-[minmax(0,1fr)] gap-3 pt-3 md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] md:gap-12 md:pt-6">
+    <div data-product={product.id} className="wrap grid grid-cols-[minmax(0,1fr)] gap-3 pt-3 md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] md:gap-12 md:pt-6">
       <div className="contents md:sticky md:top-[96px] md:block md:self-start">
         <Gallery id={product.id} title={product.title} photos={photos} at={photo} onAt={setPhoto} onPast={before || after ? past : undefined} frame={frame} className="-mx-4 md:mx-0 md:rounded-[28px]" />
         <div className="order-2 min-w-0 md:mt-3">

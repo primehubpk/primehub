@@ -1,14 +1,19 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { COPY_OF, dealPrices, shownFor, TAKEN_OFF, isLive, isShown, toCategories, toProduct, toCard, toSettings } from '@/lib/catalog';
+import { COPY_OF, dealPrices, priceOf, shownFor, TAKEN_OFF, isLive, isShown, toCategories, toProduct, toCard, toSettings } from '@/lib/catalog';
 import { hasColor } from '@/lib/colors';
 import { deliveryFor } from '@/lib/delivery';
+import { smallPhoto } from '@/lib/images';
+import { translator } from '@/lib/lang';
+import { EN } from '@/lib/lang/en';
 import { firstOption, noteFor } from '@/lib/options';
 import { boxesOf, choicesFor, forYou, similarTo } from '@/lib/pick';
 import { exactOption, readLines } from '@/lib/orders';
 import { searchCards } from '@/lib/search';
+import { lineFor, textFinder } from '@/lib/siteText';
 import { sizeInfo } from '@/lib/sizes';
 import { cleanDescription, cleanTitle, pakMobile, whatsappLink } from '@/lib/text';
+import { textsOf, withTexts } from '@/lib/texts';
 
 const row = {
   id: 'a1', title: 'Red Glass Bangles', category: 'Glass bangles', price: 400, originalPrice: 500, imageUrl: 'https://images.primehubmall.com/products/a.webp', createdAt: '2026-01-01',
@@ -206,4 +211,34 @@ test('one photo with several colours: the colour is asked for, and another photo
   assert.equal(firstOption(set.options, '2.6'), null);
   assert.equal(startOption(set.options, { size: '2.6' }, ''), null);
   assert.equal(toProduct({ ...row, imageUrl: 'https://images.primehubmall.com/products/new.webp' }, new Map()).options.length, 2);
+});
+
+test('the owner can write over a line in one language, and have the old one back', () => {
+  const find = textFinder('en', EN, {}, Object.keys(EN.words));
+  const cart = find('Add to Cart')!;
+  assert.deepEqual(cart.keys, ['Add to Cart']);
+  const free = find(translator('en', EN)('Delivery {0}, {1} cheezon par free', 'Rs 350', 5))!;
+  assert.ok(free.values.length, 'the numbers in a line are seen as filled in');
+  assert.equal(lineFor(free, 'Free delivery'), null);
+  let main = withTexts({ whatsappNumber: '92' }, 'en', cart.keys, 'Put it in my bag');
+  assert.equal(main.whatsappNumber, '92');
+  assert.equal(translator('en', EN, textsOf(main).en)('Add to Cart'), 'Put it in my bag');
+  assert.equal(translator('ro', { words: {}, names: {} }, textsOf(main).ro)('Add to Cart'), 'Add to Cart');
+  main = withTexts(main, 'en', cart.keys, null);
+  assert.equal(translator('en', EN, textsOf(main).en)('Add to Cart'), 'Add to Cart');
+  assert.throws(() => withTexts({}, 'xx', ['a'], 'b'));
+  assert.throws(() => withTexts({}, 'en', ['a'], '  '));
+});
+
+test('only photos sent in two sizes have a small copy', () => {
+  const duo = 'https://images.primehubmall.com/products/duo/1-ab-lal.webp';
+  assert.equal(smallPhoto(duo), 'https://images.primehubmall.com/products/duo/1-ab-lal-s.webp');
+  const old = 'https://images.primehubmall.com/products/1-lal.webp';
+  assert.equal(smallPhoto(old), old);
+});
+
+test('the admin sees the price the customer pays', () => {
+  const deals = dealPrices({ glassDealShowcase: { items: [{ productId: 'a', dealPrice: 300, referencePrice: 400 }] } });
+  assert.deepEqual([priceOf({ id: 'a', price: 500 }, deals).price, priceOf({ id: 'a', price: 500 }, deals).was], [300, 400]);
+  assert.deepEqual([priceOf({ id: 'b', price: 500, originalPrice: 450 }, deals).price, priceOf({ id: 'b', price: 500, originalPrice: 450 }, deals).was], [500, 0]);
 });

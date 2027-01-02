@@ -2,7 +2,9 @@ import 'server-only';
 import { withLooks } from './alike';
 import { dealPrices, isLive, isShown, shownFor, TAKEN_OFF, toCard, toCategories, toProduct, toSettings } from './catalog';
 import { inList, read, readAll } from './db';
-import { kept, refreshKept } from './kept';
+import { kept, keptInside, refreshKept } from './kept';
+import type { Texts } from './lang';
+import { textsOf } from './texts';
 import type { Card, Category, Product, Settings } from './types';
 
 /** Only what a card needs. The description is read for its facts (pack, material, colours) and not sent on. */
@@ -14,7 +16,7 @@ export const CARD_COLUMNS = [
 type Row = Record<string, unknown> & { id: string };
 type Document = { id: string; payload: Record<string, unknown> | null };
 
-export type Store = { cards: Card[]; categories: Category[]; settings: Settings };
+export type Store = { cards: Card[]; categories: Category[]; settings: Settings; texts: Texts };
 
 export const settingRows = (ids: string[], fresh = false) =>
   read<Document>('settings', { select: 'id,payload', id: inList(ids) }, { service: fresh });
@@ -25,9 +27,11 @@ async function readDocs() {
   if (!rows.length) throw new Error('The settings came back empty.');
   return Object.fromEntries(rows.map((row) => [row.id, row.payload ?? {}]));
 }
+/** The same for the product pages, which all need it. */
+const keptDocs = keptInside(readDocs, 'docs-v1');
 
 /**
- * A read that fails is thrown, never turned into an empty list, because pages are kept for an hour.
+ * A read that fails is thrown, never turned into an empty list, because pages are kept for a day.
  * A build that cannot read the products fails, and the shop that is online stays.
  */
 export const getStore = kept(async (): Promise<Store> => {
@@ -48,13 +52,14 @@ export const getStore = kept(async (): Promise<Store> => {
     cards,
     categories: toCategories(categories.map((row) => ({ ...row.payload, id: row.id })), cards),
     settings: toSettings(docs),
+    texts: textsOf(docs.main ?? {}),
   };
-}, 'store-v8');
+}, 'store-v9');
 
 export const getProduct = kept(async (id: string): Promise<Product | null> => {
   const [rows, docs] = await Promise.all([
     read<Document>('products', { select: 'id,payload', id: `eq.${id}`, limit: '1' }),
-    readDocs(),
+    keptDocs(),
   ]);
   const row = rows[0] && { ...rows[0].payload, id: rows[0].id };
   return row && isLive(row) && isShown(row) ? withLooks(toProduct(row, dealPrices(docs.main ?? {}))) : null;

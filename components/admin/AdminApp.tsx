@@ -52,7 +52,7 @@ export default function AdminApp() {
         <ul className="mx-auto grid max-w-store grid-cols-6 md:flex md:gap-2 md:px-8">
           {TABS.map(({ key, label, icon: Icon }) => (
             <li key={key}>
-              <button type="button" aria-current={tab === key ? 'page' : undefined} onClick={() => { setTab(key); window.scrollTo(0, 0); }} className={`flex w-full flex-col items-center gap-0.5 py-2 text-[.68rem] font-semibold md:flex-row md:gap-2 md:px-4 md:py-4 md:text-base ${tab === key ? 'text-mor' : 'text-ink/70'}`}>
+              <button type="button" aria-current={tab === key ? 'page' : undefined} onClick={() => { setTab(key); window.history.replaceState(null, '', `?tab=${key}`); window.scrollTo(0, 0); }} className={`flex w-full flex-col items-center gap-0.5 py-2 text-[.68rem] font-semibold md:flex-row md:gap-2 md:px-4 md:py-4 md:text-base ${tab === key ? 'text-mor' : 'text-ink/70'}`}>
                 <Icon size={22} aria-hidden="true" />{label}
               </button>
             </li>

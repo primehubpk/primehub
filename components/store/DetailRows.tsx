@@ -2,7 +2,7 @@
 
 import { MessageCircleQuestion } from 'lucide-react';
 import { plainName } from '@/lib/details';
-import { choices } from '@/lib/options';
+import { choices, hasColours } from '@/lib/options';
 import { rupees } from '@/lib/text';
 import type { Card } from '@/lib/types';
 import { askAbout } from '@/lib/ui';
@@ -26,7 +26,7 @@ export default function DetailRows({ card }: { card: Card }) {
     ['Box', !card.box && t(box)],
     ['Kis ki hai', t(material)],
     ['Rang', !card.box && t(colors)],
-    ['Design', designs > 1 ? t('{0} design, photo se chunein', designs) : ''],
+    ['Design', designs > 1 ? t(hasColours(card.options) ? '{0} rang, photo se chunein' : '{0} design, photo se chunein', designs) : ''],
     ['Size', sizes.length > 0 && <><ul className="space-y-0.5">{sizes.map((option) => <li key={option.short}><strong>{t(option.short)}</strong>{option.hint && <> · {t(option.hint)}</>}{' '}<span className="text-sm text-muted"><Width size={option.short} /></span></li>)}</ul><SizeLink sizes={sizes.map((option) => option.short)} className="-mb-2 min-h-[40px] text-[.9rem]" /></>],
     ['Kab pehnein', worn && t(use)],
     ['Qism', !material && t(card.category.charAt(0).toUpperCase() + card.category.slice(1))],

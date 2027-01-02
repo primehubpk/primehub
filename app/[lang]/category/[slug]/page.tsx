@@ -10,7 +10,7 @@ import { getStore } from '@/lib/store';
 
 type Props = { params: Promise<{ lang: string; slug: string }> };
 
-export const revalidate = 3600;
+export const revalidate = 86400;
 export const generateStaticParams = () => [];
 
 async function load(params: Props['params']) {

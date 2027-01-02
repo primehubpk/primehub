@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@aws-sdk/client-s3": "3.1135.0",
+    "@aws-sdk/s3-request-presigner": "3.1135.0",
     "@fontsource-variable/figtree": "^6.0.1",
     "@fontsource/instrument-serif": "^6.0.1",
     "firebase-admin": "14.4.0",
