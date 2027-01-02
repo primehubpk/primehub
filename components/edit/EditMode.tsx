@@ -20,18 +20,24 @@ const MARK = 'site-text';
 
 type Product = { start: ProductForm; categories: string[] };
 
-/** All texts under the finger, so a tap on the padding of a button finds its words too. */
+/** The text under the finger, or else the nearest one on the same line, so the whole line takes the tap. */
 function textAt(target: Element, x: number, y: number): Text | null {
   const walker = document.createTreeWalker(target, NodeFilter.SHOW_TEXT);
   const range = document.createRange();
   const seen: Text[] = [];
+  let beside: { node: Text; gap: number } | null = null;
   for (let node = walker.nextNode() as Text | null; node; node = walker.nextNode() as Text | null) {
     if (!node.data.trim()) continue;
     range.selectNodeContents(node);
     const boxes = [...range.getClientRects()].filter((box) => box.width > 1 && box.height > 1);
     if (boxes.some((box) => x >= box.left - 3 && x <= box.right + 3 && y >= box.top - 3 && y <= box.bottom + 3)) return node;
     if (boxes.length) seen.push(node);
+    for (const box of boxes) {
+      const gap = Math.max(box.left - x, x - box.right);
+      if (y >= box.top - 6 && y <= box.bottom + 6 && (!beside || gap < beside.gap)) beside = { node, gap };
+    }
   }
+  if (beside) return beside.node;
   return seen.length === 1 && target.closest('a,button,label,summary') ? seen[0] : null;
 }
 
