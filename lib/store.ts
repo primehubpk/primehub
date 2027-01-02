@@ -1,6 +1,7 @@
 import 'server-only';
 import { revalidateTag, unstable_cache } from 'next/cache';
-import { dealPrices, isLive, isShown, toCard, toCategories, toProduct, toSettings } from './catalog';
+import { withLooks } from './alike';
+import { COPY_OF, dealPrices, isLive, isShown, toCard, toCategories, toProduct, toSettings } from './catalog';
 import { inList, read, readAll } from './db';
 import type { Card, Category, Product, Settings } from './types';
 
@@ -36,8 +37,8 @@ const cachedStore = unstable_cache(async (): Promise<Store> => {
   ]);
   const deals = dealPrices(docs.main ?? {});
   const cards = products
-    .filter((row) => isLive(row) && isShown(row))
-    .map((row) => toCard(toProduct(row, deals)))
+    .filter((row) => isLive(row) && isShown(row) && !COPY_OF[row.id])
+    .map((row) => withLooks(toCard(toProduct(row, deals))))
     .filter((card) => card.price > 0 && card.photo)
     .sort((a, b) => b.addedAt.localeCompare(a.addedAt));
   return {
@@ -45,7 +46,7 @@ const cachedStore = unstable_cache(async (): Promise<Store> => {
     categories: toCategories(categories.map((row) => ({ ...row.payload, id: row.id })), cards),
     settings: toSettings(docs),
   };
-}, ['store-v3'], { tags: [TAG], revalidate: ONE_HOUR });
+}, ['store-v4'], { tags: [TAG], revalidate: ONE_HOUR });
 
 const cachedProduct = unstable_cache(async (id: string): Promise<Product | null> => {
   const [rows, docs] = await Promise.all([
@@ -53,8 +54,8 @@ const cachedProduct = unstable_cache(async (id: string): Promise<Product | null>
     readDocs(),
   ]);
   const row = rows[0] && { ...rows[0].payload, id: rows[0].id };
-  return row && isLive(row) && isShown(row) ? toProduct(row, dealPrices(docs.main ?? {})) : null;
-}, ['product-v3'], { tags: [TAG], revalidate: ONE_HOUR });
+  return row && isLive(row) && isShown(row) ? withLooks(toProduct(row, dealPrices(docs.main ?? {}))) : null;
+}, ['product-v4'], { tags: [TAG], revalidate: ONE_HOUR });
 
 /**
  * A database hiccup while Vercel builds must not stop the build. At run time the error is

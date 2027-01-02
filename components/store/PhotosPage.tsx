@@ -7,8 +7,9 @@ import { inCategory } from '@/lib/catalog';
 import { cardsNow, loadCards } from '@/lib/catalogClient';
 import { mixed, similarTo } from '@/lib/pick';
 import type { Card } from '@/lib/types';
-import { openDesign } from '@/lib/ui';
+import { openOrder } from '@/lib/ui';
 import DesignNo from './DesignNo';
+import { SmallTag } from './DetailTag';
 import KindTags, { type Tag } from './KindTags';
 import Photo from './Photo';
 
@@ -48,7 +49,7 @@ export default function PhotosPage({ first, tags, total }: { first: Card[]; tags
     setShown(PAGE);
     if (window.scrollY > 140) window.scrollTo({ top: 33, behavior: 'instant' });
   };
-  const open = (card: Card, photo?: string) => openDesign(card, list, undefined, photo);
+  const open = (card: Card, photo?: string) => openOrder(card, { photo, among: list });
 
   return (
     <>
@@ -91,10 +92,11 @@ function Grid({ cards, all, onOpen }: { cards: Card[]; all: Card[] | null; onOpe
           const small = under.get(card.id);
           return (
             <li key={card.id} style={{ '--ph': Math.round(40 / card.ratio), '--small': small?.rows ?? 0 } as React.CSSProperties}>
-              <button type="button" onClick={() => onOpen(card)} aria-label={`Kholein: ${card.title}`} className="relative block w-full overflow-hidden rounded-[20px]">
-                <Photo src={card.photo} alt="" ratio={card.ratio} eager={index < 4} />
+              <div className="relative">
+                <button type="button" onClick={() => onOpen(card)} aria-label={`Kholein: ${card.title}`} className="block w-full overflow-hidden rounded-[20px]"><Photo src={card.photo} alt="" ratio={card.ratio} eager={index < 4} /></button>
                 <DesignNo id={card.id} />
-              </button>
+                <SmallTag card={card} />
+              </div>
               {small && (
                 <ul aria-label={`Variants: ${card.title}`} className="mt-1.5 grid grid-cols-3 gap-1.5">
                   {small.more.map((photo, nth) => <li key={photo.url}><button type="button" onClick={() => onOpen(card, photo.url)} aria-label={`Variant ${nth + 2}: ${card.title}`} className="block w-full overflow-hidden rounded-[12px] ring-[1.5px] ring-genda"><Photo src={photo.url} alt="" ratio={1} /></button></li>)}

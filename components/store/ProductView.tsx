@@ -16,6 +16,7 @@ import { useKept } from '@/lib/back';
 import { addToCart } from '@/lib/ui';
 import { useMine } from '@/lib/mine';
 import Ask from './Ask';
+import BoxChoices from './BoxChoices';
 import BangleMeter from './BangleMeter';
 import DetailRows from './DetailRows';
 import Gallery, { Thumbs, thumb } from './Gallery';
@@ -91,7 +92,7 @@ export default function ProductView({ product, card, like, before, after }: Prop
         <Gallery id={product.id} title={product.title} photos={photos} at={photo} onAt={setPhoto} onPast={before || after ? past : undefined} frame={frame} className="-mx-4 md:mx-0 md:rounded-[28px]" />
         <div className="order-2 min-w-0 md:mt-3">
           <Thumbs photos={photos} at={photo} onAt={setPhoto}>
-            {like.length > 0 && like.map((item) => <li key={item.id} className="shrink-0"><Link href={productPath(item.id)} prefetch={false} aria-label={item.title} className={`${thumb} border-transparent hover:border-ink/30`}><Photo src={item.photo} alt="" ratio={1} /></Link></li>)}
+            {!card.box && like.map((item) => <li key={item.id} className="shrink-0"><Link href={productPath(item.id)} prefetch={false} aria-label={item.title} className={`${thumb} border-transparent hover:border-ink/30`}><Photo src={item.photo} alt="" ratio={1} /></Link></li>)}
           </Thumbs>
         </div>
       </div>
@@ -100,17 +101,16 @@ export default function ProductView({ product, card, like, before, after }: Prop
         <div className="order-1">
         <h1 className="font-display text-[1.75rem] leading-[1.1] md:text-[2.75rem]">{plainName(product.title)}</h1>
         {spec && <p className="mt-1.5 font-semibold text-muted">{spec}</p>}
-        <div className="mt-2.5"><Price price={price} was={product.was} size="lg" /></div>
+        <div className="mt-2.5"><Price price={price} was={product.was} size="lg" unit={product.box ? 'box' : undefined} /></div>
         </div>
         <div className="order-3 min-w-0">
-        <Ask card={card} className="min-h-[44px] w-full rounded-full border border-ink/20 bg-white px-6 text-[.95rem] md:mt-3 md:w-auto" />
 
         {gone ? (
           <p className="mt-5 rounded-2xl bg-gulabi-wash p-4 font-semibold">Ye khatam ho gayi hai. WhatsApp par pooch lein, kab aayegi.</p>
         ) : (
           <>
             {(product.options.length > 1 || product.options[0]?.short) && (
-              <div ref={picker} className="mt-5">
+              <div ref={picker} className="mt-1 md:mt-5">
                 <h2 className="mb-2 font-bold">{titleFor(product.options)}</h2>
                 <OptionPicker options={product.options} value={option} missing={missing} onChange={choose} />
               </div>
@@ -118,6 +118,10 @@ export default function ProductView({ product, card, like, before, after }: Prop
             <div className="mt-4"><Stepper qty={qty} most={most} onChange={setQty} /></div>
           </>
         )}
+
+        {card.box?.inside && <p className="mt-4 rounded-xl bg-blush px-3 py-2 text-[.95rem] leading-snug"><strong>Box mein:</strong> {card.box.inside}.</p>}
+        <div className="-mx-4"><BoxChoices card={card} onPick={(next) => router.push(productPath(next.id))} /></div>
+        <Ask card={card} className="min-h-[44px] w-full rounded-full border border-ink/20 bg-white px-6 text-[.95rem] mt-4 md:w-auto" />
 
         <div className="mt-5 rounded-2xl bg-blush p-4"><BangleMeter pieces={inCart} rule={delivery} /></div>
 

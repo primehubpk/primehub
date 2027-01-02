@@ -61,7 +61,7 @@ export default function Gallery({ id, title, photos, at, onAt, onPast, frame, cl
       >
         {photos.map((item, index) => (
           <li key={item.url} className="w-full shrink-0 cursor-zoom-in snap-center" onClick={() => setViewing(true)}>
-            <Framed src={item.url} alt={index ? `${title}, photo ${index + 1}` : title} ratio={item.ratio} frame={frame} eager={eager && index === 0} />
+            <Framed src={item.url} alt={index ? `${title}, photo ${index + 1}` : title} ratio={item.ratio} frame={frame} eager={eager && index === 0} className="max-md:max-h-[48svh]" />
           </li>
         ))}
       </ul>
@@ -84,7 +84,7 @@ export function Thumbs({ photos, at, onAt, children }: { photos: Shot[]; at: num
           <button type="button" onClick={() => onAt(index)} aria-label={`Photo ${index + 1}`} aria-current={index === at} className={`${thumb} ${index === at ? 'border-mor' : 'border-transparent'}`}><Photo src={item.url} alt="" ratio={1} /></button>
         </li>
       ))}
-      {photos.length > 1 && children && <li aria-hidden="true" className="mx-1 h-[68px] w-px shrink-0 bg-line" />}
+      {photos.length > 1 && Boolean(children) && <li aria-hidden="true" className="mx-1 h-[68px] w-px shrink-0 bg-line" />}
       {children}
     </ul>
   );

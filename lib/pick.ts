@@ -1,5 +1,7 @@
 import { inCategory } from './catalog';
-import type { Card, Category } from './types';
+import { boxOrder } from './dealBoxes';
+import { searchCards } from './search';
+import type { BoxKind, Card, Category } from './types';
 
 /** Shorter names for buttons; the full category name stays everywhere else. */
 const SHORT: Record<string, string> = {
@@ -33,8 +35,11 @@ export function bestMix(cards: Card[], categories: Category[], size: number) {
 }
 
 export const liveOf = (cards: Card[]) => cards.filter((card) => card.stock > 0);
-/** Every Mega Deal, the biggest saving first. */
-export const dealsOf = (cards: Card[]) => liveOf(cards).filter((card) => card.deal && card.was > 0).sort((a, b) => (b.was - b.price) / b.was - (a.was - a.price) / a.was);
+/** What stood in Mega Deals and is no deal box: it opens the For You row. The biggest saving first. */
+const offersOf = (cards: Card[]) => liveOf(cards).filter((card) => card.deal && !card.box && card.was > 0).sort((a, b) => (b.was - b.price) / b.was - (a.was - a.price) / a.was);
+
+/** The deal boxes of one kind in their own order. Glass and metal never stand in one row. */
+export const boxesOf = (cards: Card[], kind: BoxKind) => liveOf(cards).filter((card) => card.box?.kind === kind).sort((a, b) => boxOrder(a.id) - boxOrder(b.id));
 
 /** One of each kind in turn, so walking through everything never shows twenty of the same kind in a row. */
 export function mixed(cards: Card[]) {
@@ -49,21 +54,47 @@ export function mixed(cards: Card[]) {
 const COMMON = new Set(['with', 'and', 'in', 'for', 'of', 'the', 'set', 'bangles', 'bangle', 'darjan', 'choorian', 'pieces', 'gold', 'tone', 'silver', 'multicolor', 'rainbow']);
 const wordsOf = (title: string) => new Set(title.toLowerCase().split(/[^a-z0-9]+/).filter((word) => word.length > 1));
 
-/** Designs most like this one: the more words of the name they share the better, then the same kind and a near price. */
-export function similarTo(cards: Card[], to: Pick<Card, 'id' | 'title' | 'category' | 'price'>, size: number) {
+type Design = Pick<Card, 'id' | 'title' | 'category' | 'price' | 'near'>;
+/** How far down the list of looks a design stands: 1 for the most alike, 0 for one that is not in it. */
+const alike = (to: Design, card: Card) => {
+  if (!to.near || !card.look) return 0;
+  for (let at = 0; at < to.near.length; at += 2) if (to.near.startsWith(card.look, at)) return 1 - at / (to.near.length * 1.6);
+  return 0;
+};
+const isKids = (category: string) => /kids/i.test(category);
+
+/** Designs most like this one: first by how they look, then by the words of the name, the kind and a near price. */
+export function similarTo(cards: Card[], to: Design, size: number) {
   const mine = wordsOf(to.title);
   return cards
     .filter((card) => card.stock > 0 && card.id !== to.id)
     .map((card) => {
-      let score = 0;
-      for (const word of wordsOf(card.title)) if (mine.has(word)) score += COMMON.has(word) ? 1 : 3;
-      if (card.category === to.category) score += 5;
+      let words = 0;
+      for (const word of wordsOf(card.title)) if (mine.has(word)) words += COMMON.has(word) ? 0.5 : 2;
+      let score = alike(to, card) * 12 + Math.min(6, words);
+      if (card.category === to.category) score += 3;
+      if (isKids(card.category) !== isKids(to.category)) score -= 6;
       score -= Math.min(3, Math.abs(Math.log(card.price / to.price)));
       return { card, score };
     })
     .sort((a, b) => b.score - a.score)
     .slice(0, size)
     .map((item) => item.card);
+}
+
+/**
+ * The For You row: what she searched for and designs like the ones she opened, taking turns, and
+ * then the offers that used to stand in Mega Deals. Before she has done either, only the offers.
+ */
+export function forYou(cards: Card[], mine: { seen: string[]; searched: string[] }, size: number) {
+  const live = liveOf(cards).filter((card) => !card.box);
+  const searches = mine.searched.slice(0, 4).map((words) => searchCards(live, words).slice(0, 8));
+  const looks = mine.seen.slice(0, 4).flatMap((id) => { const card = cards.find((item) => item.id === id); return card ? [similarTo(live, card, 6)] : []; });
+  const lists = searches.flatMap((list, index) => (looks[index] ? [list, looks[index]] : [list])).concat(looks.slice(searches.length));
+  const row = new Map<string, Card>();
+  for (let at = 0; at < 8; at += 1) for (const list of lists) if (list[at]) row.set(list[at].id, list[at]);
+  for (const card of [...offersOf(cards), ...live]) { if (row.size >= size) break; row.set(card.id, card); }
+  return [...row.values()].slice(0, size);
 }
 
 /** What suits this customer: the kinds and sizes she looked at, otherwise a good mix of everything. */
@@ -85,9 +116,3 @@ export function forHer(cards: Card[], mine: { seen: string[]; size: string }, si
     .slice(0, size)
     .map((item) => item.card);
 }
-
-/** The shape most of these photos have, so as few as possible need a soft ground around them. */
-export const frameOf = (cards: Card[]) => {
-  const sorted = cards.map((card) => card.ratio).sort((a, b) => a - b);
-  return Math.max(0.75, Math.min(1.1, sorted[sorted.length >> 1] ?? 1));
-};

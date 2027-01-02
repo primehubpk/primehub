@@ -6,6 +6,7 @@ import { isReturning, useKept } from '@/lib/back';
 import { inCategory } from '@/lib/catalog';
 import { COLORS, hasColor } from '@/lib/colors';
 import { cardsNow, loadCards } from '@/lib/catalogClient';
+import { useMine } from '@/lib/mine';
 import { searchCards } from '@/lib/search';
 import { ALL_SIZES, sizeInfo } from '@/lib/sizes';
 import { track } from '@/lib/track';
@@ -26,11 +27,10 @@ type Props = {
   first: Card[];
   total: number;
   category?: string;
-  dealsOnly?: boolean;
   searchable?: boolean;
 };
 
-export default function Browse({ first, total, category, dealsOnly = false, searchable = false }: Props) {
+export default function Browse({ first, total, category, searchable = false }: Props) {
   const [params, setParams] = useState(() => new URLSearchParams());
   const path = usePathname();
   const router = useRouter();
@@ -74,14 +74,14 @@ export default function Browse({ first, total, category, dealsOnly = false, sear
       if (words) next.set('q', words); else next.delete('q');
       const url = `${window.location.pathname}${next.size ? `?${next}` : ''}`;
       if (url !== window.location.pathname + window.location.search) window.history.replaceState(null, '', url);
-      if (words.length > 2) track('Search', [], { query: words });
+      if (words.length > 2) { track('Search', [], { query: words }); useMine.getState().search(words); }
     }, 700);
     return () => clearTimeout(timer);
   }, [words, searchable]);
 
   const list = useMemo(() => {
     if (!all) return first;
-    let cards = all.filter((card) => (!category || inCategory(card, category)) && (!dealsOnly || card.deal));
+    let cards = all.filter((card) => (!category || inCategory(card, category)));
     if (size) cards = cards.filter((card) => card.sizes.includes(size));
     if (color) cards = cards.filter((card) => hasColor(card, color));
     if (max) cards = cards.filter((card) => card.price <= max);
@@ -91,7 +91,7 @@ export default function Browse({ first, total, category, dealsOnly = false, sear
     if (sort === 'mehnga') cards = [...cards].sort((a, b) => b.price - a.price);
     // What is sold out goes last, never first.
     return [...cards.filter((card) => card.stock > 0), ...cards.filter((card) => card.stock < 1)];
-  }, [all, first, category, dealsOnly, size, color, max, words, sort, numbers]);
+  }, [all, first, category, size, color, max, words, sort, numbers]);
 
   const waiting = needAll && !all && !failed;
   const found = all ? list.length : total;

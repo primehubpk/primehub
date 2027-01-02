@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { dealPrices, isLive, isShown, toCategories, toProduct, toCard, toSettings } from '@/lib/catalog';
+import { COPY_OF, dealPrices, isLive, isShown, toCategories, toProduct, toCard, toSettings } from '@/lib/catalog';
 import { hasColor } from '@/lib/colors';
 import { deliveryFor } from '@/lib/delivery';
 import { firstOption, noteFor } from '@/lib/options';
+import { boxesOf, forYou } from '@/lib/pick';
 import { exactOption, readLines } from '@/lib/orders';
 import { searchCards } from '@/lib/search';
 import { sizeInfo } from '@/lib/sizes';
@@ -107,4 +108,31 @@ test('colours come from the words of the title', () => {
 test('the three closed categories are left out of everything a customer sees', () => {
   for (const category of ['jewellery Bangles', 'Watches', 'Ladies Handbags']) assert.equal(isShown({ id: 'x', category }), false, category);
   for (const category of ['Jewellery collection', 'Metal bangles', 'Glass bangles', null]) assert.equal(isShown({ id: 'x', category }), true, String(category));
+});
+
+test('a deal box has the new price only while the saved one is still the old one', () => {
+  const id = 'vsc4IbWRrDO1kz2IGygZ';
+  const saved = (price: number) => ({ ...row, id, title: 'Bright Pink Blue and Green Glass Bangles Gift Box', price, originalPrice: 3000 });
+  const box = toProduct(saved(1210), new Map([[id, { price: 1210, was: 3000 }]]));
+  assert.deepEqual([box.price, box.was, box.title, box.box?.kind], [2000, 3000, 'Golden Silver Glass Deal Box', 'glass']);
+  assert.ok(box.options.every((option) => option.price === 2000));
+  const later = toProduct(saved(1210), new Map([[id, { price: 1900, was: 3000 }]]));
+  assert.equal(later.price, 1900);
+  const slim = toProduct({ ...row, id: '16CbiM9CdxtvhszzGYGu', title: 'Mixed Color Slim Bangles in Shop Display Box', price: 1210 }, new Map());
+  assert.equal(slim.price, 2000);
+  assert.match(slim.title, /12 darjan \+ 16 kashmiri$/);
+});
+
+test('glass and metal boxes never stand in one row, and a copy leads to a product that is no copy', () => {
+  const card = (id: string, kind: 'glass' | 'metal') => ({ ...toCard(product), id, box: { kind, name: id } });
+  const all = [card('a', 'metal'), card('b', 'glass'), card('c', 'metal')];
+  assert.deepEqual(boxesOf(all, 'metal').map((item) => item.id), ['a', 'c']);
+  assert.deepEqual(boxesOf(all, 'glass').map((item) => item.id), ['b']);
+  assert.ok(Object.values(COPY_OF).every((id) => !COPY_OF[id]));
+});
+
+test('For You follows the searches first', () => {
+  const card = (id: string, title: string) => ({ ...toCard(product), id, title });
+  const all = [card('1', 'Red Glass Bangles'), card('2', 'Green Glass Bangles'), card('3', 'Pearl Necklace')];
+  assert.equal(forYou(all, { seen: [], searched: ['haar'] }, 3)[0].id, '3');
 });

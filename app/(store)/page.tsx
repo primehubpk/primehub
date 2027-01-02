@@ -1,19 +1,20 @@
 import Link from 'next/link';
 import Rod from '@/components/rod/Rod';
-import { CardRow } from '@/components/store/CardRow';
+import { NewRow } from '@/components/store/CardRow';
 import CategoryRow from '@/components/store/CategoryRow';
+import DealBoxes from '@/components/store/DealBoxes';
 import Endless from '@/components/store/Endless';
+import ForYou from '@/components/store/ForYou';
 import HomeStage from '@/components/store/HomeStage';
 import Promises from '@/components/store/Promises';
 import SizeFinder from '@/components/store/SizeFinder';
 import SkillCard from '@/components/store/SkillCard';
 import TopTags from '@/components/store/TopTags';
-import { bestMix, dealsOf, kindTags, liveOf } from '@/lib/pick';
+import { bestMix, boxesOf, forYou, kindTags, liveOf, similarTo } from '@/lib/pick';
 import { rodItems } from '@/lib/rod';
 import { ALL_SIZES } from '@/lib/sizes';
 import { getSkills } from '@/lib/skills';
 import { getReviews, getStore, ratingOf } from '@/lib/store';
-import type { Card } from '@/lib/types';
 
 export const revalidate = 3600;
 
@@ -23,7 +24,7 @@ export default async function HomePage() {
   const tags = kindTags(cards, categories);
   const top = bestMix(cards, categories, 16);
   const live = liveOf(cards);
-  const deals = dealsOf(cards).slice(0, 12);
+  const glass = boxesOf(cards, 'glass'), metal = boxesOf(cards, 'metal');
   const fresh = live.slice(0, 10);
   const sizeCounts = Object.fromEntries(ALL_SIZES.map((size) => [size, cards.filter((card) => card.sizes.includes(size)).length]));
 
@@ -31,18 +32,22 @@ export default async function HomePage() {
     <>
       <h1 className="sr-only">PrimeHubMall: choorian aur jewellery, poore Pakistan mein cash on delivery</h1>
       <TopTags rating={ratingOf(reviews)} />
-      {top.length > 0 && <HomeStage first={top} tags={tags} total={live.length} />}
+      {top.length > 0 && <HomeStage first={top} like={similarTo(cards, top[0], 14)} tags={tags} total={live.length} />}
       {settings.rod && hanging.length > 4 && <div className="mt-8"><Rod items={hanging} tags={tags} /></div>}
 
-      <Row id="deals" title="Mega Deals" href="/deals" cards={deals} />
+      {glass.length + metal.length > 2 && <DealBoxes first={{ glass: glass.slice(0, 8), metal: metal.slice(0, 8) }} counts={{ glass: glass.length, metal: metal.length }} />}
       <section aria-labelledby="categories" className="wrap mt-9 md:mt-16">
+        <h2 id="categories" className="heading lined">Categories</h2>
+        <CategoryRow tags={tags} total={live.length} />
+      </section>
+      <ForYou first={forYou(cards, { seen: [], searched: [] }, 12)} />
+      <section aria-labelledby="naya" className="wrap mt-9 md:mt-16">
         <div className="flex items-end justify-between gap-4">
-          <h2 id="categories" className="heading lined">Categories</h2>
+          <h2 id="naya" className="heading lined">Naya maal</h2>
           <Link href="/shop" className="shrink-0 py-2 font-bold text-mor underline underline-offset-4">Sab dekhein</Link>
         </div>
-        <CategoryRow tags={tags} />
+        <NewRow cards={fresh} />
       </section>
-      <Row id="naya" title="Naya maal" href="/shop" cards={fresh} />
 
       <SizeFinder counts={sizeCounts} />
 
@@ -58,20 +63,7 @@ export default async function HomePage() {
         </section>
       )}
       <Promises address={settings.address} />
-      <Endless />
+      <Endless onlyAll />
     </>
-  );
-}
-
-function Row({ id, title, href, cards }: { id: 'deals' | 'naya'; title: string; href: string; cards: Card[] }) {
-  if (cards.length < 3) return null;
-  return (
-    <section aria-labelledby={id} className="wrap mt-9 md:mt-16">
-      <div className="flex items-end justify-between gap-4">
-        <h2 id={id} className="heading lined">{title}</h2>
-        <Link href={href} className="shrink-0 py-2 font-bold text-mor underline underline-offset-4">Sab dekhein</Link>
-      </div>
-      <CardRow name={id} all={id} cards={cards} />
-    </section>
   );
 }

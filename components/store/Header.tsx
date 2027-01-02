@@ -13,7 +13,7 @@ import { useStoreInfo } from './StoreContext';
 
 const LINKS = [
   { href: '/shop', label: 'Sab cheezein' },
-  { href: '/deals', label: 'Mega Deals' },
+  { href: '/deals', label: 'Deals box' },
   { href: '/dekhein', label: 'PrimeHub photos' },
   { href: '/skills', label: 'Prime Skills' },
   { href: '/track', label: 'Order track' },

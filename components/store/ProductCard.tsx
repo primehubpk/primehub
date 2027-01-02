@@ -6,12 +6,11 @@ import { plainName } from '@/lib/details';
 import { useMine } from '@/lib/mine';
 import { askFor } from '@/lib/options';
 import { productPath } from '@/lib/site';
-import { rupees } from '@/lib/text';
 import type { Card } from '@/lib/types';
 import { addToCart, openOrder } from '@/lib/ui';
 import Ask from './Ask';
 import DesignNo from './DesignNo';
-import Framed from './Framed';
+import { SmallTag } from './DetailTag';
 import Photo from './Photo';
 import Price from './Price';
 
@@ -29,11 +28,12 @@ export const sizesOf = (card: Card) => (new Set(card.options.map((option) => opt
 const wordsOf = (card: Card) => card.facts.pack || (card.sizes.length === 1 ? (/^[\d.]+$/.test(card.sizes[0]) ? `Size ${card.sizes[0]}` : card.sizes[0]) : '');
 
 /**
- * Nothing lies on the photo: everything stands under it. The photo and the name open the order box
- * (the link stays for Google and for a new tab); a tapped size can go into the cart right here. In a
- * row, `frame` gives every photo the same box, so the row stays level; the photo inside is still whole.
+ * Only the small details tag lies on the photo; everything else stands under it. The photo and the
+ * name open the design (the link stays for Google and for a new tab); a tapped size can go into the
+ * cart right here. In a row (`level`) all photos are equally high, each as wide as it really is, and
+ * the buttons stand on one line.
  */
-export default function ProductCard({ card, eager = false, frame, tags = true }: { card: Card; eager?: boolean; frame?: number; tags?: boolean }) {
+export default function ProductCard({ card, eager = false, level = false, tags = true }: { card: Card; eager?: boolean; level?: boolean; tags?: boolean }) {
   const mySize = useMine((state) => state.size);
   const [picked, setPicked] = useState('');
   const sizes = sizesOf(card);
@@ -54,23 +54,17 @@ export default function ProductCard({ card, eager = false, frame, tags = true }:
   };
   const link = { href: productPath(card.id), prefetch: false, onClick: open, 'data-order': '' };
   return (
-    <article className={`relative flex flex-col text-center ${frame ? 'h-full' : ''}`}>
-      <Link {...link} className="group block overflow-hidden rounded-[20px]">
-        {frame
-          ? <Framed src={card.photo} alt={card.title} ratio={card.ratio} frame={frame} eager={eager} />
-          : <Photo src={card.photo} alt={card.title} ratio={card.ratio} eager={eager} className="transition-transform duration-700 ease-out group-hover:scale-[1.02]" />}
+    <article className={`relative flex flex-col text-center ${level ? 'h-full' : ''}`}>
+      <Link {...link} className={`group block overflow-hidden rounded-[20px] ${level ? 'level-photo grid place-items-center bg-blush' : ''}`}>
+        <Photo src={card.photo} alt={card.title} ratio={card.ratio} eager={eager} className="transition-transform duration-700 ease-out group-hover:scale-[1.02]" />
       </Link>
+      <SmallTag card={card} />
       <DesignNo id={card.id} />
       <h3 className="mt-2.5 line-clamp-2 px-1 text-[.9rem] leading-[1.25] text-ink/85">
         <Link {...link}>{plainName(card.title)}</Link>
       </h3>
       <Price price={card.price} was={card.was} centred />
-      {tags && hasTags(card) && (
-        <p className="mt-1.5 flex items-center justify-center gap-1 whitespace-nowrap">
-          {card.fresh ? <span className={`${tag} bg-mor-wash text-mor-dark`}>NEW</span> : <span className={`${tag} bg-[#FFF0DC] text-[#8A4B00] max-[345px]:hidden`}>{Math.round((1 - card.price / card.was) * 100)}% OFF</span>}
-          {card.was > 0 && <span className={`${tag} bg-gulabi text-white`}>{rupees(card.was - card.price)} bachat</span>}
-        </p>
-      )}
+      {tags && hasTags(card) && <p className="mt-1.5 flex justify-center"><span className={`${tag} ${card.was > 0 ? 'bg-gulabi text-white' : 'bg-mor-wash text-mor-dark'}`}>{card.was > 0 ? `${Math.round((1 - card.price / card.was) * 100)}% OFF` : 'NEW'}</span></p>}
       {words && <p className="mt-1.5 truncate text-[.8rem] font-semibold leading-[1.1]">{words}</p>}
       <div className="mt-auto pt-2">
         {card.stock < 1

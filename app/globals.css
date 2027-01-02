@@ -75,6 +75,13 @@ ul.wall.pics { --gap: 8px; }
 .wall.pics > li { grid-row-end: span calc(var(--ph) + 3 + var(--small, 0) * 14); }
 @media (min-width: 600px) { ul.wall.pics { --gap: 14px; } }
 
+/* A sideways row: every photo equally high and as wide as it really is, but never too narrow for its sizes. */
+.card-row { --high: 216px; }
+.card-row > li { width: clamp(162px, var(--high) * var(--r, 1), 300px); }
+.level-photo { height: var(--high); }
+.level-photo > * { height: 100%; width: auto !important; max-width: 100%; }
+@media (min-width: 768px) { .card-row { --high: 270px; } .card-row > li { width: clamp(196px, var(--high) * var(--r, 1), 360px); } }
+
 /* The largest whole photo that fits a box of any shape. */
 .fit { container-type: size; display: grid; place-items: center; }
 .fit > * { width: min(100cqw, 100cqh * var(--ratio)) !important; }

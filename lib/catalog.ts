@@ -1,3 +1,4 @@
+import { boxOf, untilSaved } from './dealBoxes';
 import { photoUrl } from './images';
 import { photoRatio } from './photoRatios';
 import { factsOf, fullName } from './details';
@@ -26,6 +27,19 @@ export const isWholesale = (row: Row) =>
 export const LEFT_OUT = ['jewellery-bangles', 'watches', 'ladies-handbags', 'makeup'];
 export const isShown = (row: Row) => !LEFT_OUT.includes(slugify(String(row.category ?? '')));
 
+/**
+ * The same thing saved twice: same photo, price, sizes and pack. Only the second one is shown, and
+ * the page of the first leads to it (Junaid, 2 Jan 2027: nothing twice). No row is touched.
+ */
+export const COPY_OF: Record<string, string> = {
+  yDZOmedwGnq3mvFZJcfn: 'kDCUTfgmjLsSg2PuMLSP', // glass deal box, moti kangan aur tops
+  g2OlV9L800rWiVIWyvL6: 'rw6vhEsRS7n4339Dwi8N', // pearl gajra metal box, 12 set
+  '1gwWL55dKrbHOmQtSaI9': 'vWoDOcghIw0RLg0qyBsz', // pearl drop necklace
+  TN7Dd1nQ7IWvM8AuOdFW: '59zDi9P4zbC9cXc2COg4', // black clover locket
+  l5wGWTIK3Q6YWV2Nk9rd: 'mKAvJ7MGIJ1ob25UbuW6', // white clover necklace
+  M1X9eFwnIkTFGM0chmxq: '6c0GORBO7guyhisg3CVV', // black stone bridal necklace
+};
+
 /** How long a product carries the NEW tag. */
 const NEW_DAYS = 45;
 
@@ -52,7 +66,9 @@ function photoShape(row: Row, url: string) {
 
 export function toProduct(row: Row, deals: DealPrices): Product {
   const id = String(row.id);
-  const deal = deals.get(id);
+  const saved = deals.get(id);
+  const next = untilSaved(id, saved?.price ?? amount(row.price));
+  const deal = next ?? saved;
   const base = deal?.price ?? amount(row.price);
   const was = deal ? deal.was : amount(row.originalPrice);
 
@@ -85,9 +101,11 @@ export function toProduct(row: Row, deals: DealPrices): Product {
   }
   const photos: Photo[] = [...urls].map((url) => ({ url, ratio: photoShape(row, url) }));
 
-  const written = cleanTitle(row.title || row.name);
+  const written = next?.title ?? cleanTitle(row.title || row.name);
   const category = String(row.category ?? '').trim();
   const facts = factsOf(written, String(row.description ?? ''));
+  const box = boxOf(id);
+  if (box?.pack) Object.assign(facts, { pack: box.pack, count: '' });
   return {
     id,
     title: fullName(written, category, facts),
@@ -96,6 +114,7 @@ export function toProduct(row: Row, deals: DealPrices): Product {
     price: base,
     was: was > base ? was : 0,
     deal: Boolean(deal),
+    ...(box && { box: { kind: box.kind, name: box.name, inside: box.inside } }),
     photo: photos[0]?.url ?? '',
     ratio: photos[0]?.ratio ?? 1,
     sizes: [...new Set(options.filter((option) => option.stock > 0 && option.short).map((option) => option.short))],

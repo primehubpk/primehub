@@ -6,15 +6,18 @@ import { cardsNow, loadCards } from '@/lib/catalogClient';
 import { plainName } from '@/lib/details';
 import { useMine } from '@/lib/mine';
 import { askFor, startOption, titleFor } from '@/lib/options';
-import { similarTo } from '@/lib/pick';
+import { mixed, similarTo } from '@/lib/pick';
 import { shareDesign } from '@/lib/share';
 import { sizeSpan } from '@/lib/sizes';
+import { rupees } from '@/lib/text';
 import { track } from '@/lib/track';
-import type { Option } from '@/lib/types';
+import type { Card, Option } from '@/lib/types';
 import { addToCart, closeOrder, type Picked, useUi } from '@/lib/ui';
 import Ask from './Ask';
+import BoxChoices from './BoxChoices';
 import DesignNo from './DesignNo';
 import DetailRows from './DetailRows';
+import DetailTag from './DetailTag';
 import Framed from './Framed';
 import OptionPicker from './OptionPicker';
 import Photo from './Photo';
@@ -24,15 +27,42 @@ import Sheet from './Sheet';
 import Stepper from './Stepper';
 import Viewer from './Viewer';
 
-/** The order box: a design's photo, sizes, details and cart button. Mounted once; any card or photo can open it. */
+/**
+ * An opened design, the same everywhere: the photo, right under it the name, price, sizes and cart
+ * button, then its details, designs like it and everything else. Mounted once; any photo can open it.
+ */
 export default function OrderBox() {
   const picked = useUi((state) => state.picked);
   return picked.map(({ key, ...item }) => <Box key={key} {...item} />);
 }
 
+/** The window stays while its design changes: by the arrows, or by another deal box. */
+function Box({ card: first, photo, size, among = [], onMove }: Omit<Picked, 'key'>) {
+  const [card, setCard] = useState(first);
+  const [way, setWay] = useState(0);
+  const body = useRef<HTMLDivElement>(null);
+  const at = among.findIndex((item) => item.id === card.id);
+  const show = (next: Card, by = 0) => {
+    setWay(by);
+    setCard(next);
+    onMove?.(next);
+    body.current?.parentElement?.scrollTo({ top: 0 });
+  };
+  const step = (by: 1 | -1) => show(among[(at + by + among.length) % among.length], by);
+  return (
+    <Sheet title={`Order karein: ${plainName(card.title)}`} bare onClose={closeOrder}>
+      <div ref={body} className="flex min-h-full flex-col">
+        <Design key={card.id} card={card} from={card === first ? photo : undefined} size={card === first ? size : undefined} way={way} onStep={at >= 0 && among.length > 1 ? step : undefined} onBox={show} />
+      </div>
+    </Sheet>
+  );
+}
+
 const arrow = 'absolute top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-ink shadow-[0_4px_16px_-4px_rgba(40,20,15,.4)]';
 
-function Box({ card, photo: from, size }: Omit<Picked, 'key'>) {
+type Props = { card: Card; from?: string; size?: string; way: number; onStep?: (by: 1 | -1) => void; onBox: (card: Card) => void };
+
+function Design({ card, from, size, way, onStep, onBox }: Props) {
   const mySize = useMine((state) => state.size);
   const photos = card.photos ?? [{ url: card.photo, ratio: card.ratio }];
   const [option, setOption] = useState(() => startOption(card.options, { photo: from, size }, mySize));
@@ -40,7 +70,6 @@ function Box({ card, photo: from, size }: Omit<Picked, 'key'>) {
   const [missing, setMissing] = useState(false);
   const [qty, setQty] = useState(1);
   const [zoom, setZoom] = useState(false);
-  const [all, setAll] = useState(cardsNow);
   const picker = useRef<HTMLDivElement>(null);
   const finger = useRef({ x: 0, y: 0 });
   const photo = photos[shown] ?? photos[0];
@@ -51,9 +80,7 @@ function Box({ card, photo: from, size }: Omit<Picked, 'key'>) {
   useEffect(() => {
     track('ViewContent', [{ id: card.id, price: card.price }]);
     useMine.getState().see(card.id);
-    loadCards().then(setAll).catch(() => undefined);
   }, [card]);
-  const like = useMemo(() => (all ? similarTo(all, card, 20) : []), [all, card]);
 
   const choose = (next: Option) => {
     setOption(next);
@@ -69,81 +96,112 @@ function Box({ card, photo: from, size }: Omit<Picked, 'key'>) {
     const own = same.find((entry) => entry.short === option?.short) ?? (same.length === 1 ? same[0] : undefined);
     if (own) setOption(own);
   };
-  const walk = (by: 1 | -1) => look((shown + by + photos.length) % photos.length);
+  /** The arrows go through its own photos first, then on to the next design. */
+  const walk = (by: 1 | -1) => {
+    if (photos[shown + by]) look(shown + by);
+    else if (onStep) onStep(by);
+    else look((shown + by + photos.length) % photos.length);
+  };
+  const walks = photos.length > 1 || Boolean(onStep);
   const onTouchEnd = (event: React.TouchEvent) => {
     const dx = event.changedTouches[0].clientX - finger.current.x, dy = event.changedTouches[0].clientY - finger.current.y;
-    if (photos.length > 1 && Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) walk(dx < 0 ? 1 : -1);
+    if (walks && Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) walk(dx < 0 ? 1 : -1);
   };
   const add = () => {
     if (ask) { setMissing(true); picker.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
     addToCart(card, option, qty);
   };
-  const line = [card.facts.pack && (card.facts.count ? `${card.facts.pack} (${card.facts.count})` : card.facts.pack), sizeSpan(card.sizes)].filter(Boolean).join(' · ');
+  const { pack, count } = card.facts;
+  const line = [pack && (count ? `${pack} (${count})` : pack), sizeSpan(card.sizes)].filter(Boolean).join(' · ');
 
   return (
-    <Sheet
-      title={`Order karein: ${plainName(card.title)}`}
-      bare
-      onClose={closeOrder}
-      footer={gone
-        ? <p className="grid min-h-[52px] place-items-center rounded-full bg-line/70 font-bold text-muted">Khatam ho gayi</p>
-        : (
-          <div className="flex items-center gap-2">
-            <Ask card={card} className="min-h-[52px] rounded-full border border-ink/20 px-3.5 text-[.86rem]" />
-            <button type="button" onClick={add} className="btn-dark !min-h-[52px] min-w-0 flex-1 whitespace-nowrap !gap-1.5 !px-2 text-[1rem]">
-              {ask ? ask : <><ShoppingBag size={19} aria-hidden="true" className="text-genda" /> Add to Cart</>}
-            </button>
-          </div>
-        )}
-    >
-      <header className="sticky top-0 z-10 flex items-center gap-3 border-b border-line bg-page px-3 py-2.5">
-        <button type="button" onClick={closeOrder} aria-label="Band karein" className="grid size-11 shrink-0 place-items-center rounded-full border border-ink/15 bg-white"><ChevronLeft size={24} aria-hidden="true" /></button>
-        <div className="min-w-0 flex-1">
-          <h2 className="line-clamp-2 font-bold leading-[1.15]">{plainName(card.title)}</h2>
-          {line && <p className="mt-0.5 truncate text-[.84rem] font-semibold text-muted">{line}</p>}
-        </div>
-      </header>
-
-      <div className="relative h-[min(43dvh,430px)]" onTouchStart={(event) => { finger.current = { x: event.touches[0].clientX, y: event.touches[0].clientY }; }} onTouchEnd={onTouchEnd}>
-        <button type="button" onClick={() => setZoom(true)} aria-label="Photo bari karein" className="block size-full cursor-zoom-in"><Framed src={photo.url} alt={card.title} ratio={photo.ratio} fill eager /></button>
-        <DesignNo id={card.id} className="left-3 top-3" />
-        {photos.length > 1 && (
+    <>
+      {/* The box follows the photo; only a very tall one stops before it pushes the price off the screen. */}
+      <div className="relative w-full shrink-0 overflow-hidden" style={{ aspectRatio: Math.min(1.4, photo.ratio), maxHeight: 'min(53dvh, 520px)' }} onTouchStart={(event) => { finger.current = { x: event.touches[0].clientX, y: event.touches[0].clientY }; }} onTouchEnd={onTouchEnd}>
+        <button type="button" onClick={() => setZoom(true)} aria-label="Photo bari karein" className={`block size-full cursor-zoom-in ${way ? (way > 0 ? 'in-right' : 'in-left') : ''}`}><Framed src={photo.url} alt={card.title} ratio={photo.ratio} fill eager /></button>
+        <button type="button" onClick={closeOrder} aria-label="Band karein" className="absolute left-2.5 top-2.5 z-10 grid size-11 place-items-center rounded-full bg-ink text-white shadow-lg"><ChevronLeft size={25} aria-hidden="true" /></button>
+        <DesignNo id={card.id} className="bottom-3 right-3" />
+        {photos.length > 1 && <p className="pointer-events-none absolute bottom-3 left-3 rounded-full bg-ink/70 px-3 py-1.5 text-xs font-bold tabular-nums leading-none text-white">{shown + 1} / {photos.length}</p>}
+        {walks && (
           <>
             <button type="button" onClick={() => walk(-1)} aria-label="Pichli photo" className={`${arrow} left-2.5`}><ChevronLeft size={23} aria-hidden="true" /></button>
             <button type="button" onClick={() => walk(1)} aria-label="Agli photo" className={`${arrow} right-2.5`}><ChevronRight size={23} aria-hidden="true" /></button>
           </>
         )}
+        <DetailTag card={card} over />
       </div>
       {photos.length > 1 && (
-        <ul aria-label="Is ke variants" className="no-bar flex gap-2 overflow-x-auto px-3 pt-2.5">
-          {photos.map((item, index) => <li key={item.url} className="shrink-0"><button type="button" aria-label={`Photo ${index + 1}`} aria-current={index === shown} onClick={() => look(index)} className={`block w-[62px] overflow-hidden rounded-xl border-2 bg-white ${index === shown ? 'border-night' : 'border-transparent'}`}><Photo src={item.url} alt="" ratio={1} /></button></li>)}
+        <ul aria-label="Is ke variants" className="no-bar flex shrink-0 gap-1.5 overflow-x-auto px-3 pt-2.5">
+          {photos.map((item, index) => <li key={item.url} className="shrink-0"><button type="button" aria-label={`Photo ${index + 1}`} aria-current={index === shown} onClick={() => look(index)} className={`block w-[56px] overflow-hidden rounded-xl border-2 bg-white ${index === shown ? 'border-night' : 'border-transparent'}`}><Photo src={item.url} alt="" ratio={1} /></button></li>)}
         </ul>
       )}
 
-      <div className="space-y-4 px-4 pb-6 pt-3.5">
-        <Price price={price * qty} was={card.was * qty} size="lg" />
+      <div className="px-4 pt-3">
+        <h2 className="font-display text-[1.55rem] leading-[1.05] [text-wrap:balance]">{plainName(card.title)}</h2>
+        {line && <p className="mt-1 text-[.92rem] font-semibold text-muted">{line}</p>}
+        <div className="mt-2"><Price price={price * qty} was={card.was * qty} size="lg" unit={card.box && qty === 1 ? 'box' : undefined} /></div>
         {(card.options.length > 1 || card.options[0]?.short) && (
-          <div ref={picker}>
+          <div ref={picker} className="mt-3">
             <h3 className="mb-2 font-bold">{titleFor(card.options)}</h3>
             <OptionPicker options={card.options} value={option} missing={missing} compact onChange={choose} start={from} />
           </div>
         )}
-        <div className="flex items-center justify-between gap-3">
+        {card.box?.inside && <p className="mt-3 rounded-xl bg-blush px-3 py-2 text-[.92rem] leading-snug"><strong>Box mein:</strong> {card.box.inside}.</p>}
+        <div className="mt-3 flex items-center justify-between gap-3">
           {!gone && <Stepper qty={qty} most={Math.min(20, option?.stock ?? card.stock)} onChange={setQty} />}
           <button type="button" onClick={() => void shareDesign(card)} className="inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap text-[.86rem] font-semibold text-mor"><Share2 size={17} aria-hidden="true" /> Dost ko bhejein</button>
         </div>
-        <section>
-          <h3 className="mb-2 pt-2 font-display text-2xl">Poori details</h3>
-          <DetailRows card={card} />
-        </section>
-        {like.length > 0 && (
-          <section>
-            <h3 className="mb-4 pt-3 font-display text-2xl">Is se milte julte</h3>
-            <div className="order-wall"><Wall cards={like} /></div>
-          </section>
-        )}
+      </div>
+      <BoxChoices card={card} onPick={(next) => onBox(next)} />
+      <section className="px-4 pt-4">
+        <h3 className="mb-2 font-display text-2xl">Poori details</h3>
+        <DetailRows card={card} />
+      </section>
+      <More card={card} />
+
+      <div className="sticky bottom-0 z-20 mt-auto flex items-center gap-2 border-t border-line bg-white px-3 pb-[calc(.7rem+var(--safe-b))] pt-2.5">
+        <Ask card={card} className="min-h-[52px] rounded-full border border-ink/20 bg-white px-3.5 text-[.86rem]" />
+        {gone
+          ? <p className="grid min-h-[52px] flex-1 place-items-center rounded-full bg-line/70 font-bold text-muted">Khatam ho gayi</p>
+          : (
+            <button type="button" onClick={add} className="btn-dark !min-h-[52px] min-w-0 flex-1 whitespace-nowrap !gap-1.5 !px-2 text-[1rem]">
+              {ask || <><ShoppingBag size={19} aria-hidden="true" className="text-genda" /> Add to Cart</>} <span className="font-semibold tabular-nums text-genda">{rupees(price * qty)}</span>
+            </button>
+          )}
       </div>
       {zoom && <Viewer title={card.title} photos={photos} start={shown} onClose={() => setZoom(false)} />}
-    </Sheet>
+    </>
+  );
+}
+
+const PAGE = 12;
+
+/** Designs like this one, then one of each kind in turn: the list goes on as long as the finger does. */
+function More({ card }: { card: Card }) {
+  const [all, setAll] = useState(cardsNow);
+  const [shown, setShown] = useState(0);
+  const end = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (!all) loadCards().then(setAll).catch(() => undefined); }, [all]);
+  const like = useMemo(() => (all ? similarTo(all, card, 20) : []), [all, card]);
+  const rest = useMemo(() => {
+    const used = new Set([card.id, ...like.map((item) => item.id)]);
+    return shown && all ? mixed(all.filter((item) => item.stock > 0 && !used.has(item.id))) : [];
+  }, [all, card, like, shown]);
+  const more = Boolean(all) && (!shown || shown < rest.length);
+  useEffect(() => {
+    const node = end.current;
+    if (!node || !more) return;
+    const watch = new IntersectionObserver(([entry]) => { if (entry.isIntersecting) setShown((count) => count + PAGE); }, { root: node.closest('.overflow-y-auto'), rootMargin: '900px' });
+    watch.observe(node);
+    return () => watch.disconnect();
+  }, [more, shown]);
+  if (!like.length) return null;
+  return (
+    <div className="order-wall px-4 pb-6">
+      <h3 className="mb-4 pt-7 font-display text-2xl">Is se milte julte</h3>
+      <Wall cards={like} />
+      {rest.length > 0 && <><h3 className="mb-4 pt-9 font-display text-2xl">Aur designs</h3><Wall cards={rest.slice(0, shown)} /></>}
+      {more && <div ref={end} className="py-8 text-center text-muted">Aur aa rahi hain...</div>}
+    </div>
   );
 }

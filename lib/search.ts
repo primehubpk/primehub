@@ -57,3 +57,12 @@ export function searchCards(cards: Card[], query: string) {
   }
   return found.sort((a, b) => b.score - a.score).map((item) => item.card);
 }
+
+/** The names, out of a short list such as the categories, that fit what is typed. */
+export function searchNames<T extends { title: string; label: string }>(items: T[], query: string) {
+  const words = query.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+  return items.filter((item) => {
+    const parts = `${item.title} ${item.label}`.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+    return words.every((word) => meanings(word).some((option) => parts.some((part) => near(option, part))));
+  });
+}

@@ -1,11 +1,11 @@
 import type { Metadata } from 'next';
-import { notFound } from 'next/navigation';
+import { notFound, permanentRedirect } from 'next/navigation';
 import KindTags from '@/components/store/KindTags';
 import Endless from '@/components/store/Endless';
 import { Wall } from '@/components/store/ProductCard';
 import ProductView from '@/components/store/ProductView';
 import Reviews from '@/components/store/Reviews';
-import { inCategory, toCard } from '@/lib/catalog';
+import { COPY_OF, inCategory, toCard } from '@/lib/catalog';
 import { kindTags, liveOf, similarTo } from '@/lib/pick';
 import { SITE_URL } from '@/lib/site';
 import { getProduct, getStore } from '@/lib/store';
@@ -33,6 +33,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function ProductPage({ params }: Props) {
+  const shown = COPY_OF[decodeURIComponent((await params).id).trim()];
+  if (shown) permanentRedirect(path(shown));
   const product = await load(params);
   if (!product) notFound();
   const { cards, categories } = await getStore();

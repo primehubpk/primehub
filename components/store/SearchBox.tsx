@@ -6,6 +6,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { typedNumber, useNumbers } from '@/lib/adminNumbers';
 import { loadCards } from '@/lib/catalogClient';
+import { useMine } from '@/lib/mine';
 import { searchCards } from '@/lib/search';
 import { rupees } from '@/lib/text';
 import type { Card } from '@/lib/types';
@@ -85,7 +86,7 @@ export default function SearchBox({ names }: { names: string[] }) {
         <ul aria-label="Milti julti cheezein" className="absolute -left-12 right-[-3.5rem] top-[calc(100%+8px)] z-10 overflow-hidden rounded-2xl bg-white shadow-[0_24px_50px_-16px_rgba(60,25,15,.45)] ring-1 ring-line md:left-0 md:right-0">
           {hints.map((card) => (
             <li key={card.id} className="border-b border-line last:border-0">
-              <Link href={productPath(card.id)} onClick={() => setOpen(false)} className="flex items-center gap-3 px-3 py-2 hover:bg-blush">
+              <Link href={productPath(card.id)} onClick={() => { useMine.getState().search(words); setOpen(false); }} className="flex items-center gap-3 px-3 py-2 hover:bg-blush">
                 <Photo src={card.photo} alt="" ratio={1} className="!w-12 shrink-0 rounded-lg" />
                 <span className="line-clamp-2 min-w-0 flex-1 text-[.9rem] leading-tight">{card.title}</span>
                 <strong className="shrink-0 text-sm tabular-nums">{rupees(card.price)}</strong>
