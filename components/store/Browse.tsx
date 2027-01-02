@@ -172,7 +172,7 @@ function Pick({ label, value, options, onChange }: { label: string; value: strin
         aria-label={label}
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className={`chip h-11 max-w-[122px] cursor-pointer appearance-none truncate pe-8 ${value ? 'border-night bg-night text-white' : 'border-ink/20 bg-white'}`}
+        className={`chip h-11 max-w-[126px] !text-[16px] cursor-pointer appearance-none truncate pe-8 ${value ? 'border-night bg-night text-white' : 'border-ink/20 bg-white'}`}
       >
         <option value="" className="bg-white text-ink">{label}</option>
         {options.map(([key, text]) => <option key={key} value={key} className="bg-white text-ink">{text}</option>)}

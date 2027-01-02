@@ -77,7 +77,7 @@ export default function SearchBox({ names }: { names: string[] }) {
             autoComplete="off"
             enterKeyHint="search"
             aria-label={t('Naam se cheez dhoondein')}
-            className="h-full w-full bg-transparent text-[.95rem] outline-none [&::-webkit-search-cancel-button]:hidden"
+            className="h-full w-full bg-transparent text-[16px] outline-none [&::-webkit-search-cancel-button]:hidden"
           />
           {!query && <span aria-hidden="true" className="pointer-events-none absolute inset-0 flex items-center overflow-hidden text-[.86rem] text-muted md:text-[.95rem]"><span key={at} className="name-in truncate">{names[at] ? t.title(names[at]) : t('Naam likhein')}</span></span>}
         </div>

@@ -19,8 +19,8 @@ export default function BottomNav() {
   const t = useT();
   const path = usePath();
   const count = pieces(useCart((state) => state.lines));
-  // Pages with their own big button at the bottom keep that place for it.
-  if (/^\/(product\/|cart)/.test(path)) return null;
+  // The cart has its own big button at the bottom.
+  if (path.startsWith('/cart')) return null;
   return (
     <nav aria-label={t('Neeche ka menu')} className="fixed inset-x-3 bottom-[calc(var(--safe-b)+10px)] z-30 mx-auto max-w-md rounded-full bg-white text-ink shadow-[0_12px_34px_-8px_rgba(70,30,20,.4)] ring-1 ring-ink/10 md:hidden">
       <ul className="grid h-[var(--nav-h)] grid-cols-[1fr_1fr_1.25fr_1fr_1fr] p-1.5">

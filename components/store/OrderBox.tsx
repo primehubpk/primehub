@@ -1,6 +1,6 @@
 'use client';
 
-import { ChevronLeft, ChevronRight, Share2, ShoppingBag } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Share2 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { cardsNow, loadCards } from '@/lib/catalogClient';
 import { plainName } from '@/lib/details';
@@ -9,13 +9,12 @@ import { askFor, startOption, titleFor } from '@/lib/options';
 import { mixed, similarTo } from '@/lib/pick';
 import { shareDesign } from '@/lib/share';
 import { sizeSpan } from '@/lib/sizes';
-import { rupees } from '@/lib/text';
 import { track } from '@/lib/track';
 import type { Card, Option } from '@/lib/types';
 import { addToCart, closeOrder, type Picked, useUi } from '@/lib/ui';
-import Ask from './Ask';
 import BoxChoices from './BoxChoices';
 import BoxInside from './BoxInside';
+import Buy from './Buy';
 import DesignNo from './DesignNo';
 import DetailRows from './DetailRows';
 import DetailTag from './DetailTag';
@@ -55,7 +54,7 @@ function Box({ card: first, photo, size, among = [], onMove }: Omit<Picked, 'key
   const step = (by: 1 | -1) => show(among[(at + by + among.length) % among.length], by);
   return (
     <Sheet title={`${t('Order karein')}: ${t.title(plainName(card.title))}`} bare onClose={closeOrder}>
-      <div ref={body} className="flex min-h-full flex-col">
+      <div ref={body} className="flex min-h-full flex-col pb-[calc(1rem+var(--safe-b))]">
         <Design key={card.id} card={card} from={card === first ? photo : undefined} size={card === first ? size : undefined} way={way} onStep={at >= 0 && among.length > 1 ? step : undefined} onBox={show} />
       </div>
     </Sheet>
@@ -122,7 +121,7 @@ function Design({ card, from, size, way, onStep, onBox }: Props) {
   return (
     <>
       {/* The box follows the photo; only a very tall one stops before it pushes the price off the screen. */}
-      <div dir="ltr" className="relative w-full shrink-0 overflow-hidden" style={{ aspectRatio: Math.min(1.4, photo.ratio), maxHeight: 'min(53dvh, 520px)' }} onTouchStart={(event) => { finger.current = { x: event.touches[0].clientX, y: event.touches[0].clientY }; }} onTouchEnd={onTouchEnd}>
+      <div dir="ltr" className="relative w-full shrink-0 overflow-hidden" style={{ aspectRatio: Math.min(1.4, photo.ratio), maxHeight: 'min(45dvh, 520px)' }} onTouchStart={(event) => { finger.current = { x: event.touches[0].clientX, y: event.touches[0].clientY }; }} onTouchEnd={onTouchEnd}>
         <button type="button" onClick={() => setZoom(true)} aria-label={t('Photo bari karein')} className={`block size-full cursor-zoom-in ${way ? (way > 0 ? 'in-right' : 'in-left') : ''}`}><Framed src={photo.url} alt={t.title(card.title)} ratio={photo.ratio} fill eager /></button>
         <button type="button" onClick={closeOrder} aria-label={t('Band karein')} className="absolute start-2.5 top-2.5 z-10 grid size-11 place-items-center rounded-full bg-ink text-white shadow-lg"><ChevronLeft size={25} aria-hidden="true" /></button>
         <DesignNo id={card.id} className="bottom-3 end-3" />
@@ -141,21 +140,22 @@ function Design({ card, from, size, way, onStep, onBox }: Props) {
         </ul>
       )}
 
-      <div className="px-4 pt-3">
+      <div className="px-4 pt-2.5">
         <h2 className="font-display text-[1.55rem] leading-[1.05] [text-wrap:balance]">{t.title(plainName(card.title))}</h2>
         {line && <p className="mt-1 text-[.92rem] font-semibold text-muted">{line}</p>}
         <div className="mt-2"><Price price={price * qty} was={card.was * qty} size="lg" unit={card.box && qty === 1 ? 'box' : undefined} /></div>
         {(card.options.length > 1 || card.options[0]?.short) && (
-          <div ref={picker} className="mt-3">
+          <div ref={picker} className="mt-2">
             <div className="mb-1 flex min-h-[40px] items-center justify-between gap-3"><h3 className="font-bold">{t(titleFor(card.options))}</h3><SizeLink sizes={card.sizes} className="min-h-[40px] text-[.9rem]" /></div>
             <OptionPicker options={card.options} value={option} missing={missing} compact onChange={choose} start={from} />
           </div>
         )}
-        {card.box && <BoxInside lines={card.box.inside} className="mt-3" />}
-        <div className="mt-3 flex items-center justify-between gap-3">
+        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
           {!gone && <Stepper qty={qty} most={Math.min(20, option?.stock ?? card.stock)} onChange={setQty} />}
           <button type="button" onClick={() => void shareDesign(card)} className="inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap text-[.86rem] font-semibold text-mor"><Share2 size={17} aria-hidden="true" /> {t('Dost ko bhejein')}</button>
         </div>
+        <Buy card={card} price={price * qty} onAdd={add} className="mt-2.5" />
+        {card.box && <BoxInside lines={card.box.inside} className="mt-4" />}
       </div>
       <BoxChoices card={card} onPick={(next) => onBox(next)} />
       <section className="px-4 pt-4">
@@ -164,16 +164,6 @@ function Design({ card, from, size, way, onStep, onBox }: Props) {
       </section>
       <More card={card} />
 
-      <div className="sticky bottom-0 z-20 mt-auto flex items-center gap-2 border-t border-line bg-white px-3 pb-[calc(.7rem+var(--safe-b))] pt-2.5">
-        <Ask card={card} className="min-h-[52px] rounded-full border border-ink/20 bg-white px-3.5 text-[.86rem]" />
-        {gone
-          ? <p className="grid min-h-[52px] flex-1 place-items-center rounded-full bg-line/70 font-bold text-muted">{t('Khatam ho gayi')}</p>
-          : (
-            <button type="button" onClick={add} className="btn-dark !min-h-[52px] min-w-0 flex-1 whitespace-nowrap !gap-1.5 !px-2 text-[1rem]">
-              {t(ask) || <><ShoppingBag size={19} aria-hidden="true" className="text-genda" /> {t('Add to Cart')}</>} <span className="font-semibold tabular-nums text-genda">{rupees(price * qty)}</span>
-            </button>
-          )}
-      </div>
       {zoom && <Viewer title={card.title} photos={photos} start={shown} onClose={() => setZoom(false)} />}
     </>
   );

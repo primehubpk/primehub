@@ -16,9 +16,13 @@ export function cleanTitle(value: unknown) {
     .trim();
 }
 
+/** Ages of the kids sizes as the owner gave them on 2 Jan 2027; the saved descriptions still have older ones. */
+const KIDS_AGES: Record<string, string> = { 8: '1–2', 10: '2–5', 12: '5–8' };
+
 /** Drops whole sentences that still talk about retired offers or bulk buying. */
 export function cleanDescription(value: unknown) {
   return String(value ?? '')
+    .replace(/\b(8|10|12)( number\b[^\d\n]*)\d+(?:[–/-]\d+)+(?= year)/gi, (_, size, between) => `${size}${between}${KIDS_AGES[size]}`)
     .split(/\n+/)
     .map((line) => (line.match(/[^.!?]+(?:[.!?](?=\s|$)|[.!?]+|$)/g) ?? [])
       .filter((sentence) => !RETIRED.test(sentence))

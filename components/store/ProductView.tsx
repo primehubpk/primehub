@@ -2,11 +2,11 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { MessageCircle, ShoppingBag } from 'lucide-react';
+import { MessageCircle } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { pieces, useCart } from '@/lib/cart';
 import { plainName } from '@/lib/details';
-import { askFor, noteFor, titleFor } from '@/lib/options';
+import { noteFor, titleFor } from '@/lib/options';
 import { sizeSpan } from '@/lib/sizes';
 import { SITE_URL } from '@/lib/site';
 import { rupees, whatsappLink } from '@/lib/text';
@@ -17,6 +17,7 @@ import { addToCart } from '@/lib/ui';
 import { useMine } from '@/lib/mine';
 import BoxChoices from './BoxChoices';
 import BoxInside from './BoxInside';
+import Buy from './Buy';
 import BangleMeter from './BangleMeter';
 import DetailRows from './DetailRows';
 import Gallery, { Thumbs, thumb } from './Gallery';
@@ -119,6 +120,8 @@ export default function ProductView({ product, card, like, before, after }: Prop
               </div>
             )}
             <div className="mt-4"><Stepper qty={qty} most={most} onChange={setQty} /></div>
+            <Buy card={card} price={price * qty} onAdd={add} className="mt-4" />
+            <a href={whatsappLink(whatsapp, message)} onClick={(event) => { if (!ready()) event.preventDefault(); }} target="_blank" rel="noopener noreferrer" aria-label={t('WhatsApp order karein')} className="btn-line mt-2 w-full"><MessageCircle size={20} aria-hidden="true" className="text-mor" /> {t('WhatsApp order')}</a>
           </>
         )}
 
@@ -141,16 +144,6 @@ export default function ProductView({ product, card, like, before, after }: Prop
         {gone && <a href={whatsappLink(whatsapp, `${t('Assalam o Alaikum, ye kab aayegi?')} ${product.title}`)} target="_blank" rel="noopener noreferrer" className="btn-line mt-5 w-full"><MessageCircle size={20} aria-hidden="true" /> {t('WhatsApp par poochein')}</a>}
         </div>
       </div>
-
-      {!gone && (
-        <div className="fixed inset-x-0 bottom-0 z-30 flex gap-2 border-t border-line bg-page px-4 pb-[calc(var(--safe-b)+.7rem)] pt-2.5 md:static md:z-auto md:col-start-2 md:-mt-2 md:border-0 md:bg-transparent md:p-0">
-          <a href={whatsappLink(whatsapp, message)} onClick={(event) => { if (!ready()) event.preventDefault(); }} target="_blank" rel="noopener noreferrer" aria-label={t('WhatsApp order karein')} className="btn-line !min-h-[52px] shrink-0 !px-4"><MessageCircle size={22} aria-hidden="true" className="text-mor" /><span className="hidden sm:inline">{t('WhatsApp order')}</span></a>
-          <button type="button" onClick={add} className="btn-main !min-h-[52px] min-w-0 flex-1 !px-4 text-[1.05rem]">
-            {!option && askFor(product.options) ? t(askFor(product.options)) : <><ShoppingBag size={21} aria-hidden="true" /> {t('Add to Cart')}</>}
-            <span className="font-semibold tabular-nums">{rupees(price * qty)}</span>
-          </button>
-        </div>
-      )}
     </div>
   );
 }

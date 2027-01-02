@@ -1,6 +1,6 @@
 'use client';
 
-import { ShoppingBag, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useBackCloses } from '@/lib/back';
 import { plainName } from '@/lib/details';
@@ -9,8 +9,8 @@ import { rupees } from '@/lib/text';
 import type { Card } from '@/lib/types';
 import { addToCart, useUi } from '@/lib/ui';
 import Abroad from './Abroad';
-import Ask from './Ask';
 import BoxInside from './BoxInside';
+import Buy from './Buy';
 import OptionPicker from './OptionPicker';
 import { useStoreInfo } from './StoreContext';
 import { useChosen } from './useChosen';
@@ -96,12 +96,7 @@ export function Large({ card, onClose, inline = false }: { card: Card; onClose: 
         {(card.options.length > 1 || card.options[0]?.short) && (
           <div ref={picker} className="mt-3"><OptionPicker options={card.options} value={option} missing={missing} compact centred dark onChange={(next) => { setOption(next); setMissing(false); }} /></div>
         )}
-      </div>
-      <div className="flex items-center gap-2 p-3">
-        <Ask card={card} className="min-h-[48px] rounded-full border border-white/35 px-3 text-[.84rem]" />
-        {card.stock < 1
-          ? <p className="flex-1 text-center font-bold text-white/80">{t('Khatam ho gayi')}</p>
-          : <button type="button" onClick={add} className="btn min-w-0 flex-1 whitespace-nowrap bg-genda !gap-1.5 !px-2 text-ink">{t(ask) || <><ShoppingBag size={18} aria-hidden="true" /> {t('Add to Cart')}</>}</button>}
+        <Buy card={card} onAdd={add} dark className="py-3.5" />
       </div>
     </div>
   );

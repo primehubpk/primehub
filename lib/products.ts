@@ -17,8 +17,8 @@ const LABELS: Record<string, string> = {
   '2.4': '2.4 - Ponay 2 / Apda 2 size',
   '2.6': '2.6 - Sawa 2 (Regular standard size)',
   '2.8': '2.8 - Large (Dhai size / Healthy hand)',
-  '8': '8 number — 1–3 year baby, normal hand',
-  '10': '10 number — 3–5 year baby, normal hand',
+  '8': '8 number — 1–2 year baby, normal hand',
+  '10': '10 number — 2–5 year baby, normal hand',
   '12': '12 number — 5–8 year baby, normal hand',
 };
 

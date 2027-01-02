@@ -9,8 +9,8 @@ const KNOWN: Record<string, { hint: string; order: number }> = {
   '2.4': { hint: 'Patla haath', order: 5 },
   '2.6': { hint: 'Aam size', order: 6 },
   '2.8': { hint: 'Bhara haath', order: 7 },
-  '8': { hint: 'Bachi 1 se 3 saal', order: 1 },
-  '10': { hint: 'Bachi 3 se 5 saal', order: 2 },
+  '8': { hint: 'Bachi 1 se 2 saal', order: 1 },
+  '10': { hint: 'Bachi 2 se 5 saal', order: 2 },
   '12': { hint: 'Bachi 5 se 8 saal', order: 3 },
 };
 
