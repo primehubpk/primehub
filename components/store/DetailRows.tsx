@@ -15,12 +15,13 @@ export default function DetailRows({ card }: { card: Card }) {
   const designs = choices(card.options).length;
   const sizes = card.options.filter((option, index, all) => option.short && option.stock > 0 && all.findIndex((other) => other.short === option.short) === index);
   const rows: Array<[string, React.ReactNode]> = [
-    ['Kitni hain', pack
+    // What a deal box holds stands above, in words of its own.
+    ['Kitni hain', card.box ? '' : pack
       ? <><strong>{pack}</strong>{count && ` (${count})`}{dozens > 1 && <span className="block text-sm text-muted">Yani {rupees(card.price / dozens)} fi darjan</span>}</>
-      : isBangles(card.category) && !card.box?.inside && <>Tadaad likhi nahi hai. <button type="button" onClick={() => useUi.setState({ asking: card })} className="-my-2.5 inline-flex min-h-[44px] items-center font-bold text-mor underline underline-offset-4">Pooch lein</button></>],
-    ['Box', box],
+      : isBangles(card.category) && <>Tadaad likhi nahi hai. <button type="button" onClick={() => useUi.setState({ asking: card })} className="-my-2.5 inline-flex min-h-[44px] items-center font-bold text-mor underline underline-offset-4">Pooch lein</button></>],
+    ['Box', !card.box && box],
     ['Kis ki hai', material],
-    ['Rang', colors],
+    ['Rang', !card.box && colors],
     ['Design', designs > 1 ? `${designs} design, photo se chunein` : ''],
     ['Size', sizes.length > 0 && <ul className="space-y-0.5">{sizes.map((option) => <li key={option.short}><strong>{option.short}</strong>{option.hint && `, ${option.hint}`}</li>)}</ul>],
     ['Kab pehnein', use],

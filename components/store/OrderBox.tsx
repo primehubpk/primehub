@@ -15,6 +15,7 @@ import type { Card, Option } from '@/lib/types';
 import { addToCart, closeOrder, type Picked, useUi } from '@/lib/ui';
 import Ask from './Ask';
 import BoxChoices from './BoxChoices';
+import BoxInside from './BoxInside';
 import DesignNo from './DesignNo';
 import DetailRows from './DetailRows';
 import DetailTag from './DetailTag';
@@ -146,7 +147,7 @@ function Design({ card, from, size, way, onStep, onBox }: Props) {
             <OptionPicker options={card.options} value={option} missing={missing} compact onChange={choose} start={from} />
           </div>
         )}
-        {card.box?.inside && <p className="mt-3 rounded-xl bg-blush px-3 py-2 text-[.92rem] leading-snug"><strong>Box mein:</strong> {card.box.inside}.</p>}
+        {card.box && <BoxInside lines={card.box.inside} className="mt-3" />}
         <div className="mt-3 flex items-center justify-between gap-3">
           {!gone && <Stepper qty={qty} most={Math.min(20, option?.stock ?? card.stock)} onChange={setQty} />}
           <button type="button" onClick={() => void shareDesign(card)} className="inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap text-[.86rem] font-semibold text-mor"><Share2 size={17} aria-hidden="true" /> Dost ko bhejein</button>

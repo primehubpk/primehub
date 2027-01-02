@@ -114,7 +114,7 @@ export function toProduct(row: Row, deals: DealPrices): Product {
     price: base,
     was: was > base ? was : 0,
     deal: Boolean(deal),
-    ...(box && { box: { kind: box.kind, name: box.name, inside: box.inside } }),
+    ...(box && { box: { kind: box.kind, name: box.name, inside: box.inside ?? (facts.pack ? [`${facts.pack} ${box.kind} bangles`] : []) } }),
     photo: photos[0]?.url ?? '',
     ratio: photos[0]?.ratio ?? 1,
     sizes: [...new Set(options.filter((option) => option.stock > 0 && option.short).map((option) => option.short))],

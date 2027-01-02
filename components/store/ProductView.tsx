@@ -17,6 +17,7 @@ import { addToCart } from '@/lib/ui';
 import { useMine } from '@/lib/mine';
 import Ask from './Ask';
 import BoxChoices from './BoxChoices';
+import BoxInside from './BoxInside';
 import BangleMeter from './BangleMeter';
 import DetailRows from './DetailRows';
 import Gallery, { Thumbs, thumb } from './Gallery';
@@ -119,7 +120,7 @@ export default function ProductView({ product, card, like, before, after }: Prop
           </>
         )}
 
-        {card.box?.inside && <p className="mt-4 rounded-xl bg-blush px-3 py-2 text-[.95rem] leading-snug"><strong>Box mein:</strong> {card.box.inside}.</p>}
+        {card.box && <BoxInside lines={card.box.inside} className="mt-4" />}
         <div className="-mx-4"><BoxChoices card={card} onPick={(next) => router.push(productPath(next.id))} /></div>
         <Ask card={card} className="min-h-[44px] w-full rounded-full border border-ink/20 bg-white px-6 text-[.95rem] mt-4 md:w-auto" />
 

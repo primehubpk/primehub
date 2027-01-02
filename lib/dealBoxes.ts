@@ -5,7 +5,18 @@ import type { BoxKind } from './types';
  * box is goes by what lies in it, not by the category it was saved under. `name` is the short name
  * on the choices inside a box.
  */
-type Box = { name: string; inside?: string; /** How much is in it, where the saved title does not say it. */ pack?: string };
+type Box = {
+  name: string;
+  /** What lies in it, a short line each: how much first, then what comes with it. Read off its own photo. */
+  inside?: string[];
+  /** How much is in it, where the saved title does not say it. */
+  pack?: string;
+};
+
+/** Ten rolls in ten colours, a darjan each (so Junaid counts them), and what lies beside them. */
+const ten = (name: string, bangles: string, beside: string, metal = true): Box => ({ name, pack: metal ? '10 darjan + metal bangles' : '10 darjan', inside: [`10 darjan ${bangles}`, '10 rang, har rang ki 1 darjan', `Sath mein: ${beside}`] });
+/** No count: the photo does not show it clearly, or he has not said it yet. */
+const mixed = (name: string, bangles: string, beside?: string): Box => ({ name, inside: [bangles, ...(beside ? [`Sath mein: ${beside}`] : [])] });
 
 /**
  * A price and a name of the new design that the database does not have yet: it is shared with the
@@ -14,52 +25,53 @@ type Box = { name: string; inside?: string; /** How much is in it, where the sav
  */
 type Until = { from: number; price: number; was: number; title?: string };
 
-const TEN = '10 rang ki kaanch ki bangles';
+const KANCH = 'kaanch ki bangles', VELVET = 'velvet bangles';
 const GLASS: Record<string, Box> = {
-  vsc4IbWRrDO1kz2IGygZ: { name: 'Golden Silver', inside: `${TEN}, golden set, silver set aur golden moti set` },
-  WPbJ0espDZc5fqEBZEja: { name: 'Velvet Ghungroo', inside: '10 rang ki velvet bangles, golden aur silver ghungroo kangan, silver aur rangeen set' },
-  kDCUTfgmjLsSg2PuMLSP: { name: 'Moti Kangan aur Tops', inside: `${TEN}, moti kangan, moti bangles, rangeen set aur tops` },
-  '1qABfsZcsw66eDYTmeMJ': { name: 'Laal Phool', inside: `${TEN}, laal phoolon ka set, safed moti pin aur moti kangan` },
-  '1T2BYTBsgyw88m1UhoPT': { name: 'Necklace Set', inside: `${TEN}, necklace aur earrings, laal moti bracelet aur golden set` },
-  viPEssg9r6M72zjcSMoV: { name: 'Ring aur Clip', inside: `${TEN}, rings, clip, hair pin aur rangeen set` },
-  '4IvjLG6PXhwmExSe0I0G': { name: 'Moti Golden', inside: `${TEN}, moti set, golden set aur silver set` },
-  jHsvs5C46CzAmoBNr89K: { name: 'Jamni Bali', inside: `${TEN}, jamni baliyan, moti kangan, silver aur rangeen set` },
-  hduQ4h9JM8XkoLSn3i4A: { name: 'Silver Kangan', inside: `${TEN}, silver kangan, golden kangan aur rangeen moti bracelet` },
-  IZZhqv1V5MLRjoO1z48T: { name: 'Plain aur Moti Kangan', inside: '10 rang ki plain kaanch ki bangles, moti kangan, silver aur golden kangan' },
-  '2uhMKw4wPOqs9iSGxCsw': { name: 'Haath Phool', inside: `${TEN}, haath phool, laal nag ki ring aur golden bracelet` },
-  snuIjJfa6dLY7VS8jc7j: { name: 'Velvet 20 Rang', inside: '20 rang ki velvet bangles, golden kangan aur moti kangan' },
-  '16CbiM9CdxtvhszzGYGu': { name: 'Slim aur Kashmiri', pack: '12 darjan + 16 kashmiri', inside: '12 darjan slim bangles aur 16 kashmiri, jaisa photo mein hai' },
-  '5Zx0JhTAhX8MaCsn74lY': { name: 'Maroon Silver' },
-  olyH0uP7w0c1OHqUCZvf: { name: 'Golden Trim' },
-  jxDm3Lm02JHoHKc6vXnb: { name: 'Gift Box, 20 rang' },
-  Mb4RDaZVnYar3JWDVfII: { name: 'Box aur Kangan' },
-  AcGF5wJWc9NF8aN7OAGx: { name: 'Gift Tray' },
-  '4oTwMV7kOBlcU9lridAe': { name: 'Moti Gajra Box' },
-  dyqlUy31c6NiuVMJRI1F: { name: 'Jelly Moti' },
-  kQ7ztQqiDnhfJURzZOww: { name: 'Moti Accent' },
-  YtvSg0ZwWaCWrtgAUPGN: { name: 'Velvet Gajra' },
-  nH4NgfzybnYUrB9ywB9g: { name: 'Glitter Box' },
-  VQMEVOnLLDjChzqDjH6g: { name: 'Rainbow Glitter' },
-  S86xFnhlTj7qErUaOd8P: { name: 'Golden Ring Tray' },
-  '6XbL9RRgHLUvjTMSs6jn': { name: 'Double Stack' },
-  Nna8vYSwNrxUwR4HL2DO: { name: 'Velvet aur Kara' },
-  P1NFTpEeKoaO7kIGOY9A: { name: 'Rainbow Gift Box' },
+  vsc4IbWRrDO1kz2IGygZ: ten('Golden Silver', KANCH, 'golden, silver aur golden moti wali metal bangles'),
+  WPbJ0espDZc5fqEBZEja: ten('Velvet Ghungroo', VELVET, 'golden aur silver ghungroo kangan, silver aur rangeen metal bangles'),
+  kDCUTfgmjLsSg2PuMLSP: ten('Moti Kangan aur Tops', KANCH, '2 moti kangan, moti bangles, rangeen metal bangles aur 5 jori tops'),
+  '1qABfsZcsw66eDYTmeMJ': ten('Laal Phool', KANCH, 'laal phoolon ka gajra aur bail, safed moti pin, 2 moti kangan', false),
+  '1T2BYTBsgyw88m1UhoPT': ten('Necklace Set', KANCH, 'necklace aur earrings, laal moti bracelet, golden metal bangles'),
+  viPEssg9r6M72zjcSMoV: ten('Ring aur Clip', KANCH, 'rings, hair clip aur pin, rangeen metal bangles'),
+  '4IvjLG6PXhwmExSe0I0G': ten('Moti Golden', KANCH, 'moti bangles, golden kangan, golden, silver aur laal metal bangles'),
+  jHsvs5C46CzAmoBNr89K: ten('Jamni Bali', KANCH, 'jamni baliyan, 2 moti kangan, silver, golden aur rangeen metal bangles'),
+  hduQ4h9JM8XkoLSn3i4A: ten('Silver Kangan', KANCH, '2 silver kangan, golden kangan aur rangeen moti bracelet'),
+  IZZhqv1V5MLRjoO1z48T: ten('Plain aur Moti Kangan', 'plain kaanch ki bangles', '2 moti kangan, silver aur golden ghungroo kangan'),
+  '2uhMKw4wPOqs9iSGxCsw': ten('Haath Phool', KANCH, 'haath phool, laal nag ka zewar aur golden bracelet', false),
+  snuIjJfa6dLY7VS8jc7j: mixed('Velvet 20 Rang', '20 rang ki velvet bangles', 'moti kangan, moti bangles, golden aur silver metal bangles'),
+  '16CbiM9CdxtvhszzGYGu': { name: 'Slim aur Kashmiri', pack: '12 darjan + 16 kashmiri', inside: ['12 darjan slim bangles', '16 kashmiri bangles'] },
+  '5Zx0JhTAhX8MaCsn74lY': ten('Maroon Silver', KANCH, '2 moti kangan, golden aur silver kangan, silver, golden aur rangeen metal bangles'),
+  olyH0uP7w0c1OHqUCZvf: mixed('Golden Trim', 'Kai rang ki jelly glass bangles', 'golden aur silver ghungroo kangan'),
+  jxDm3Lm02JHoHKc6vXnb: mixed('Velvet Gift Box', 'Kai rang ki velvet bangles', 'moti kangan, moti bangles, silver aur golden metal bangles'),
+  Mb4RDaZVnYar3JWDVfII: mixed('Box aur Kangan', 'Kai rang ki velvet bangles', '2 silver kangan, 2 moti kangan, silver, golden aur moti wali metal bangles'),
+  AcGF5wJWc9NF8aN7OAGx: mixed('Gift Tray', '10 rang ki kaanch ki bangles', 'moti aur silver kangan, rangeen aur golden metal bangles'),
+  '4oTwMV7kOBlcU9lridAe': { name: 'Moti Gajra Box', pack: '9 set', inside: ['9 set, 9 rang', 'Har set mein kaanch ki bangles, moti bangles aur moti gajra kangan'] },
+  dyqlUy31c6NiuVMJRI1F: mixed('Jelly Moti', 'Kai rang ke kaanch ke set', 'har set mein moti bangles aur moti gajra kangan'),
+  kQ7ztQqiDnhfJURzZOww: mixed('Moti Accent', 'Kai rang ke kaanch ke set', 'har set mein moti bangles aur moti gajra kangan'),
+  YtvSg0ZwWaCWrtgAUPGN: { name: 'Velvet Gajra', pack: '10 set', inside: ['10 set, tokri mein', 'Har set mein kaanch ki bangles, moti bangles aur moti gajra kangan'] },
+  nH4NgfzybnYUrB9ywB9g: ten('Glitter Box', 'glitter wali kaanch ki bangles', '2 moti kangan, moti bangles, golden, silver aur rangeen metal bangles'),
+  VQMEVOnLLDjChzqDjH6g: ten('Rainbow Glitter', KANCH, 'golden, silver aur rangeen nag wali metal bangles'),
+  S86xFnhlTj7qErUaOd8P: ten('Golden Ring Tray', KANCH, '2 golden ghungroo kangan, golden, silver aur rangeen metal bangles'),
+  '6XbL9RRgHLUvjTMSs6jn': ten('Double Stack', VELVET, '2 silver kangan, rangeen moti bracelet, silver aur golden metal bangles'),
+  Nna8vYSwNrxUwR4HL2DO: ten('Velvet aur Kara', VELVET, '2 moti kangan, moti bangles, rangeen nag ke karay, silver aur golden metal bangles'),
+  P1NFTpEeKoaO7kIGOY9A: ten('Rainbow Gift Box', VELVET, 'rangeen nag, silver aur golden metal bangles'),
 };
+const PLAIN = 'Kai rang ki metal bangles';
 const METAL: Record<string, Box> = {
-  AdwODGMZ8z89hgBqtFqU: { name: 'Waterproof Box' },
-  '1CpVKUjz5Gmvpk5l0bE7': { name: 'Matt Dhamaka' },
-  fdjFxM4miXaFL2vuTNaB: { name: 'Plain aur Kangan' },
-  z2emHEFprYjXoxkgrbqp: { name: 'Matt aur Kangan' },
-  Pmw2AVCrGdudzM23FPhO: { name: 'Pearl Style' },
-  rw6vhEsRS7n4339Dwi8N: { name: 'Pearl Gajra' },
+  AdwODGMZ8z89hgBqtFqU: { name: 'Waterproof Box', pack: '20 darjan' },
+  '1CpVKUjz5Gmvpk5l0bE7': mixed('Matt Dhamaka', PLAIN, 'moti kangan, moti bangles, golden, silver aur rangeen bangles'),
+  fdjFxM4miXaFL2vuTNaB: mixed('Plain aur Kangan', PLAIN, 'golden, silver aur moti kangan, moti bangles, nag wale karay'),
+  z2emHEFprYjXoxkgrbqp: mixed('Matt aur Kangan', PLAIN, 'moti kangan, moti bangles, golden aur silver bangles'),
+  Pmw2AVCrGdudzM23FPhO: { name: 'Pearl Style', pack: '20 set', inside: ['20 set', 'Har set mein metal aur moti wali bangles'] },
+  rw6vhEsRS7n4339Dwi8N: { name: 'Pearl Gajra', inside: ['12 set', 'Har set mein metal bangles, golden karay aur moti gajra kangan'] },
   knu1JcMxQ0htKeDAEsuf: { name: 'Matt 12 Darjan' },
-  '5krozpL4XhVQQB7K58QY': { name: 'Wooden Box' },
-  t9Bm6NStBkJQF1kuUO6M: { name: 'Party Tokri' },
+  '5krozpL4XhVQQB7K58QY': mixed('Wooden Box', PLAIN, 'har rang ke sath moti aur silver bangles, aur lakri ka box'),
+  t9Bm6NStBkJQF1kuUO6M: { name: 'Party Tokri', inside: ['12 set, tokri mein', 'Har set mein fancy bangles aur moti, golden ya silver kangan'] },
   TTlLGdwMZCqBQNIbG0Cq: { name: 'Golden Border' },
-  ZL3PRhqpQJ1He2f6xWQ2: { name: 'Waterproof Mix' },
-  wVo5HvzSPQKRLF1mgElp: { name: 'Plain Bundle' },
-  pxNfka4P7hDVHt2iyZbk: { name: 'Fancy aur Matt' },
-  LcznXpvmVnwOEnvCLlhy: { name: 'Plain Solid' },
+  ZL3PRhqpQJ1He2f6xWQ2: mixed('Waterproof Mix', PLAIN, 'moti aur golden kangan, moti bangles, golden, silver aur rangeen bangles'),
+  wVo5HvzSPQKRLF1mgElp: mixed('Plain Bundle', PLAIN, 'silver, moti aur golden kangan, moti bangles, wavy aur nag wale karay'),
+  pxNfka4P7hDVHt2iyZbk: mixed('Fancy aur Matt', PLAIN, 'moti gajra set, golden, silver aur nag wale sets'),
+  LcznXpvmVnwOEnvCLlhy: mixed('Plain Solid', PLAIN, 'moti bangles, golden, silver aur rangeen nag wali bangles'),
   VV0UWQyy5PeIgxPcFtlI: { name: 'Crystal 24 Darjan' },
   O0tvKHvzjMUflFxu500A: { name: 'Fancy 24 Darjan' },
   Xe9pbPmqPHOyFHkpoVhn: { name: 'Velvet 20 Darjan' },
@@ -68,9 +80,9 @@ const METAL: Record<string, Box> = {
   S5xa4cdxiCy5jWgmoLSr: { name: 'Plain 20 Darjan' },
   GRyGqBZZ21hmgaf5Ezis: { name: 'Matt Dot' },
   '8ChZ3HJOVZBr6Mu4o0AM': { name: 'Waterproof Dot' },
-  leRPXCOyyoPuZYaM6aie: { name: 'Pearl Border' },
-  jePpvwrmVf3gCHToljQK: { name: 'Rolls aur Kara' },
-  oFaJN9wq2OHJcK1hUajY: { name: 'Gold Pearl' },
+  leRPXCOyyoPuZYaM6aie: { name: 'Pearl Border', inside: ['9 set', 'Har set mein metal bangles aur kinare par moti bangles'] },
+  jePpvwrmVf3gCHToljQK: mixed('Rolls aur Kara', PLAIN, 'moti kangan, moti bangles, golden, silver aur rangeen karay'),
+  oFaJN9wq2OHJcK1hUajY: mixed('Gold Pearl', '12 rang ki dhaage wali bangles, golden kaam'),
 };
 
 const deal = (title: string, from = 1210): Until => ({ from, price: 2000, was: 3000, title: `${title} Glass Deal Box` });

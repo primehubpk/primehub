@@ -10,6 +10,7 @@ import type { Card } from '@/lib/types';
 import { addToCart, useUi } from '@/lib/ui';
 import Abroad from './Abroad';
 import Ask from './Ask';
+import BoxInside from './BoxInside';
 import OptionPicker from './OptionPicker';
 import { useStoreInfo } from './StoreContext';
 import { useChosen } from './useChosen';
@@ -19,7 +20,7 @@ const hole = 'absolute left-1/2 size-2.5 -translate-x-1/2 rounded-full bg-[#F8EF
 /**
  * A small black tag hanging on a photo, as on clothes in a shop. A tap turns it into the large black
  * card with everything about the design: price, what is in it, sizes, variants, cart and question.
- * With `over` that card opens over the page, for a photo too low to hold it.
+ * With `over` that card opens over the page, where the photo is too low to hold all of it.
  */
 export default function DetailTag({ card, over = false }: { card: Card; over?: boolean }) {
   const [open, setOpen] = useState(false);
@@ -66,8 +67,9 @@ export function Large({ card, onClose, inline = false }: { card: Card; onClose: 
 
   const ask = option ? '' : askFor(card.options);
   const price = option?.price ?? card.price;
-  const { pack, count, material, colors, box } = card.facts;
-  const lines = [card.box?.inside && `Box mein: ${card.box.inside}`, pack && (count ? `${pack} (${count})` : pack), box, material, colors, `Cash on delivery${delivery.freeFrom > 0 ? `, ${delivery.freeFrom} cheezon par free` : ''}`].filter(Boolean);
+  const { pack, count, material } = card.facts;
+  // Only what decides it; everything else is under the photo once it is opened.
+  const lines = [pack && (count ? `${pack} (${count})` : pack), material.length < 40 ? material : '', `Cash on delivery${delivery.freeFrom > 0 ? `, ${delivery.freeFrom} cheezon par free` : ''}`].filter(Boolean);
   const add = () => {
     if (ask) { setMissing(true); picker.current?.scrollIntoView({ block: 'nearest' }); return; }
     addToCart(card, option);
@@ -84,9 +86,9 @@ export function Large({ card, onClose, inline = false }: { card: Card; onClose: 
           {card.was > 0 && <s className="tabular-nums text-white/70"><span className="sr-only">pehle </span>{rupees(card.was)}</s>}
           <Abroad rupees={price} className="text-sm text-white/80" />
         </p>
-        <ul className="mx-auto mt-2.5 w-fit max-w-full space-y-1 text-[.92rem] leading-snug">
+        {card.box ? <BoxInside lines={card.box.inside} dark className="mt-2.5" /> : <ul className="mx-auto mt-2.5 w-fit max-w-full space-y-1 text-[.92rem] leading-snug">
           {lines.map((line) => <li key={line} className="flex gap-2.5"><span aria-hidden="true" className="mt-[.42em] size-1.5 shrink-0 rounded-full bg-genda" />{line}</li>)}
-        </ul>
+        </ul>}
         {(card.options.length > 1 || card.options[0]?.short) && (
           <div ref={picker} className="mt-3"><OptionPicker options={card.options} value={option} missing={missing} compact centred dark onChange={(next) => { setOption(next); setMissing(false); }} /></div>
         )}

@@ -94,7 +94,7 @@ export default function HomeStage({ first, like, tags, total }: { first: Card[];
         <DesignNo id={now.id} className="bottom-3 left-3" />
         <button type="button" onClick={() => step(-1)} aria-label="Pichla design" className={`${round} left-2`}><ChevronLeft size={23} aria-hidden="true" /></button>
         <button type="button" onClick={() => step(1)} aria-label="Agla design" className={`${round} right-2`}><ChevronRight size={23} aria-hidden="true" /></button>
-        <DetailTag key={now.id} card={now} />
+        <DetailTag key={now.id} card={now} over={Boolean(now.box)} />
       </div>
       <ul ref={small} aria-label="Is ke variants aur milte julte design" className="no-bar -mr-2 mt-2 flex h-[58px] md:mr-0 gap-1.5 overflow-x-auto overscroll-x-contain pr-2 md:h-[84px] md:gap-2.5">
         {own.length > 1 && own.map((photo, index) => <li key={photo.url} className="shrink-0"><button type="button" aria-label={`Variant ${index + 1}: ${now.title}`} aria-current={photo.url === (chosen?.url ?? now.photo)} onClick={() => setVariant({ id: now.id, photo })} className={`${thumb} ${photo.url === (chosen?.url ?? now.photo) ? 'ring-night' : 'ring-genda'}`}><Photo src={photo.url} alt="" ratio={1} className="!bg-transparent" /></button></li>)}

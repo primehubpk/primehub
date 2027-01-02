@@ -114,7 +114,8 @@ test('a deal box has the new price only while the saved one is still the old one
   const id = 'vsc4IbWRrDO1kz2IGygZ';
   const saved = (price: number) => ({ ...row, id, title: 'Bright Pink Blue and Green Glass Bangles Gift Box', price, originalPrice: 3000 });
   const box = toProduct(saved(1210), new Map([[id, { price: 1210, was: 3000 }]]));
-  assert.deepEqual([box.price, box.was, box.title, box.box?.kind], [2000, 3000, 'Golden Silver Glass Deal Box', 'glass']);
+  assert.deepEqual([box.price, box.was, box.title, box.box?.kind], [2000, 3000, 'Golden Silver Glass Deal Box — 10 darjan + metal bangles', 'glass']);
+  assert.deepEqual(box.box?.inside.slice(0, 2), ['10 darjan kaanch ki bangles', '10 rang, har rang ki 1 darjan']);
   assert.ok(box.options.every((option) => option.price === 2000));
   const later = toProduct(saved(1210), new Map([[id, { price: 1900, was: 3000 }]]));
   assert.equal(later.price, 1900);
@@ -124,7 +125,7 @@ test('a deal box has the new price only while the saved one is still the old one
 });
 
 test('glass and metal boxes never stand in one row, and a copy leads to a product that is no copy', () => {
-  const card = (id: string, kind: 'glass' | 'metal') => ({ ...toCard(product), id, box: { kind, name: id } });
+  const card = (id: string, kind: 'glass' | 'metal') => ({ ...toCard(product), id, box: { kind, name: id, inside: [] } });
   const all = [card('a', 'metal'), card('b', 'glass'), card('c', 'metal')];
   assert.deepEqual(boxesOf(all, 'metal').map((item) => item.id), ['a', 'c']);
   assert.deepEqual(boxesOf(all, 'glass').map((item) => item.id), ['b']);
