@@ -4,7 +4,6 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { MessageCircle } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { pieces, useCart } from '@/lib/cart';
 import { plainName } from '@/lib/details';
 import { noteFor, titleFor } from '@/lib/options';
 import { sizeSpan } from '@/lib/sizes';
@@ -18,7 +17,6 @@ import { useMine } from '@/lib/mine';
 import BoxChoices from './BoxChoices';
 import BoxInside from './BoxInside';
 import Buy from './Buy';
-import BangleMeter from './BangleMeter';
 import DetailRows from './DetailRows';
 import Gallery, { Thumbs, thumb } from './Gallery';
 import OptionPicker from './OptionPicker';
@@ -43,9 +41,8 @@ type Props = {
 
 export default function ProductView({ product, card, like, before, after }: Props) {
   const t = useT();
-  const { delivery, whatsapp } = useStoreInfo();
+  const { whatsapp } = useStoreInfo();
   const router = useRouter();
-  const inCart = pieces(useCart((state) => state.lines));
   const [option, setOption] = useChosen(product.options);
   const [missing, setMissing] = useState(false);
   const [qty, setQty] = useState(1);
@@ -127,7 +124,6 @@ export default function ProductView({ product, card, like, before, after }: Prop
 
         {card.box && <BoxInside lines={card.box.inside} className="mt-4" />}
         <div className="-mx-4"><BoxChoices card={card} onPick={(next) => router.push(productPath(next.id))} /></div>
-        <div className="mt-5 rounded-2xl bg-blush p-4"><BangleMeter pieces={inCart} rule={delivery} /></div>
 
         <h2 className="mb-2.5 mt-6 font-display text-[1.7rem] leading-none">{t('Poori details')}</h2>
         <DetailRows card={card} />

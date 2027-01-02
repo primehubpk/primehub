@@ -12,7 +12,6 @@ import Abroad from './Abroad';
 import BoxInside from './BoxInside';
 import Buy from './Buy';
 import OptionPicker from './OptionPicker';
-import { useStoreInfo } from './StoreContext';
 import { useChosen } from './useChosen';
 import { useT } from './Lang';
 
@@ -56,7 +55,6 @@ export function SmallTag({ card }: { card: Card }) {
 /** Lies on the photo it hangs on, and a little on the small ones under it when it says much; or, with `inline`, takes a place of its own. */
 export function Large({ card, onClose, inline = false }: { card: Card; onClose: () => void; inline?: boolean }) {
   const t = useT();
-  const { delivery } = useStoreInfo();
   useBackCloses(onClose);
   const [option, setOption] = useChosen(card.options);
   const [missing, setMissing] = useState(false);
@@ -73,7 +71,7 @@ export function Large({ card, onClose, inline = false }: { card: Card; onClose: 
   const price = option?.price ?? card.price;
   const { pack, count, material } = card.facts;
   // Only what decides it; everything else is under the photo once it is opened.
-  const lines = [pack && (count ? `${t(pack)} (${t(count)})` : t(pack)), t(material), delivery.freeFrom > 0 ? t('Cash on delivery, {0} cheezon par free', delivery.freeFrom) : t('Cash on delivery')].filter(Boolean);
+  const lines = [pack && (count ? `${t(pack)} (${t(count)})` : t(pack)), t(material), t('Cash on delivery')].filter(Boolean);
   const add = () => {
     if (ask) { setMissing(true); picker.current?.scrollIntoView({ block: 'nearest' }); return; }
     addToCart(card, option);
