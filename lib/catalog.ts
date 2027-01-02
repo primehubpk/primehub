@@ -3,6 +3,7 @@ import { KANGAN_COVER, KANGAN_SET, KANGAN_SLUG, familyOf, placeOf } from './fami
 import { photoUrl } from './images';
 import { photoRatio } from './photoRatios';
 import { factsOf, fullName, typedPack } from './details';
+import { coloursIn } from './setColours';
 import { SIZE_LABELS, sizeInfo, sizeOrder } from './sizes';
 import { cleanDescription, cleanTitle, slugify } from './text';
 import type { Card, Category, Option, Photo, Product, Settings } from './types';
@@ -62,15 +63,17 @@ export const TAKEN_OFF: Record<string, string> = {
 export const shownFor = (id: string): string | undefined => COPY_OF[id] ?? TAKEN_OFF[id];
 
 /**
- * A size he says it comes in that its row does not have yet (PH-211, 2 Jan 2027). Once the product
- * is saved in the admin, the sizes ticked there are the sizes.
+ * Sizes he says it comes in that its row does not have yet (PH-211 and the Mehroon chura PH-482,
+ * 2 Jan 2027). Once the product is saved in the admin, the sizes ticked there are the sizes.
  */
-const SIZE_TOO: Record<string, string> = { HqpqSo9R5K5kgRFFgAN7: '2.8' };
+const SIZE_TOO: Record<string, string[]> = { HqpqSo9R5K5kgRFFgAN7: ['2.8'], 'ph-new-20261124-bridal-kalire-mehroon': ['2.2', '2.6', '2.8'] };
 export function sizeRows(row: Row): Row[] {
   const rows: Row[] = Array.isArray(row.variantMatrix) ? row.variantMatrix : [];
   const more = SIZE_TOO[String(row.id)];
-  if (!more || !rows.length || row.sizesChecked === true || rows.some((variant) => sizeInfo(String(variant?.size ?? '')).short === more)) return rows;
-  return [...rows, { ...rows[0], size: SIZE_LABELS[more], label: `${rows[0].color} / ${SIZE_LABELS[more]}` }];
+  if (!more || row.sizesChecked === true) return rows;
+  const has = new Set(rows.map((variant) => sizeInfo(String(variant?.size ?? '')).short));
+  const like: Row = rows[0] ?? { color: 'As shown', price: row.price, stock: row.stock, imageUrl: row.imageUrl };
+  return [...rows, ...more.filter((size) => !has.has(size)).map((size) => ({ ...like, size: SIZE_LABELS[size], label: `${like.color} / ${SIZE_LABELS[size]}` }))];
 }
 
 /** How long a product carries the NEW tag. */
@@ -127,6 +130,12 @@ export function toProduct(row: Row, deals: DealPrices): Product {
     });
   }
   options.sort((a, b) => sizeOrder(a.short) - sizeOrder(b.short));
+
+  // One photo with the set in several colours: each size can be had in each of them.
+  const colours = coloursIn(id, String(row.imageUrl ?? ''));
+  if (colours && new Set(options.map((option) => option.color)).size === 1) {
+    options.splice(0, options.length, ...Object.entries(colours).flatMap(([color, spot]) => options.map((option) => ({ ...option, color, spot, photo: photoUrl(row.imageUrl) }))));
+  }
 
   const urls = new Set<string>();
   for (const url of [row.imageUrl, ...(Array.isArray(row.images) ? row.images : []), ...options.map((option) => option.photo)]) {

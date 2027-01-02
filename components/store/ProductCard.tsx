@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { plainName } from '@/lib/details';
 import { useMine } from '@/lib/mine';
-import { askFor } from '@/lib/options';
+import { askFor, hasColours } from '@/lib/options';
 import { productPath } from '@/lib/site';
 import { isBangleSize, sizeSpan } from '@/lib/sizes';
 import type { Card } from '@/lib/types';
@@ -46,7 +46,7 @@ export default function ProductCard({ card, eager = false, level = false, tags =
   const size = picked || (sizes.includes(mySize) ? mySize : '');
   const fitting = card.options.filter((option) => option.short === size && option.stock > 0);
   const words = wordsOf(card);
-  const ask = size ? '' : askFor(card.options);
+  const ask = size && !hasColours(card.options) ? '' : askFor(card.options);
 
   const open = (event: React.MouseEvent) => {
     if (event.metaKey || event.ctrlKey || event.shiftKey) return;

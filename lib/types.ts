@@ -10,6 +10,8 @@ export type Option = {
   price: number;
   stock: number;
   photo: string;
+  /** Where this colour stands in the photo, when one photo shows several (lib/setColours.ts). */
+  spot?: [left: number, top: number, width: number, height: number];
 };
 
 /** What the shop has written about a product, in short lines. An empty one was never written. */

@@ -194,3 +194,16 @@ test('a deal box added in the admin stands with the boxes, by its name alone', (
   assert.equal(made('Kids Glass Deal Box', 'Kids Deal Box').box, undefined);
   assert.equal(made('Wavy Glass Bangles', 'Glass bangles').box, undefined);
 });
+
+test('one photo with several colours: the colour is asked for, and another photo ends the list', async () => {
+  const { toProduct } = await import('@/lib/catalog');
+  const { askFor, firstOption, startOption } = await import('@/lib/options');
+  const row = { id: 'dZ4VW2d65Q2NqpNNFBOR', title: 'Velvet set', category: 'Metal bangles', price: 720, imageUrl: 'https://images.primehubmall.com/products/7acc431f2cada9e8.webp', variantMatrix: ['2.2', '2.6'].map((size) => ({ color: 'As shown', size, price: 720, stock: 5 })) };
+  const set = toProduct(row, new Map());
+  assert.equal(set.options.length, 8);
+  assert.deepEqual(set.sizes, ['2.2', '2.6']);
+  assert.ok(askFor(set.options));
+  assert.equal(firstOption(set.options, '2.6'), null);
+  assert.equal(startOption(set.options, { size: '2.6' }, ''), null);
+  assert.equal(toProduct({ ...row, imageUrl: 'https://images.primehubmall.com/products/new.webp' }, new Map()).options.length, 2);
+});

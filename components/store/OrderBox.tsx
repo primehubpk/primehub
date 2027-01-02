@@ -150,7 +150,7 @@ function Design({ card, from, size, way, onStep, onOther }: Props) {
         {(card.options.length > 1 || card.options[0]?.short) && (
           <div ref={picker} className="mt-2">
             <div className="mb-1 flex min-h-[40px] items-center justify-between gap-3"><h3 className="font-bold">{t(titleFor(card.options))}</h3><SizeLink sizes={card.sizes} className="min-h-[40px] text-[.9rem]" /></div>
-            <OptionPicker options={card.options} value={option} missing={missing} compact onChange={choose} start={from} />
+            <OptionPicker options={card.options} value={option} missing={missing} compact onChange={choose} start={from} size={size} />
           </div>
         )}
         <div className="mt-2.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">

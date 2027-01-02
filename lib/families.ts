@@ -57,15 +57,15 @@ const COLOURS: Array<Record<string, string>> = [
   { 'ph-new-20261124-bridal-kalire': 'Laal', 'ph-new-20261124-bridal-kalire-mehroon': 'Mehroon' }, // PH-481, 482
   { '8kAMEinEGzcs6Uyy219F': 'Golden', eBeT3Hkd8VgSOPn60TQB: 'Silver' }, // PH-58, 59
   { lMqgS60NwHVCXzEovETy: 'Golden', JZyFRYkSZYxOO3QUNdsh: 'Silver' }, // PH-64, 65
-  { cbkcoooRroliarjUvjX5: 'Silver', gkNHHRi8kuUP9MqYsgcv: 'Kala', PL3nrUpzIDVjH5daKdA9: 'Laal' }, // PH-67, 68, 69
+  { cbkcoooRroliarjUvjX5: 'Silver', gkNHHRi8kuUP9MqYsgcv: 'Kala', PL3nrUpzIDVjH5daKdA9: 'Laal', DxwtMxX0NCVmB8d4ZAuV: 'Rose gold' }, // PH-67, 68, 69, 66
   { LMq9x8etsCAMEnCQeC8C: 'Golden', '5jjKk33zaLSV50uYCsJS': 'Silver', jAuGArwbT0hVS7ghQPvF: 'Rangeen' }, // PH-90, 89, 88
   { pThZUxCDJkz7SpYNw89N: 'Golden', ENjCRvtGLwcLyrBnqax5: 'Silver' }, // PH-101, 104
   { qo0hungtI6rB4EQIvTdP: 'Golden', etu1ALYGmJ2XiCj57zyL: 'Silver' }, // PH-102, 103
   { rNqSzI6QFeQXw8GkkeU3: 'Golden', iYNZDt83jlhxqC48lB2q: 'Silver' }, // PH-121, 122
   { T2SP2EwG5jfgHX865ieU: 'Golden', XsrhUWcfqBcO7Z7zWsJQ: 'Silver' }, // PH-123, 124
-  { ZiFp6qmYAmUZkkFtFlGU: 'Golden', ver43qtkkTKE3Cde1xEz: 'Silver' }, // PH-138, 139
-  { 'bogo-7bc0702a3b143ba7539c': 'Golden', 'bogo-1caca5f62d08bc10d8ea': 'Silver' }, // PH-464, 451
-  { kzp6S9ozoBrhX74SSqIC: 'Golden', '56fshGO0JQDX5x98G4pP': 'Silver' }, // PH-398, 399
+  { ZiFp6qmYAmUZkkFtFlGU: 'Golden', ver43qtkkTKE3Cde1xEz: 'Silver', vl5jGpTZdz6ypAJ6KeiJ: 'Moti' }, // PH-138, 139, 140
+  { 'bogo-7bc0702a3b143ba7539c': 'Golden', 'bogo-1caca5f62d08bc10d8ea': 'Silver', 'bogo-a9b3352c422e66753164': 'Moti' }, // PH-464, 451, 469
+  { kzp6S9ozoBrhX74SSqIC: 'Golden', '56fshGO0JQDX5x98G4pP': 'Silver', LRAHEoKejX8L3lPEu807: 'Moti' }, // PH-398, 399, 397
   { 'bogo-01868f44de090f40c73f': 'Golden', 'bogo-bd9e67ca377c3fee2a83': 'Silver' }, // PH-450, 470
   { 'bogo-29b512540586f8fc16ed': 'Golden', 'bogo-7545fe46334cb5588315': 'Silver' }, // PH-454, 462
   { I00SQpiXu2ZYrFuaeYtZ: 'Golden', XEkTJmwzmcg0W27mOydT: 'Silver' }, // PH-400, 388
@@ -82,7 +82,7 @@ const COLOURS: Array<Record<string, string>> = [
   { WMZ1owy1wmXxbe1MEGM5: 'Golden', '07gTOvC8i0BXe82IuWPQ': 'Silver' }, // PH-306, 307
   { '7cRf0lokhLsuW35MP68a': 'Golden', '6eMAF2J2yxyzHN4MwsCP': 'Silver', R1PHiMZAsq8OTi0qXEjb: 'Laal', RCk2KDqBJpNNNoGb5MZy: 'Kala' }, // PH-304, 302, 301, 303
   { fIZcCjdP30z9Cr8kfSlO: 'Copper', y8iGYcFWWzkn2Kf5L4YU: 'Brown', l1at4nNAeiBcL3wwuT80: 'Neela', szxnhvZTP1zOVBN5DU51: 'Hara' }, // PH-25, 27, 26, 28
-  { OMpIRMaEzBY908EqMl8t: 'Golden', kyo8Lh8cqNiSMfoWD6I0: 'Silver' }, // PH-422, 419
+  { OMpIRMaEzBY908EqMl8t: 'Golden', kyo8Lh8cqNiSMfoWD6I0: 'Silver', DYWcKKujHIRWKKvyoaZd: 'Do Rang' }, // PH-422, 419, 421
   { '7vGtYyo7J8KdY8P6idZo': 'Safaid', P0Em9WxcQgWQxYjAsHfa: 'Laal' }, // PH-245, 246
   { '5iSzYC4GG9VktiqQEiMG': 'Laal', LkRBh9gv0M3g63Y2mPwV: 'Hara' }, // PH-271, 272
   { XcBHYxLH6FvNNQqsurJE: 'Laal', m3kCxT0qIyXVvP531L2v: 'Kala', mKAvJ7MGIJ1ob25UbuW6: 'Safaid' }, // PH-282, 285, 273
@@ -91,6 +91,19 @@ const COLOURS: Array<Record<string, string>> = [
   { H3qm7AtEcpvF6NJJjZu3: 'Silver', ZFyXmXxyNpg1L1TVFCkT: 'Golden', UTtZpLNpEfUYy91IrSGX: 'Mehroon' }, // PH-425, 426, 427
   { E8baZ44nfsR0mN8oR2Yw: 'Copper', f6ENF1GAqk5LHwyPQhiL: 'Golden', JXV9zqKoY6xYNMJc5k4j: 'Silver', UaDcXPt8kqzhfxowZMMY: 'Rangeen' }, // PH-155, 157, 156, 158
   { UulJn467XG7vONteZlNo: 'Copper', SNfDNd9W7KHhoTvBaAhf: 'Golden', aSviwV82O25MKhIfC0vK: 'Silver', McLqjM6TgTyfHqqzJvic: 'Rangeen' }, // PH-95, 96, 94, 97
+  // Second look at every photo, same day.
+  { dNszcrOjcvEOtwHdsjKg: 'Mehroon', XissH5yS2REaRDZNzIFt: 'Laal', ZtPbaJHdWkKTRVYfEbKK: 'Golden', UG25nFnMnWjgxoNqQtQF: 'Safaid' }, // PH-113, 114, 116, 117
+  { wERl8cOnQXJrtWOwQSFL: 'Silver', '9QS2AHw85tSvHfhsfaGo': 'Golden' }, // PH-423, 424
+  { RupPgVXCaeNh1ErorQlm: 'Golden', '0i86v9UJms2Tf5tAMOky': 'Silver' }, // PH-447, 448
+  { '5UQzYhN5tLjgdXgfaofC': 'Golden', c2d4FpIJiDq7MS0UPtCY: 'Silver' }, // PH-75, 76
+  { s8owZhKX3L5DpjtOkmIZ: 'Golden', I0qQTPHljUpCT53r5s2X: 'Silver', '0flhAktfpHwGOqTcOLif': 'Kala' }, // PH-384, 381, 385
+  { 'bogo-36c958362804f8aff2c3': 'Golden Rangeen', 'bogo-fec9cb81e5e801c44c5e': 'Silver Rangeen' }, // PH-456, 478
+  { kvZg3zJ3RCXXXzfwHoA9: 'Golden', zKPK7Cn8ZFCcbPraA3aB: 'Silver' }, // PH-395, 396
+  { GgnGIt2C9NVMKIYhAuak: 'Golden Rangeen', CCFXUuTFPu2zaFDitdmf: 'Kala Rangeen' }, // PH-78, 92
+  { TZfnQPGYO24tWa8pjxwo: 'Laal Rangeen', X7tJV8m5CGkSe7sY27et: 'Safaid Rangeen' }, // PH-55, 56
+  { Qv3coywg2dVfdoEPauXe: 'Mix Rang', yVgbh1UvwZbAqGCizC2u: '12 Rang' }, // PH-60, 61
+  { '8Kkac1S0vsyBhsAhuvcK': 'Silver', lp9ETFsb6zoAfBrB2mGq: 'Golden' }, // PH-256, 257
+  { yc54kxRrGgWjWfuTYAWg: 'Laal', vWoDOcghIw0RLg0qyBsz: 'Safaid' }, // PH-274, 275
 ];
 
 const ORDER = new Map([...Object.keys(KANGAN), ...COLOURS.flatMap((design) => Object.keys(design))].map((id, index) => [id, index]));
