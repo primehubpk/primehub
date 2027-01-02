@@ -55,9 +55,9 @@ export const placeOf = (row: { id: string; category?: unknown; placed?: unknown 
 /** One design in other colours, each line one design. Only what is the same in its photos but for the colour. */
 const COLOURS: Array<Record<string, string>> = [
   { 'ph-new-20261124-bridal-kalire': 'Laal', 'ph-new-20261124-bridal-kalire-mehroon': 'Mehroon' }, // PH-481, 482
-  { '8kAMEinEGzcs6Uyy219F': 'Golden', eBeT3Hkd8VgSOPn60TQB: 'Silver' }, // PH-58, 59
-  { lMqgS60NwHVCXzEovETy: 'Golden', JZyFRYkSZYxOO3QUNdsh: 'Silver' }, // PH-64, 65
-  { cbkcoooRroliarjUvjX5: 'Silver', gkNHHRi8kuUP9MqYsgcv: 'Kala', PL3nrUpzIDVjH5daKdA9: 'Laal', DxwtMxX0NCVmB8d4ZAuV: 'Rose gold' }, // PH-67, 68, 69, 66
+  { '8kAMEinEGzcs6Uyy219F': 'Golden', eBeT3Hkd8VgSOPn60TQB: 'Silver', yAWYdqSHnBCmTke2N3kc: 'Rangeen' }, // PH-58, 59, 57
+  { lMqgS60NwHVCXzEovETy: 'Golden', JZyFRYkSZYxOO3QUNdsh: 'Silver', djYHWgz8P6Xkn3IdEDOl: 'Rangeen' }, // PH-64, 65, 62
+  { cbkcoooRroliarjUvjX5: 'Silver', gkNHHRi8kuUP9MqYsgcv: 'Kala', PL3nrUpzIDVjH5daKdA9: 'Laal', DxwtMxX0NCVmB8d4ZAuV: 'Rose gold', l35tZv3YJSSobFnBIbFi: 'Rangeen' }, // PH-67, 68, 69, 66, 70
   { LMq9x8etsCAMEnCQeC8C: 'Golden', '5jjKk33zaLSV50uYCsJS': 'Silver', jAuGArwbT0hVS7ghQPvF: 'Rangeen' }, // PH-90, 89, 88
   { pThZUxCDJkz7SpYNw89N: 'Golden', ENjCRvtGLwcLyrBnqax5: 'Silver' }, // PH-101, 104
   { qo0hungtI6rB4EQIvTdP: 'Golden', etu1ALYGmJ2XiCj57zyL: 'Silver' }, // PH-102, 103
@@ -79,8 +79,8 @@ const COLOURS: Array<Record<string, string>> = [
   { 'bogo-ball-bead-gold-20261116': 'Golden', 'bogo-ball-bead-silver-20261116': 'Silver' }, // PH-479, 480
   { 'bogo-6853c3e54d2a6ec8b09d': 'Golden', 'bogo-f885a51660ab08b0a539': 'Silver' }, // PH-461, 476
   { '0ZBmMGWL1aa5JVfjWIlf': 'Golden', hypFjEGZX2C90V1iv9EI: 'Silver' }, // PH-345, 344
-  { WMZ1owy1wmXxbe1MEGM5: 'Golden', '07gTOvC8i0BXe82IuWPQ': 'Silver' }, // PH-306, 307
-  { '7cRf0lokhLsuW35MP68a': 'Golden', '6eMAF2J2yxyzHN4MwsCP': 'Silver', R1PHiMZAsq8OTi0qXEjb: 'Laal', RCk2KDqBJpNNNoGb5MZy: 'Kala' }, // PH-304, 302, 301, 303
+  { WMZ1owy1wmXxbe1MEGM5: 'Golden', '07gTOvC8i0BXe82IuWPQ': 'Silver', IxiSW7K76CShy06uFzI1: 'Rangeen' }, // PH-306, 307, 305
+  { '7cRf0lokhLsuW35MP68a': 'Golden', '6eMAF2J2yxyzHN4MwsCP': 'Silver', R1PHiMZAsq8OTi0qXEjb: 'Laal', RCk2KDqBJpNNNoGb5MZy: 'Kala', '59gMM2JhYu67H4B1PA8W': 'Rangeen' }, // PH-304, 302, 301, 303, 300
   { fIZcCjdP30z9Cr8kfSlO: 'Copper', y8iGYcFWWzkn2Kf5L4YU: 'Brown', l1at4nNAeiBcL3wwuT80: 'Neela', szxnhvZTP1zOVBN5DU51: 'Hara' }, // PH-25, 27, 26, 28
   { OMpIRMaEzBY908EqMl8t: 'Golden', kyo8Lh8cqNiSMfoWD6I0: 'Silver', DYWcKKujHIRWKKvyoaZd: 'Do Rang' }, // PH-422, 419, 421
   { '7vGtYyo7J8KdY8P6idZo': 'Safaid', P0Em9WxcQgWQxYjAsHfa: 'Laal' }, // PH-245, 246
@@ -94,7 +94,7 @@ const COLOURS: Array<Record<string, string>> = [
   // Second look at every photo, same day.
   { dNszcrOjcvEOtwHdsjKg: 'Mehroon', XissH5yS2REaRDZNzIFt: 'Laal', ZtPbaJHdWkKTRVYfEbKK: 'Golden', UG25nFnMnWjgxoNqQtQF: 'Safaid' }, // PH-113, 114, 116, 117
   { wERl8cOnQXJrtWOwQSFL: 'Silver', '9QS2AHw85tSvHfhsfaGo': 'Golden' }, // PH-423, 424
-  { RupPgVXCaeNh1ErorQlm: 'Golden', '0i86v9UJms2Tf5tAMOky': 'Silver' }, // PH-447, 448
+  { RupPgVXCaeNh1ErorQlm: 'Moti', '0i86v9UJms2Tf5tAMOky': 'Silver' }, // PH-447, 448
   { '5UQzYhN5tLjgdXgfaofC': 'Golden', c2d4FpIJiDq7MS0UPtCY: 'Silver' }, // PH-75, 76
   { s8owZhKX3L5DpjtOkmIZ: 'Golden', I0qQTPHljUpCT53r5s2X: 'Silver', '0flhAktfpHwGOqTcOLif': 'Kala' }, // PH-384, 381, 385
   { 'bogo-36c958362804f8aff2c3': 'Golden Rangeen', 'bogo-fec9cb81e5e801c44c5e': 'Silver Rangeen' }, // PH-456, 478
@@ -104,6 +104,7 @@ const COLOURS: Array<Record<string, string>> = [
   { Qv3coywg2dVfdoEPauXe: 'Mix Rang', yVgbh1UvwZbAqGCizC2u: '12 Rang' }, // PH-60, 61
   { '8Kkac1S0vsyBhsAhuvcK': 'Silver', lp9ETFsb6zoAfBrB2mGq: 'Golden' }, // PH-256, 257
   { yc54kxRrGgWjWfuTYAWg: 'Laal', vWoDOcghIw0RLg0qyBsz: 'Safaid' }, // PH-274, 275
+  { NHPpgspSJ0shxKnGcZYi: 'Golden', '0eytzIZw0joIFb7ZrWmM': 'Silver' }, // PH-341, 343
 ];
 
 const ORDER = new Map([...Object.keys(KANGAN), ...COLOURS.flatMap((design) => Object.keys(design))].map((id, index) => [id, index]));

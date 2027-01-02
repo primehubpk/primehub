@@ -20,7 +20,7 @@ export const SET_COLOURS: Record<string, Shown> = {
   } },
   // PH-72
   '19KDgZopuaHXHTz2mRPg': { photo: 'b061bc60eafd8fcb', colours: {
-    Jamni: [6, 3, 32, 27], Orange: [34.5, 2, 32, 27], 'Mehndi rang': [64, 1, 33, 28],
+    Jamni: [6, 3, 32, 27], Orange: [34.5, 2, 32, 27], Hara: [64, 1, 33, 28],
     Kala: [5, 28, 32, 30], 'Halka Hara': [37, 28, 33, 30], Laal: [68, 28, 32, 30],
     Gulabi: [25, 57, 34, 35], Neela: [60, 57, 38, 34],
   } },
